@@ -28,7 +28,8 @@ IN_WORDS = (
 IN_FIGURES = r"\d{1,3}(?:,\d{3})+|\d{1,6}"
 # Any number, in figures or in words. Use it on plain text only.
 NUMBER = rf"(?:{IN_FIGURES}|{IN_WORDS})"
-_NUMBER = re.compile(rf"(?<![\w.,$])(?:{IN_FIGURES})(?![\d])|\b{IN_WORDS}\b")
+A_PAIR = r"a couple(?: of)?|a pair of|un par de"  # good for heaters, but "a couple of friends" is not a number of guests
+_NUMBER = re.compile(rf"(?<![\w.,$])(?:{IN_FIGURES})(?![\d])|\b(?:{A_PAIR}|{IN_WORDS})\b")
 
 
 def plain(text: str) -> str:
@@ -49,6 +50,8 @@ def number(words: str) -> int:
         return int(words.replace(",", ""))
     if words in {"a dozen", "una docena"}:
         return 12
+    if re.fullmatch(A_PAIR, words):
+        return 2
     total = 0
     for word in re.split(r"[ -]+", words):
         if word == "hundred":

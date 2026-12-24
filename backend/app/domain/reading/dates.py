@@ -11,6 +11,9 @@ _ENGLISH = ["january", "february", "march", "april", "may", "june", "july", "aug
 _SPANISH = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 MONTHS = {name: i + 1 for names in (_ENGLISH, _SPANISH) for i, name in enumerate(names)}
 MONTHS |= {name[:3]: i + 1 for i, name in enumerate(_ENGLISH)} | {"sept": 9, "setiembre": 9}
+# The usual slips of the finger
+MONTHS |= {"januray": 1, "janurary": 1, "febuary": 2, "feburary": 2, "febrary": 2, "aprill": 4, "apirl": 4, "agust": 8, "augest": 8, "setember": 9,
+           "septmber": 9, "septembre": 9, "ocotber": 10, "octuber": 10, "novemeber": 11, "novembre": 11, "decemeber": 12, "desember": 12}  # fmt: skip
 WEEKDAYS = {name: i for names in (
     ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"], ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"],
 ) for i, name in enumerate(names)}  # fmt: skip
@@ -23,7 +26,7 @@ def _any(words: dict[str, int]) -> str:
 
 _MONTH, _WEEKDAY = _any(MONTHS), _any(WEEKDAYS)
 _TH = r"(?:st|nd|rd|th|ro|o)?"
-_YEAR = r"(?:,?\s+(?:de\s+|del\s+)?(?P<year>20\d\d)\b)?"
+_YEAR = r"(?:,?\s+(?:de\s+|del\s+)?(?P<year>(?:19|20)\d\d)\b)?"
 _BEFORE = rf"(?:\b(?P<weekday>{_WEEKDAY})\.?,?\s+(?:the\s+|el\s+)?)?"
 _AFTER = rf"(?:,?\s*\(?(?:a\s+)?(?P<after>{_WEEKDAY})\b\)?)?"
 # "may 12 people come" is not a day in May
@@ -50,21 +53,25 @@ _OTHER = (
     r"by|before|until|till|since|deliver\w*|drop(?:ped)?[- ]?off|set[- ]?up|pick(?:ed)?[- ]?up|collect\w*|born|engaged|met|antes del?|hasta|entreg\w*|recog\w*"
 )
 _OTHER_DAY = re.compile(rf"\b(?:{_OTHER})\b[^.,;!?\n\d]{{0,16}}$")
+# "the 4th of July weekend" and "the week of June 7" name some days, not one
+_MANY_AFTER = re.compile(r"(?:'s)? (?:weekend|week)\b")
+_MANY_BEFORE = re.compile(r"\b(?:weekend|week|fin de semana|semana) (?:of|del?)(?: the)? ?$")
 
 
 @dataclass(frozen=True, slots=True)
 class Day:
-    """A day in a text. Two possible dates when 5/6 can be May 6 or June 5, none when its weekday does not fit."""
+    """A day in a text. Two possible dates when 5/6 can be May 6 or June 5. It fits when it is one day, on the right weekday."""
 
     start: int
     end: int
     dates: tuple[date, ...]
     weekday: int | None = None
     has_year: bool = False
+    is_one_day: bool = True
 
     @property
     def fits(self) -> bool:
-        return self.weekday is None or any(day.weekday() == self.weekday for day in self.dates)
+        return self.is_one_day and (self.weekday is None or any(day.weekday() == self.weekday for day in self.dates))
 
 
 def _make(year: int | None, month: int, day: int, today: date) -> date | None:
@@ -92,7 +99,9 @@ def days(text: str, today: date) -> list[Day]:
         weekday = WEEKDAYS.get(groups.get("weekday") or groups.get("after") or "")
         dates = tuple(dict.fromkeys(day for month, number in options if (day := _make(year, month, number, today))))
         if dates and not any(match.start() < other.end and match.end() > other.start for other in found):
-            found.append(Day(match.start(), match.end(), dates, weekday, bool(year)))
+            more = _MANY_AFTER.match(text, match.end())
+            is_one_day = not more and not _MANY_BEFORE.search(text[max(0, match.start() - 30) : match.start()])
+            found.append(Day(match.start(), more.end() if more else match.end(), dates, weekday, bool(year), is_one_day))
 
     for match in _ISO.finditer(text):
         add(match, (int(match["month"]), int(match["day"])))
@@ -135,6 +144,8 @@ def find_date(text: str, original: str, today: date, language: str) -> Fact | No
         last = others[-1]
         both = original[first.start : last.end] if last.end - first.start <= 80 else words
         return Fact(None, both, Why.TWO, tuple(day.dates[0].isoformat() for day in (first, *others[:2])))
+    if not first.is_one_day:
+        return Fact(None, words, Why.RELATIVE)
     if not first.fits:
         return Fact(None, words, Why.WEEKDAY, tuple(day.isoformat() for day in first.dates[:1]))
     options = [day for day in first.dates if first.weekday is None or day.weekday() == first.weekday]
@@ -158,11 +169,16 @@ def _unclear(text: str, original: str) -> Fact | None:
 _HALF = r"(?:\s*(?P<{0}half>am|pm|a\.\s?m\.?|p\.\s?m\.?)(?![a-z])|\s+(?:de|en|por) la (?P<{0}part>manana|tarde|noche))?"
 _HOUR = r"(?P<{0}hour>\d{{1,2}})(?::(?P<{0}minute>\d\d))?" + _HALF
 _CLOCK = rf"(?:{_HOUR}|(?P<{{0}}word>noon|midnight|mediodia|medianoche))(?![\d/%:]|\s*(?:people|guests|personas|invitados|-?\s*(?:ft|foot|feet)))"
-_ALONE = r"(?<![\d/$.,:-])"
+_ALONE = r"(?<![\w/$.,:-])"
 _FROM_TO = re.compile(_ALONE + _CLOCK.format("a") + r"\s*(?:-|to|until|till|a|hasta|and|y)\s*(?:las?\s+|el\s+|la\s+)?" + _CLOCK.format("b"))
 _ONE_TIME = re.compile(_ALONE + _CLOCK.format("a"))
 _NOT_THE_PARTY = r"call|reach|text me|phone|available|free|llam\w*|marc\w*|deliver\w*|set[- ]?up|entreg\w*|pick[- ]?up|until|till|hasta"
 _OTHER_TIME = re.compile(rf"\b(?:{_NOT_THE_PARTY})\b[^.!?\n]{{0,18}}$")
+# "Dinner at 6" needs no pm.
+_MEAL = re.compile(
+    r"\b(?:(?P<late>dinner|supper|cena)|lunch|luncheon|almuerzo|comida)(?: \w+)? (?:at|a las?) (?P<hour>\d{1,2})(?::(?P<minute>\d\d))?"
+    r"(?![\d:/]| ?(?:am|pm|people|guests|personas|tables|mesas))"
+)
 
 
 def _minutes(match: re.Match[str], side: str) -> int | None:
@@ -206,6 +222,10 @@ def times(text: str) -> Iterator[tuple[int, int, str]]:
         at = _minutes(match, "a")
         if at is not None:
             yield match.start(), match.end(), _clock(at)
+    for match in _MEAL.finditer(text, covered):
+        hour = int(match["hour"])
+        if 5 <= hour <= 10 if match["late"] else hour in {12, 1, 2}:
+            yield match.start(), match.end(), _clock((hour % 12 + 12) * 60 + int(match["minute"] or 0))
 
 
 def find_time(text: str, original: str) -> Fact | None:

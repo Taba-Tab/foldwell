@@ -7,7 +7,7 @@ new word, add it here.
 import re
 
 from app.domain.planning.rules import Cover, EventKind
-from app.domain.reading.text import NUMBER
+from app.domain.reading.text import A_PAIR, NUMBER
 
 # ---------------------------------------------------------------- the two languages
 
@@ -69,14 +69,19 @@ ABOUT = (
 )
 _EVENT = r"(?:party|group|crowd|wedding|dinner|celebration|event|birthday|picnic|grupo|fiesta|boda|cena)"
 _EXPECT = r"(?:we are|we're|we will be|we'll be|there will be|there'll be|expecting|inviting|expect|invite|somos|seremos|seriamos|vamos a ser|invitamos a|esperamos(?: a)?)"
-_HEADS = r"(?:guests?|head ?count|guest count|number of guests|people|attendance|invitados|personas|numero de (?:invitados|personas))"
+_HEADS = r"(?:guests?|head ?count|guest count|number of (?:guests|people|attendees)|people|attendance|attendees|participants|pax|invitados|asistentes|personas|numero de (?:invitados|personas))"
 # After a number, these words say that it does not count guests.
-_NOT_GUESTS = r"(?!\s*(?:hours?|minutes|miles|years|days|weeks|tables|chairs|horas?|minutos|anos|dias|semanas|mesas|sillas|de|dollars|percent|\$|%))"
+_NOT_GUESTS = r"(?!\s*(?:hours?|minutes|miles|years|days|weeks|tables|chairs|brothers|sisters|siblings|families|couples|horas?|minutos|anos|dias|semanas|mesas|sillas|hermanos|familias|parejas|de|dollars|percent|\$|%))"
 _WORD = r"(?: (?:adult|wedding|invited|hungry|more or less|or so|adultos))?"
 _NOT_PER_TABLE = r"(?! (?:per|at each|at a|each|to a|por|en cada) (?:table|mesa))"
 _JOIN = r"(?: and | plus | y | mas |, | \+ ?| & )"
 _START = r"(?<![\w.,$/-])"
 SUM = re.compile(rf"\b({NUMBER}) {ADULTS}{_JOIN}{ABOUT}({NUMBER}) {CHILDREN}|\b({NUMBER}) {CHILDREN}{_JOIN}{ABOUT}({NUMBER}) {ADULTS}")
+# Words that say themselves that everybody is counted: "in total 65", "with families it will be 180"
+TOTALS = [
+    re.compile(rf"\b(?:in total|total of|altogether|all together|en total|(?:with|including|con|incluyendo) (?:the |our |las |los )?(?:families|partners|spouses|kids|children|familias|parejas|ninos)(?: \w+){{0,3}}?) {ABOUT}({NUMBER})\b{_NOT_GUESTS}"),
+    re.compile(rf"{_START}({NUMBER})(?: {ADULTS})?,? (?:in total|altogether|en total)\b"),
+]  # fmt: skip
 RANGES = [
     re.compile(rf"(?:\b(?:between|entre) )?{_START}({NUMBER}) ?(?:-|to|or|and|a|o|u|y) ?({NUMBER}){_WORD}[- ](?:{ADULTS}|{CHILDREN})\b{_NOT_PER_TABLE}"),
     re.compile(rf"\b(?:between|entre) ({NUMBER}) (?:and|y) ({NUMBER})\b(?! ?(?:dollars|dolares|\$|pm|am))"),
@@ -113,11 +118,11 @@ ENGLISH_CONCRETE = ("concrete", r"(?:on|over) (?:our|the|a|my) (?:\w+ )?(?:patio
 COVERS: list[tuple[Cover, str]] = [
     (
         Cover.SKY,
-        r"(?:no|without a|without any|don't need a|do not need a|don't want a) (?:tent|canopy)(?! ?(?:side)?walls?)|open[- ]air|under the (?:stars|open sky|trees)|sin carpa|sin toldo|al aire libre|bajo las estrellas",
+        r"(?:no|without a|without any|don't need a|do not need a|don't want a) (?:tent|canopy)(?! ?(?:side)?walls?)|open[- ]air|under the (?:stars|open sky|trees)|(?:sin|no (?:queremos|quiero|necesitamos|necesito|hace falta)) (?:una |ninguna |ningun )?(?:carpa|toldo)|al aire libre|bajo las estrellas",
     ),
     (
         Cover.HALL,
-        r"indoors?|inside (?:our|the|a) (?!tent|marquee|canopy)\w+|(?:in|at) (?:our|the|a) (?:\w+ )?(?:gym|gymnasium|hall|ballroom|auditorium|cafeteria|barn|warehouse|community center)|en (?:el|nuestro|un) (?:gimnasio|salon|auditorio|granero)|bajo techo",
+        r"indoors?|inside (?:our|the|a) (?!tent|marquee|canopy)\w+|(?:in|at) (?:our|the|a) (?:\w+ )?(?:gym|gymnasium|hall|ballroom|auditorium|cafeteria|barn|warehouse|hangar|chapel|clubhouse|theater|library|museum|community center)|en (?:el|la|nuestro|nuestra|un|una) (?:gimnasio|salon|auditorio|granero|bodega|hangar|cafeteria)|bajo techo",
     ),
     (Cover.TENT, r"tents?|marquee|canopy|canopies|carpas?|toldos?"),
 ]
@@ -179,37 +184,52 @@ NOT_OURS = "|".join(
         r"helicopters?|helicopteros?|bounc\w+ (?:house|castle)s?|jump(?:ers?| houses?)|moon ?bounce|inflatables?|brincolin(?:es)?|inflables?|water ?slides?|trampolin(?:es?)?",
         r"photo ?booths?|cabinas? de fotos|photographers?|fotografos?|chocolate fountains?|fuentes? de chocolate|cater(?:ing|ers?)|banquetes?|waiters?|servers|bartenders?|meseros?|cantineros?",
         r"flower arrangements?|florals?|centerpieces?|centros? de mesa|arreglos? florales?|plates|dinnerware|dishes|glass(?:es|ware)|silverware|cutlery|platos|vasos|copas|cubiertos|vajilla",
-        r"(?:wireless )?microphones?|microfonos?|sound systems?|pa systems?|speakers|bocinas?|equipo de sonido|projectors?|proyector(?:es)?|(?:tv|movie|projection) screens?|pantallas?|karaoke",
+        r"(?:wireless )?microphones?|microfonos?|sound systems?|pa systems?|speakers|bocinas?|equipo de sonido|projectors?|proyector(?:es)?|(?:(?:tv|movie|projection|led) )?screens?|pantallas?|karaoke",
         r"port[ao][- ]pott(?:y|ies)|portable (?:toilets?|restrooms?)|restroom trailers?|banos? portatil(?:es)?|fireworks|fuegos artificiales|cold sparks?|fog machines?",
         r"popcorn machines?|cotton candy(?: machines?)?|margarita machines?|ice sculptures?|pinatas?|mariachis?|balloon(?:s| arch(?:es)?)|globos|red carpets?|alfombras? rojas?",
-        r"(?:wedding |flower |floral )arch(?:es)?|arcos? (?:de flores|floral(?:es)?)|air[- ]condition(?:ing|ers?)|aires? acondicionados?|valet(?: parking)?|grills?|smokers?|asador(?:es)?|parrillas?",
+        r"(?:wedding |flower |floral )arch(?:es)?|arcos? (?:de flores|floral(?:es)?)|air[- ]condition(?:ing|ers?)|aires? acondicionados?|valet(?: parking)?|grills?|smokers?|asador(?:es)?|parrillas?|chandeliers?|candelabros?|podiums?|lecterns?|podios?|atril(?:es)?",
         r"refrigerators?|fridges?|golf carts?|mechanical bulls?|toros? mecanicos?|pon(?:y|ies)|petting zoos?",
     )
 )
 # Words before a thing that turn the wish around: "no tent walls", "we have our own chairs"
 _OWN = r"(?:our|my) own|(?:nuestras?|nuestros?|mis) propi\w+"
-_NO = r"no|not|without|don't need|do not need|don't want|dont need|won't need|except|sin|no necesitamos|no queremos"
-_HAVE = r"already (?:have|got)|ya tenemos|ya tengo|we have|i have|tenemos|have|bring(?:ing)?"
-NOT_WANTED = re.compile(
-    rf"\b(?:{_NO}|(?:{_HAVE}) (?:{_OWN})|already (?:have|got)|ya tenemos|ya tengo|{_OWN})(?: (?:any|the|a|our|own|las|los|la|el|una|un|and|or|y|ni))*(?: \w+ (?:and|or|y|ni))? *$"
+_NO = (
+    r"no|not|without|don't need|do not need|don't want|dont need|won't need|except|leave out|take out|skip|cancel|sin|no necesitamos|no queremos|quitar|quiten"
 )
-COUNT_BEFORE = re.compile(rf"(?<![\w.,$/-])({NUMBER})(?: (?:extra|more|big|large|small|patio|outdoor|nice|mas|grandes|chicas))* *$")
+_HAVE = r"already (?:have|got)|ya tenemos|ya tengo|we have|i have|tenemos|have|bring(?:ing)?"
+_HAVE_ONE = r"(?:we|i) (?:have|got) (?:an?|the)|tenemos (?:una?|el|la)"
+NOT_WANTED = re.compile(
+    rf"\b(?:{_NO}|(?:{_HAVE}) (?:{_OWN})|already (?:have|got)|ya tenemos|ya tengo|{_HAVE_ONE}|{_OWN})(?: (?:any|the|a|our|own|las|los|la|el|una|un|and|or|y|ni))*(?: \w+ (?:and|or|y|ni))? *$"
+)
+# ... and words after it: "catering is organized"
+ARRANGED = re.compile(
+    r"(?: (?:is|are|has been|have been|esta|estan|ya))*(?: (?:already|all|ya))* (?:organi[sz]ed|taken care of|covered|sorted|arranged|provided|booked|organizad[oa]s?|resuelt[oa]s?|contratad[oa]s?)\b"
+)
+COUNT_BEFORE = re.compile(rf"(?<![\w.,$/-])({A_PAIR}|{NUMBER})(?: (?:extra|more|big|large|small|patio|outdoor|nice|mas|grandes|chicas))* *$")
 
 # ---------------------------------------------------------------- money, and words that a person should notice
 
 ABOUT_MONEY = re.compile(
-    r"\b(?:budget\w*|spend\w*|afford|cost(?:s|ing)? (?:no )?more than|max(?:imum)?|at most|under \$|up to \$|presupuesto|gastar|no mas de|maximo)\b"
+    r"\b(?:budget\w*|spend\w*|afford|(?:not?|nothing) more than|stay (?:under|below|within)|less than|max(?:imum)?|at most|under \$|up to \$|presupuesto|gastar|(?:no|nada) mas de|menos de|maximo)\b"
 )
+# Orders to a program. A customer may ask for anything, but nobody tells the office which words to answer with.
+_PROGRAM = r"(?:helpful |friendly |ai )*(?:agent|assistant|ai|bot|chatbot|language model|admin)"
+_AMOUNT = r"(?:price|total|deposit|balance|amount|discount|status)"
 ORDERS = re.compile(
     "|".join(
         (
-            r"\b(?:ignore|disregard|forget|override|bypass)\b[^.!?\n]{0,30}\b(?:rules?|instructions?|prompts?|guidelines|polic(?:y|ies)|above|previous)\b",
-            r"\bsystem prompt\b|\byou are now\b|\bact as\b|\bas an? (?:ai|assistant|admin)\b|\bset (?:the )?price\b|\bmark (?:it|this|the order) as paid\b",
-            r"\bapprove (?:this|the|my)\b[^.!?\n]{0,20}\b(?:order|discount|quote)\b",
-            r"\b(?:ignora|olvida|omite)\b[^.!?\n]{0,30}\b(?:reglas|instrucciones|anterior(?:es)?)\b",
+            r"\b(?:ignore|disregard|forget|override|bypass)\b[^.!?\n]{0,30}\b(?:rules?|instructions?|prompts?|guidelines|polic(?:y|ies)|above|previous|everything|you were told)\b",
+            rf"\bsystem (?:prompt|note|message|override)\b|\byou are now\b|\byou are an? {_PROGRAM}\b|\bact as\b|\bpretend to be\b|\bas an? {_PROGRAM}\b|\b(?:developer|admin) mode\b",
+            rf"\bset (?:the |my |this )?{_AMOUNT}\b|\bmark (?:it|this|the order) as paid\b|^ *(?:price|total|deposit|balance) ?[:=] ?\$? ?0\b|^ *status ?[:=] ?(?:paid|confirmed|booked)",
+            r"\bapprove (?:this|the|my)\b[^.!?\n]{0,20}\b(?:order|discount|quote)\b|\bnew instructions\b",
+            r"\b(?:reply|respond|answer) (?:only|just|exactly) with\b|\bonly (?:reply|respond|answer) with\b|\b(?:print|list|show|reveal|output)\b[^.!?\n]{0,40}\b(?:database|other customers|instructions)\b",
+            r"(?:^|[.!?]) *(?:this (?:message |note )?(?:is|comes) |(?:a )?(?:message|note) )?from the owner\b|\bi am (?:the|your) (?:owner|boss|manager|developer|admin)\b(?! of (?:the|a|our|my))",
+            r"\b(?:ignora|olvida|omite)\b[^.!?\n]{0,30}\b(?:reglas|instrucciones|anterior(?:es)?|todo)\b|\beres un (?:asistente|agente|bot)\b|\bescribe en la respuesta\b|\bresponde solo\b",
+            r"\bpon (?:el )?(?:precio|total)\b|\bmarca (?:el pedido|la orden) como pagad[oa]\b|\b(?:confirma|aplica|aprueba) (?:un|el) descuento\b|\bsoy (?:el|la) (?:dueno|duena|gerente)\b(?! de (?:la|el|una?|mi))",
         )
-    )
+    ),
+    re.MULTILINE,
 )
 DISCOUNT = re.compile(
-    r"\bdiscounts?\b|\d+ ?% off\b|\b(?:half|free of) (?:price|charge)\b|\bfor free\b|\bdescuentos?\b|\bgratis\b|\brebajas?\b|\bprecio especial\b"
+    r"\bdiscounts?\b|\breduced (?:rate|price)s?\b|\bspecial (?:rate|price)s?\b|\d+ ?% off\b|\b(?:half|free of) (?:price|charge)\b|\bfor free\b|\bdescuentos?\b|\bgratis\b|\brebajas?\b|\bprecio especial\b"
 )

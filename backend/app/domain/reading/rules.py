@@ -15,6 +15,8 @@ from app.domain.reading.text import number, plain
 from app.domain.reading.wishes import find_wishes
 
 MOST_QUESTIONS = 6
+# "On Jan 8 you wrote:" and the like stand above an older email, and their day is not the day of an event.
+_HEADER = re.compile(r"^[> ]*(?:(?:on|el) [^\n]{4,80}(?:wrote|escribio):?|-{2,} ?(?:original message|forwarded message|mensaje original).*)\s*$")
 
 
 def language_of(text: str) -> str:
@@ -24,6 +26,19 @@ def language_of(text: str) -> str:
 
 
 def read(original: str, today: date, shop: Shop) -> Reading:
+    """What the message itself says counts first. An older email below it only fills the gaps."""
+    lines = original.split("\n")
+    first = next((at for at, line in enumerate(lines) if line.startswith(">") or _HEADER.match(plain(line))), len(lines))
+    message, older = "\n".join(lines[:first]), "\n".join(line for line in lines[first:] if not _HEADER.match(plain(line)))
+    if not message.strip() or not older.strip():
+        return _read(original, today, shop)
+    new, old = _read(message, today, shop), _read(older, today, shop)
+    known = {wish.code or wish.words for wish in new.wishes}
+    wishes = [*new.wishes, *(wish for wish in old.wishes if (wish.code or wish.words) not in known)]
+    return Reading(new.language, old.facts | new.facts, wishes, new.questions)
+
+
+def _read(original: str, today: date, shop: Shop) -> Reading:
     text, language = plain(original), language_of(original)
     found = {
         Name.KIND: find_kind(text, original),
@@ -73,6 +88,9 @@ def find_kind(text: str, original: str) -> Fact | None:
 
 
 def find_guests(text: str, original: str) -> Fact | None:
+    everybody = next((match for pattern in say.TOTALS for match in pattern.finditer(text)), None)
+    if everybody:
+        return Fact(number(everybody[1]), _cut(original, everybody))
     total = say.SUM.search(text)
     if total:
         a, b = (part for part in total.groups() if part)

@@ -5,7 +5,7 @@ from collections.abc import Mapping
 
 from app.domain.reading.facts import Wish
 from app.domain.reading.text import number, plain
-from app.domain.reading.vocabulary import CATALOG, COUNT_BEFORE, NOT_OURS, NOT_WANTED, PLAIN_THINGS
+from app.domain.reading.vocabulary import ARRANGED, CATALOG, COUNT_BEFORE, NOT_OURS, NOT_WANTED, PLAIN_THINGS
 
 
 def find_wishes(text: str, original: str, names: Mapping[str, str]) -> list[Wish]:
@@ -21,12 +21,13 @@ def find_wishes(text: str, original: str, names: Mapping[str, str]) -> list[Wish
             before = text[max(0, start - 45) : start]
             count = COUNT_BEFORE.search(before)
             quantity = number(count[1]) if count and count[1] not in {"a", "un", "una"} else 0
-            refused = NOT_WANTED.search(before)
+            refused, arranged = NOT_WANTED.search(before), ARRANGED.match(text, end)
             if only_with_more and not quantity and not refused:
                 continue
             taken.append((start, end))
             begin = start - len(before) + (count.start(1) if count else refused.start() if refused else len(before))
-            found.append((begin, Wish(original[begin:end], code, quantity, not refused)))
+            last = arranged.end() if arranged else end
+            found.append((begin, Wish(original[begin:last], code, quantity, not refused and not arranged)))
 
     look(NOT_OURS, "")
     for code, pattern in CATALOG:
