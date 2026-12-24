@@ -1,6 +1,6 @@
 /** Prices, availability and plans, as the server sends them. Amounts are texts like "6482.10", so nothing is rounded on the way. */
 
-import type { Answers, PlanDocument, Style } from '@/plan/types'
+import type { Answers, PlanDocument, SentPiece, Style } from '@/plan/types'
 
 export interface PriceLine { kind: string; code: string; name: string; quantity: number; unit_price: string; amount: string; rule: string }
 export interface Price { lines: PriceLine[]; before_tax: string; tax: string; total: string; deposit: string; pay_all_now: boolean; delivery_known: boolean; zone: string }
@@ -8,7 +8,7 @@ export interface Shortage { code: string; name: string; wanted: number; free: nu
 export interface WayOut { kind: string; text: string; button: string; total: string; document: PlanDocument }
 export interface Availability { free: boolean; message: string; shortages: Shortage[]; ways: WayOut[] }
 export interface PlanProblem { code: string; level: string; message: string; pieces: string[]; fix: [number, number] | null }
-export interface Version { style: Style; words: string; tent: string; total: string }
+export interface Version { style: Style; words: string; tent: string; total: string; pieces: SentPiece[] }
 
 export interface PlanView {
   document: PlanDocument
@@ -19,6 +19,9 @@ export interface PlanView {
   scale: string
   price: Price
   availability: Availability
+  delivery_day: string
+  pickup_day: string
+  day_problem: string
   problems: PlanProblem[]
   versions: Version[]
   counts: Record<string, number>

@@ -19,7 +19,7 @@ let csrf = meta?.content ?? ''
 
 export const OFFLINE: Problem = { code: 'offline', message: 'We cannot reach our server at the moment. Nothing is lost. Please try again.', fields: {}, number: '' }
 
-export async function send<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function ask(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (method !== 'GET') headers['X-CSRF-Token'] = csrf
   if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json'
@@ -31,9 +31,29 @@ export async function send<T>(method: string, path: string, body?: unknown, sign
     throw new ApiError(0, OFFLINE)
   }
   csrf = answer.headers.get('X-CSRF-Token') ?? csrf
-  const data = (answer.headers.get('Content-Type') ?? '').includes('json') ? await answer.json() : null
-  if (!answer.ok) throw new ApiError(answer.status, (data as { error?: Problem } | null)?.error ?? OFFLINE)
-  return data as T
+  // From the first change on, a visitor of the demo works in an own copy. The bar at the top says so.
+  if (answer.headers.has('X-Own-Copy')) document.dispatchEvent(new Event('own-copy'))
+  return answer
+}
+
+const isJson = (answer: Response) => (answer.headers.get('Content-Type') ?? '').includes('json')
+const refused = async (answer: Response) => new ApiError(answer.status, (isJson(answer) ? ((await answer.json()) as { error?: Problem }).error : undefined) ?? OFFLINE)
+
+export async function send<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const answer = await ask(method, path, body, signal)
+  if (!answer.ok) throw await refused(answer)
+  return (isJson(answer) ? await answer.json() : null) as T
+}
+
+/** A file that the server makes for exactly this request, for example the plan as a PDF. */
+export async function download(path: string, body: unknown, name: string): Promise<void> {
+  const answer = await ask('POST', path, body)
+  if (!answer.ok) throw await refused(answer)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(await answer.blob())
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
 
 export const get = <T>(path: string, signal?: AbortSignal) => send<T>('GET', path, undefined, signal)

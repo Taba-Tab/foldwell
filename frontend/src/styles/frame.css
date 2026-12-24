@@ -1,0 +1,101 @@
+/* What all pages share: the bar of the demo, header, footer, the sentence with four gaps, and messages */
+
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.6rem; padding: 0.22rem var(--edge); background: var(--ink); color: #fff; font-size: 0.875rem; line-height: 1.55; }
+.demo-bar p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; }
+.demo-bar a { font-weight: 650; }
+.demo-bar button { min-height: 1.6rem; padding: 0 0.42rem; border: 0; background: none; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.demo-bar button:hover { background: rgb(255 255 255 / 0.18); }
+.demo-bar button[aria-pressed='true'] { background: #fff; color: var(--ink); text-decoration: none; }
+.demo-bar button:disabled { opacity: 0.6; }
+.demo-roles { gap: 0 0.12rem !important; }
+.demo-roles span { margin-right: 0.3rem; color: #d5defc; }
+.demo-copy { color: var(--butter); }
+.demo-bar :focus-visible { outline-color: var(--focus); outline-offset: 1px; }
+
+.on-sheet { background-color: var(--sheet); }
+.site-header { position: relative; z-index: 5; display: flex; align-items: center; gap: 1.6rem; padding: 1.05rem var(--edge) 0.9rem; font-weight: 550; }
+.on-sheet .site-header { color: var(--on-sheet); }
+.on-paper .site-header { border-bottom: var(--rule) solid var(--ink); }
+.wordmark { font: 800 1.72rem/1 var(--head); font-stretch: 75%; letter-spacing: -0.02em; text-decoration: none; }
+.site-nav { margin-right: auto; }
+.site-nav ul { display: flex; gap: 1.5rem; }
+.site-nav a { text-decoration: none; }
+.site-nav a:hover, .site-nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; }
+.call { font-variant-numeric: tabular-nums; text-decoration: none; }
+.call:hover { text-decoration: underline; }
+.light-switch, .nav-toggle { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0.3rem 0.8rem; border: 1.5px solid currentcolor; background: none; font-weight: 600; }
+.on-paper .light-switch { display: none; }
+.light-dot { width: 0.85em; height: 0.85em; border-radius: 50%; background: var(--butter); }
+[data-light='evening'] .light-dot { background: linear-gradient(90deg, transparent 50%, var(--butter) 50%); box-shadow: inset 0 0 0 1.5px var(--butter); }
+
+/* One sentence with four gaps: "A garden wedding for 120 people on June 12 in 92024." */
+.sentence p { font-weight: 500; }
+.together { white-space: nowrap; }
+.sentence select, .sentence input { height: auto; line-height: 1.45; padding: 0.1rem 0.1rem; border: 0; border-bottom: 2px solid currentcolor; background: transparent; font-weight: 700; border-radius: 0; }
+.sentence select option { color: var(--ink); background: var(--paper); }
+.sentence select { field-sizing: content; }
+.sentence input[type='number'] { width: 3.1em; text-align: center; appearance: textfield; }
+.sentence input[type='number']::-webkit-inner-spin-button { display: none; }
+.sentence input[type='date'] { width: 8.6em; color-scheme: dark; }
+.sentence input[name='zip'] { width: 3.15em; text-align: center; }
+/* With a mouse the date reads like a word, and one click opens the calendar. With the keyboard the normal date field appears. */
+.day-field { position: relative; display: inline-block; }
+.day-text { padding: 0.1rem 0.1rem; border-bottom: 2px solid currentcolor; font-weight: 700; line-height: 1.45; display: inline-block; }
+.day-text:not([hidden]) + input:not(:focus-visible) { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.day-text:not([hidden]) + input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.day-field:has(input:focus-visible) .day-text { display: none; }
+.day-field:has(input:focus-visible) input::-webkit-calendar-picker-indicator { position: static; width: auto; }
+.sentence :is(select, input):hover { background: rgb(255 255 255 / 0.12); }
+.sentence :user-invalid { border-color: var(--butter); box-shadow: 0 2px 0 var(--butter); }
+
+/* A message: butter waits, tomato needs somebody now, green is done. */
+.notice { padding: 0.7rem 0.95rem 0.75rem; background: var(--butter-soft); color: var(--ink); border-left: 5px solid var(--butter); line-height: 1.42; }
+.notice-act { background: var(--tomato-soft); border-color: var(--tomato); }
+.notice-ok { background: var(--ok-soft); border-color: var(--ok-dot); }
+.notice p + p { margin-top: 0.4rem; }
+.notice a { font-weight: 650; }
+
+.app-note { padding: 1.6rem var(--edge) 2rem; font-size: 0.875rem; color: var(--ink-soft); }
+.app-wait { padding: 20vh var(--edge); text-align: center; color: var(--ink-soft); }
+
+/* -------------------------------------------------------------- footer */
+.site-footer { background: var(--ink); color: #fff; padding: 3.5rem var(--edge) 1.6rem; }
+.footer-top { display: grid; grid-template-columns: 2.2fr 1.3fr 1.5fr 1fr; gap: 2rem; }
+.footer-top address { font-style: normal; }
+.site-footer .wordmark { font-size: clamp(3rem, 7vw, 6.4rem); }
+.site-footer li { padding: 0.12rem 0; }
+.footer-note { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / 0.3); font-size: 0.875rem; color: #d5defc; }
+.site-footer :focus-visible { outline-color: var(--focus); }
+
+@media (max-width: 1180px) {
+  .site-nav ul { gap: 1.05rem; }
+  .site-header { gap: 1rem; font-size: 0.97rem; }
+}
+
+@media (max-width: 960px) {
+  .nav-toggle:not([hidden]) + ul { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 20; flex-direction: column; gap: 0; padding: 0.4rem var(--edge) 1rem; background: var(--ink); color: #fff; }
+  .nav-toggle[aria-expanded='true'] + ul { display: flex; }
+  .nav-toggle + ul a { display: block; padding: 0.7rem 0; border-bottom: 1px solid rgb(255 255 255 / 0.25); }
+  .site-nav { order: 5; margin: 0; }
+  .wordmark { margin-right: auto; }
+  .footer-top { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 700px) {
+  /* On a phone the public pages keep this bar to one line. The tour and the working screens show the roles. */
+  .demo-bar { justify-content: center; text-align: center; }
+  .on-sheet .demo-roles, .demo-copy { display: none; }
+  .demo-roles { justify-content: center; }
+}
+
+@media (max-width: 560px) {
+  .call { font-size: 0; width: 3.2rem; height: 2.4rem; border: 1.5px solid currentcolor; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .call::before { content: 'Call'; font-size: 0.875rem; font-weight: 650; }
+  .light-switch, .nav-toggle { height: 2.4rem; }
+  .title-block .cell:not(.cell-action) { padding: 0.55rem 0.75rem 0.6rem; }
+  .title-block dt { font-size: 0.8125rem; }
+  .title-block dd { font-size: 1.05rem; }
+  .title-block .cell-price dd { font-size: 2.5rem; }
+  .title-block .cell-plan dd { font-size: 1.65rem; }
+  .footer-top { grid-template-columns: 1fr; }
+}
