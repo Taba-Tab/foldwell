@@ -53,3 +53,11 @@ legend { padding: 0; font-weight: 620; }
 .price-table small { display: block; color: var(--ink-soft); font-size: 0.875rem; font-weight: 400; }
 .price-table .times { color: var(--ink-soft); white-space: nowrap; }
 .price-table tfoot :is(th, td) { border: 0; border-top: var(--rule) solid var(--ink); padding-top: 0.6rem; font-weight: 750; font-size: 1.125rem; }
+
+/* In the office and the crew view the main button is blue. Tomato is kept for things that need a person. */
+.button-blue { background: var(--sheet); }
+.button-blue:hover { background: var(--sheet-deep); }
+.button-blue[disabled] { background: var(--ink-line); }
+.small-button.is-main { border-color: var(--sheet); background: var(--sheet); color: #fff; }
+.small-button.is-main:hover { background: var(--sheet-deep); }
+.small-button.is-main:disabled { border-color: var(--ink-line); background: none; color: var(--ink-soft); }

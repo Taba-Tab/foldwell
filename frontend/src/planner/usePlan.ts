@@ -19,8 +19,15 @@ const idOf = (document: PlanDocument) => JSON.stringify(document)
 const ONLY_PRICE = new Set<keyof Answers>(['event_date', 'zip', 'ground', 'delivery_day', 'pickup_day', 'options'])
 export const changesDrawing = (answers: Partial<Answers>) => Object.keys(answers).some((name) => !ONLY_PRICE.has(name as keyof Answers))
 
+interface Asking {
+  /** A new drawing also goes through `look`, because its price is not the one of the website. */
+  always?: boolean
+  /** The three versions of the event */
+  hasVersions?: boolean
+}
+
 /** `look` asks the server about a drawing. Portal and office pass their own question, because an order has its own prices. */
-export function usePlan<V extends PlanView>(first: V, look: Look<V>, agreed = false) {
+export function usePlan<V extends PlanView>(first: V, look: Look<V>, { always = false, hasVersions = true }: Asking = {}) {
   const [table, setTable] = useState<Table>({ past: [], now: first.document, next: [], key: '', near: null })
   const [view, setView] = useState<V>(first)
   const [versions, setVersions] = useState<Version[]>(first.versions)
@@ -94,20 +101,20 @@ export function usePlan<V extends PlanView>(first: V, look: Look<V>, agreed = fa
       let found: V
       if (changesDrawing(changes)) {
         const drawn = await post<PlanView>('/plans/guests', { document: table.now, answers, keep }, signal)
-        found = agreed ? await look(drawn.document, signal, false) : (drawn as V)
+        found = always ? await look(drawn.document, signal, hasVersions) : (drawn as V)
       } else {
-        found = await look({ ...table.now, answers }, signal, !agreed)
+        found = await look({ ...table.now, answers }, signal, hasVersions)
       }
       put(found.document, null)
       receive(found)
     })
-  }, [agreed, ask, look, put, receive, table.now, wished])
+  }, [always, ask, hasVersions, look, put, receive, table.now, wished])
 
   /** A finished drawing, for example one of the ways out. */
   const take = useCallback((document: PlanDocument) => {
     put(document, null)
-    read(document, !agreed)
-  }, [agreed, put, read])
+    read(document, hasVersions)
+  }, [hasVersions, put, read])
 
   const go = useCallback((back: boolean) => {
     const goal = back ? table.past.at(-1) : table.next[0]
@@ -121,10 +128,11 @@ export function usePlan<V extends PlanView>(first: V, look: Look<V>, agreed = fa
   return {
     document: table.now, pieces, near: table.near, view, versions, problem, isWaiting, isChanged: table.past.length > 0,
     answers: wished ?? table.now.answers, change, answer, take, setProblem,
+    /** Asks again, for example after another discount. */
     again: useCallback(() => {
       known.current.clear()
-      read(table.now)
-    }, [read, table.now]),
+      read(table.now, hasVersions)
+    }, [hasVersions, read, table.now]),
     undo: table.past.length ? () => go(true) : null,
     redo: table.next.length ? () => go(false) : null,
   }

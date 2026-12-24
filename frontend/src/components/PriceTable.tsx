@@ -1,4 +1,4 @@
-import { type Price, dollars } from '@/api/plans'
+import { type Price, dollars, plainDollars } from '@/api/plans'
 
 /** Every line with its rule. The lines add up to the total, because the server rounds each line first. */
 export function PriceTable({ price }: { price: Price }) {
@@ -11,7 +11,7 @@ export function PriceTable({ price }: { price: Price }) {
           <tr key={`${line.kind}-${line.code}`}>
             <th scope="row">
               {line.name}
-              {line.kind === 'item' && <span className="numbers times"> {line.quantity} × {dollars(line.unit_price)}</span>}
+              {line.kind === 'item' && <span className="numbers times"> {line.quantity} × {plainDollars(line.unit_price)}</span>}
               {line.rule && <small>{line.rule}</small>}
             </th>
             <td className="numbers">{dollars(line.amount)}</td>

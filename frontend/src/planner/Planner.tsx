@@ -1,22 +1,20 @@
 /** The planner of the website: four answers, one drawing, and everything that follows from it. */
 
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ApiError, download, get, post, put } from '@/api/client'
-import { type Answers, type PlanView, type WayOut, dollars, longDay, monthDay } from '@/api/plans'
+import { type Answers, type PlanView, type WayOut, dollars } from '@/api/plans'
 import { Dialog } from '@/components/Dialog'
 import { useLight, useMedia } from '@/components/hooks'
 import { ProblemNote, problemOf } from '@/components/Notice'
 import type { Tone } from '@/components/State'
 import { TitleBlock } from '@/components/TitleBlock'
-import { KIND_NAMES } from '@/plan/parts'
 
+import { LEAST, MOST, Sentence } from './Sentence'
 import { Workbench } from './Workbench'
 import { type CatalogGroup } from './kits'
 import { changesDrawing, lookAtPlan, usePlan } from './usePlan'
 
-const LEAST = 10
-const MOST = 300
 type Busy = '' | 'save' | 'book' | 'pdf'
 
 export function Planner({ first, startBooking }: { first: PlanView; startBooking: boolean }) {
@@ -140,52 +138,6 @@ export function Planner({ first, startBooking }: { first: PlanView; startBooking
       )}
       {isSharing && <Share code={saved.code} name={saved.name} onName={(name) => save(name)} onClose={() => setSharing(false)} />}
     </Workbench>
-  )
-}
-
-// -------------------------------------------------------------- the sentence with four gaps
-
-function Sentence({ answers, onAnswer }: { answers: Answers; onAnswer: (changes: Partial<Answers>) => void }) {
-  const [draft, setDraft] = useState({ guests: String(answers.guests), zip: answers.zip, event_date: answers.event_date })
-  useEffect(() => { setDraft({ guests: String(answers.guests), zip: answers.zip, event_date: answers.event_date }) }, [answers])
-  const guests = Number(draft.guests)
-  const tooMany = guests > MOST
-
-  function send(event?: FormEvent): void {
-    event?.preventDefault()
-    const changes: Partial<Answers> = {}
-    if (guests !== answers.guests && guests >= LEAST && !tooMany) changes.guests = guests
-    if (draft.zip !== answers.zip && /^\d{5}$/.test(draft.zip)) changes.zip = draft.zip
-    if (draft.event_date !== answers.event_date && draft.event_date) Object.assign(changes, { event_date: draft.event_date, delivery_day: null, pickup_day: null })
-    if (Object.keys(changes).length) onAnswer(changes)
-  }
-
-  return (
-    <form className="sentence plan-sentence" onSubmit={send}>
-      <h1 className="hidden">{KIND_NAMES[answers.kind]} for {answers.guests} on {longDay(answers.event_date)}</h1>
-      <p>
-        A <label><span className="hidden">Kind of event</span>
-          <select value={answers.kind} onChange={(event) => onAnswer({ kind: event.target.value })}>{Object.entries(KIND_NAMES).map(([code, name]) => <option key={code} value={code}>{name.toLowerCase()}</option>)}</select>
-        </label>{' '}
-        for <label><span className="hidden">Number of guests</span>
-          <input name="guests" type="number" inputMode="numeric" min={LEAST} value={draft.guests} aria-invalid={tooMany || guests < LEAST} aria-describedby={tooMany ? 'too-many' : undefined} onChange={(event) => setDraft({ ...draft, guests: event.target.value })} onBlur={() => send()} />
-        </label> people{' '}
-        <span className="together">on <label className="day-field"><span className="hidden">Date of the event</span>
-          <span className="day-text" aria-hidden="true">{draft.event_date ? monthDay(draft.event_date) : 'which day'}</span>
-          <input name="date" type="date" value={draft.event_date} onChange={(event) => { setDraft({ ...draft, event_date: event.target.value }) }} onBlur={() => send()} onClick={(event) => event.currentTarget.showPicker?.()} />
-        </label></span>{' '}
-        <span className="together">in <label><span className="hidden">ZIP code of the event</span>
-          <input name="zip" inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={draft.zip} onChange={(event) => setDraft({ ...draft, zip: event.target.value })} onBlur={() => send()} />
-        </label>.</span>
-        <button className="hidden">Draw it</button>
-      </p>
-      {tooMany && (
-        <p id="too-many" className="notice" role="alert">
-          For more than {MOST} guests, a person plans with you. <a href={`/contact?${new URLSearchParams({ large: '1', kind: answers.kind, guests: draft.guests, date: draft.event_date, zip: draft.zip })}`}>Send us these answers</a>, and we will call you.
-        </p>
-      )}
-      {draft.guests !== '' && guests < LEAST && <p className="notice" role="alert">We plan from {LEAST} guests on.</p>}
-    </form>
   )
 }
 

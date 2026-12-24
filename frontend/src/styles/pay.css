@@ -1,0 +1,17 @@
+/* The test payment page. It plays another company, so it looks like a plain receipt and not like Foldwell. */
+.pay-page { background: #eef0f4; }
+.pay { display: grid; gap: 1.1rem; width: min(34rem, calc(100% - 2rem)); margin: clamp(1rem, 7vh, 5rem) auto 1.4rem; padding: 0 clamp(1.2rem, 5vw, 2.6rem) 2.2rem; background: #fff; border: 1px solid #c8ccd8; }
+.pay-note { margin: 0 calc(-1 * clamp(1.2rem, 5vw, 2.6rem)); padding: 0.85rem clamp(1.2rem, 5vw, 2.6rem) 0.95rem; background: var(--butter); line-height: 1.42; }
+.pay-note strong { display: block; font-size: 1.125rem; }
+.pay h1 { margin-top: 0.6rem; font-size: clamp(2.4rem, 8vw, 3.6rem); font-variant-numeric: tabular-nums; }
+.pay-title { font-size: 1.125rem; }
+.pay form { display: grid; gap: 1.3rem; }
+.button-wide { width: 100%; background: var(--sheet); font-size: 1.15rem; min-height: 3.4rem; }
+.button-wide:hover { background: var(--sheet-deep); }
+.pay details { border-top: 1px solid #c8ccd8; padding-top: 0.9rem; }
+.pay summary { font-weight: 650; cursor: pointer; }
+.pay li { display: grid; grid-template-columns: 12rem 1fr; align-items: center; gap: 0.3rem 1rem; padding: 0.6rem 0; border-bottom: 1px solid #dfe2ea; font-size: 0.9375rem; line-height: 1.38; }
+.pay li .button { min-height: 2.5rem; padding: 0.3rem 0.7rem; font-size: 0.9375rem; box-shadow: inset 0 0 0 1.5px var(--ink); background: #fff; }
+.pay li .button:hover { background: #e8ecfb; }
+.pay-page .app-note { text-align: center; padding-top: 0; }
+@media (max-width: 560px) { .pay li { grid-template-columns: 1fr; } }

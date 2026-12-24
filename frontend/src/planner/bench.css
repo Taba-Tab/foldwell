@@ -1,0 +1,10 @@
+/* The planner for an order that exists already, inside of the portal and the office */
+.change-page { background: var(--sheet); }
+.change-title { font-size: clamp(1.7rem, 2.5vw, 2.4rem); color: var(--on-sheet); }
+.change-page .workbench { padding-top: 0.8rem; }
+.change-page .bench .switch button[aria-pressed='true'] { background: var(--paper); color: var(--ink); }
+.change-page .bench :focus-visible { outline-color: var(--focus); }
+.difference { display: grid; gap: 0.6rem; padding: 0.9rem 1.15rem; }
+.difference h2 { font-size: 1.5rem; }
+.difference textarea { min-height: 3.4rem; }
+.under-block a { display: grid; place-content: center; grid-column: 1 / -1; min-height: 2.5rem; font-weight: 620; }

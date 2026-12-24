@@ -2,7 +2,6 @@ import '@/styles/tokens.css'
 import '@/styles/frame.css'
 import '@/styles/plan.css'
 import '@/styles/parts.css'
-import './planner.css'
 
 import { createRoot } from 'react-dom/client'
 

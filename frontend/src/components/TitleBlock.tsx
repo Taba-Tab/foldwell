@@ -9,7 +9,7 @@ import { State, type Tone } from './State'
 /** The large price: the cents are smaller, like on a price tag. */
 export function BigPrice({ amount }: { amount: string | number }) {
   const [whole, cents] = dollars(amount).split('.')
-  return <>{whole}{cents && <small>.{cents}</small>}</>
+  return <>{whole}<small>.{cents}</small></>
 }
 
 interface Props {

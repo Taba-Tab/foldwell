@@ -4,6 +4,7 @@ import '@/styles/tokens.css'
 import '@/styles/frame.css'
 import '@/styles/plan.css'
 import '@/styles/site.css'
+import '@/styles/pay.css'
 
 import { startFrame } from './frame'
 

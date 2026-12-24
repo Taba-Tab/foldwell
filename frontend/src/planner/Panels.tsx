@@ -2,7 +2,7 @@
 
 import { type FormEvent, useMemo, useState } from 'react'
 
-import { type Answers, type Version, dollars } from '@/api/plans'
+import { type Answers, type Version, roundDollars } from '@/api/plans'
 import { PlanDrawing } from '@/components/PlanDrawing'
 import type { Cover, Ground, Options, Piece, Seating, Style } from '@/plan/types'
 
@@ -27,7 +27,7 @@ export function Versions({ versions, chosen, touched, onChoose }: { versions: Ve
             <input type="radio" name="style" checked={isChosen} onChange={() => onChoose(version.style)} onClick={() => { if (isChosen && touched) onChoose(version.style) }} />
             <span className="version-sheet"><PlanDrawing pieces={version.pieces} /></span>
             <span className="version-name">{STYLES[version.style].name}</span>
-            <span className="numbers">{dollars(version.total, true)}</span>
+            <span className="numbers">{roundDollars(version.total)}</span>
             <span className="fine">{isChosen && touched ? 'Changed by hand' : STYLES[version.style].text}</span>
           </label>
         )

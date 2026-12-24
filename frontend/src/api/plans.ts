@@ -33,17 +33,20 @@ export interface PlanView {
 
 export type { Answers }
 
-/** "6482.10" becomes "$6,482.10", whole dollars stay short. */
-export function dollars(amount: string | number, short = false): string {
-  const value = Number(amount)
-  const cents = !short && Math.abs(value % 1) > 0.001
-  return value.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })
-}
+const money = (digits: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits })
+const EXACT = money(2)
+const ROUND = money(0)
+/** "6482.1" becomes "$6,482.10", and less than nothing gets a real minus. */
+export const dollars = (amount: string | number) => EXACT.format(Number(amount)).replace('-', '−')
+/** "$13" for a price list, but "$8.10" when there are cents. */
+export const plainDollars = (amount: string | number) => (Number(amount) % 1 ? dollars(amount) : roundDollars(amount))
+/** "$4,475", without cents, for comparing */
+export const roundDollars = (amount: string | number) => ROUND.format(Number(amount)).replace('-', '−')
 
 /** The large price of the title block: the cents are smaller, like on a price tag. */
 export function bigPrice(amount: string): string {
-  const [whole, cents] = dollars(Number(amount)).split('.')
-  return cents ? `${whole}<small>.${cents}</small>` : whole!
+  const [whole, cents] = dollars(amount).split('.')
+  return `${whole}<small>.${cents}</small>`
 }
 
 const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'long', day: 'numeric', timeZone: 'UTC' })

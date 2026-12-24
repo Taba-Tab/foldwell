@@ -1,5 +1,7 @@
 /** Drawing, tools and lists. The planner of the website, the change request in the portal and the office all use this one table. */
 
+import './planner.css'
+
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Answers } from '@/api/plans'
