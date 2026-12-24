@@ -47,7 +47,7 @@ def measures(pieces: Iterable[Piece]) -> list[Measure]:
     def is_free(left: float, top: float, right: float, bottom: float) -> bool:
         return not any(thing[0] < right and thing[2] > left and thing[1] < bottom and thing[3] > top for thing in things)
 
-    def measure(start: float, end: float, sides: list[tuple[float, int]], along: bool) -> Measure:
+    def measure(start: float, end: float, sides: list[tuple[float, int]], along: bool, needed: bool = True) -> list[Measure]:
         text = f"{end - start:.0f} ft"
         half = len(text) * WIDE
         options = []
@@ -57,21 +57,26 @@ def measures(pieces: Iterable[Piece]) -> list[Measure]:
                 middle = start + (end - start) * step
                 room = (middle - half, low, middle + half, high) if along else (low, middle - half, high, middle + half)
                 options.append((near, middle, near + out * 1.7, is_free(*room)))
-        near, middle, beside, _ = next((option for option in options if option[3]), options[0])
-        return Measure(start, near, end, near, text, middle, beside) if along else Measure(near, start, near, end, text, beside, middle)
+        found = next((option for option in options if option[3]), options[0] if needed else None)
+        if not found:
+            return []
+        near, middle, beside, _ = found
+        return [Measure(start, near, end, near, text, middle, beside) if along else Measure(near, start, near, end, text, beside, middle)]
 
-    lines, known = [], set()
+    lines: list[Measure] = []
+    known: set[tuple[float, float, str]] = set()
     for piece in pieces:
         if piece.kind not in ("tent", "dance-floor"):
             continue
         left, top, right, bottom = bounds(body(piece))
         # The posts of the light frame stand 2 ft beside the dance floor.
         gap = 2.6 if piece.kind == "tent" else 3.6
-        # Two tents in one line need one number, as on every architect's plan.
+        # Two tents in one line need one number, as on every architect's plan. A dance floor between stage and bar gets none:
+        # a number that nobody can read is worse than no number, and the list says the size as well.
         if (left, right, "along") not in known:
-            lines.append(measure(left, right, [(bottom + gap, 1), (top - gap, -1)], along=True))
+            lines += measure(left, right, [(bottom + gap, 1), (top - gap, -1)], along=True, needed=piece.kind == "tent")
         if piece.kind == "tent" and (top, bottom, "across") not in known:
-            lines.append(measure(top, bottom, [(left - gap, -1), (right + gap, 1)], along=False))
+            lines += measure(top, bottom, [(left - gap, -1), (right + gap, 1)], along=False)
         known |= {(left, right, "along"), (top, bottom, "across")}
     return lines
 
