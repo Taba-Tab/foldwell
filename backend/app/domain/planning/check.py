@@ -3,7 +3,7 @@
 A plan drawn by layout.py has no problems. They appear when somebody moves, adds or removes pieces by hand.
 """
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from math import ceil
 
@@ -73,9 +73,8 @@ def pair_problem(a: Piece, b: Piece, shape_a: Shape, shape_b: Shape, rules: Rule
     """The most important problem between two pieces on the ground."""
     ids = [a.id, b.id]
     free = gap(shape_a, shape_b)
-    first, second = the(a, names), the(b, names)
     if free < -TOUCH:
-        both = "Two tables stand" if a.kind in SEATED and b.kind in SEATED else f"{first.capitalize()} and {second} stand"
+        both = "Two tables stand" if a.kind in SEATED and b.kind in SEATED else f"{the(a, names).capitalize()} and {the(b, names)} stand"
         return Problem("overlap", ERROR, f"{both} in the same place.", ids)
     middle = tables_too_close(a, b, rules)
     if middle is not None:
@@ -94,6 +93,8 @@ def tent_problem(piece: Piece, shape: Shape, tent: Piece, area: Box, rules: Rule
     """Ground pieces stand completely inside a tent or leave its edge free."""
     ids = [piece.id, tent.id]
     free = gap(shape, area)
+    if free >= max(rules.tent_ring, rules.heater_gap, rules.generator_gap):
+        return None
     outside = sticks_out(shape, area)
     name = the(piece, names).capitalize()
     if piece.kind == "single" and piece.size in ("heater", "generator"):
@@ -185,31 +186,31 @@ def tents_close(tent: Piece, other: Piece, free: float, rules: Rules) -> Problem
 Ground = list[tuple[Piece, Shape]]
 
 
-def piece_problems(piece: Piece, shape: Shape, others: Ground, tents: Ground, rules: Rules, names: Mapping[str, str] | None = None) -> list[Problem]:
-    found = []
+def piece_problems(piece: Piece, shape: Shape, others: Ground, tents: Ground, rules: Rules, names: Mapping[str, str] | None = None) -> Iterator[Problem]:
+    """One after the other, so that the search for a free place can stop at the first one."""
     near = reach(shape) + rules.heater_gap
     for other, second in others:
         if abs(piece.x - other.x) + abs(piece.y - other.y) > 1.5 * (near + reach(second)):
             continue
         problem = pair_problem(piece, other, shape, second, rules, names)
         if problem:
-            found.append(problem)
+            yield problem
     for tent, area in tents:
         problem = tent_problem(piece, shape, tent, area, rules, names)  # type: ignore[arg-type]
         if problem:
-            found.append(problem)
-    return found
+            yield problem
 
 
 def find_place(
     piece: Piece, pieces: list[Piece], yard: Yard | None, rules: Rules, sizes: Sizes | None = None, inside: Piece | None = None, far: int = 60
 ) -> Piece | None:
-    """The nearest place without a problem, in steps of 1 ft around the present one. `inside` keeps it in one tent."""
+    """The nearest place without a problem around the present one, in steps of 1 ft and further away in steps of 2 ft. `inside` keeps it in one tent."""
     others = [(other, body(other, sizes)) for other in pieces if other.id != piece.id and not is_cover(other)]
     tents = [(other, body(other, sizes)) for other in pieces if other.id != piece.id and other.kind == "tent"]
     fits = place_test(piece, others, tents, yard, rules, sizes, inside)
-    for distance in range(far + 1):
-        ring = [(dx, dy) for dx in range(-distance, distance + 1) for dy in range(-distance, distance + 1) if max(abs(dx), abs(dy)) == distance]
+    for distance in [*range(min(far, 20) + 1), *range(22, far + 1, 2)]:
+        along = range(-distance, distance + 1, 1 if distance <= 20 else 2)
+        ring = [(dx, dy) for dx in along for dy in ((-distance, distance) if abs(dx) != distance else along)] if distance else [(0, 0)]
         for dx, dy in sorted(ring, key=lambda step: step[0] ** 2 + step[1] ** 2):
             moved = piece.at(piece.x + dx, piece.y + dy)
             if fits(moved):
@@ -233,7 +234,7 @@ def place_test(
                 tent_problem(other, second, moved, shape, rules, None)  # type: ignore[arg-type]
                 for other, second in others
             )
-        return not piece_problems(moved, shape, others, tents, rules)
+        return next(piece_problems(moved, shape, others, tents, rules), None) is None
 
     return fits
 
