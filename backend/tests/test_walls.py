@@ -57,7 +57,8 @@ def test_the_portal_role_only_sees_the_rows_of_its_own_customer(company: Company
         assert db.scalars(select(Customer.id)).all() == [ana.customer_id]
         assert set(db.scalars(select(OrderVersion.order_id))) == set(db.scalars(select(LedgerEntry.order_id))) == {ana.id}
         assert set(db.scalars(select(Payment.order_id))) == {ana.id}
-        assert db.scalars(select(StoredFile.name)).all() == ["contract.pdf"]
+        # The signed contract and the file above, but neither the internal file nor anything of Ben
+        assert db.scalars(select(StoredFile.name).order_by(StoredFile.name)).all() == [f"Contract F-{ana.number}, version 1.pdf", "contract.pdf"]
         assert db.get(Order, (company.id, ben.id)) is None
 
 

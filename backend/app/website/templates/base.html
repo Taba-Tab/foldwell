@@ -39,7 +39,13 @@
 <a class="skip" href="#content">Skip to the content</a>
 {% block bar %}
 {% if demo %}
-<p class="demo-bar"><span>Concept project by TabaTab. <span class="long">Foldwell is an invented company.</span></span> <a href="/tour">Take the two-minute tour</a></p>
+<div class="demo-bar" data-demo data-role="{{ role }}">
+  <p>Concept project by TabaTab. <a href="/tour">Take the two-minute tour</a></p>
+  <p class="demo-roles" data-roles hidden><span>See it as</span>
+    {% for code, name in demo_roles %}<button type="button" data-as="{{ code }}"{% if code == role %} aria-pressed="true"{% endif %}>{{ name }}</button>{% endfor %}
+  </p>
+  <p class="demo-copy" data-copy{% if not is_copy %} hidden{% endif %}><span>This is your own copy. It will be deleted tomorrow.</span> <button type="button" data-reset>Start over</button></p>
+</div>
 {% endif %}
 {% endblock %}
 {% block header %}

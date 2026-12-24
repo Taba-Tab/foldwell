@@ -16,6 +16,7 @@ from app.services.contracts import sign
 from app.services.orders import order_by_code
 from app.services.payments import check_payment, start_payment
 from app.services.sessions import Browser, close_unproven, let_in, remember_booking
+from app.website.view import on_this_site
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
 limit = limited("booking", lambda: get_settings().limit_bookings * 6)
@@ -78,7 +79,7 @@ def pay(code: str, browser: SavingVisitor) -> dict[str, str]:
     """The address of the payment page. Clicking twice leads to the same page."""
     with work_in(browser.company, browser.actor) as ctx:
         my_order(ctx, browser, code)
-    return {"url": start_payment(browser.company, browser.actor, code)}
+    return {"url": on_this_site(start_payment(browser.company, browser.actor, code))}
 
 
 @router.post("/{code}/check", dependencies=[limited("check", lambda: get_settings().limit_bookings * 60)])
@@ -103,5 +104,3 @@ def cancel(code: str, wish: CancelIn, browser: SavingVisitor) -> dict[str, Any]:
     cancel_by_customer(browser.company, browser.actor, code, wish.expected_refund)
     with work_in(browser.company, browser.actor) as ctx:
         return booking_out(ctx, order_by_code(ctx, code), True)
-
-

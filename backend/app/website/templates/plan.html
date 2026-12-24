@@ -1,0 +1,36 @@
+{# The planner. The server sends the finished drawing with price and list. The script then turns the same drawing into a workbench. #}
+{% extends "base.html" %}
+{% from "parts/title_block.html" import title_block %}
+{% block body_class %}on-sheet planner{% endblock %}
+{% block content %}
+<div id="app" data-part="planner" data-view='{{ view | json }}'>
+  <section class="plan-page">
+    <h1>{{ plan.title }} for {{ answers.guests }}</h1>
+    <form class="sentence" action="/plan" method="get">
+      <p>
+        A <label><span class="hidden">Kind of event</span><select name="kind">{% for code, name in kinds.items() %}<option value="{{ code }}"{% if code == answers.kind %} selected{% endif %}>{{ name | lower }}</option>{% endfor %}</select></label>
+        for <label><span class="hidden">Number of guests</span><input name="guests" type="number" inputmode="numeric" min="10" max="300" value="{{ answers.guests }}" required></label> people
+        on <label><span class="hidden">Date of the event</span><input name="date" type="date" value="{{ answers.event_date }}" required></label>
+        <span class="together">in <label><span class="hidden">ZIP code of the event</span><input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" value="{{ answers.zip }}" required></label>.</span>
+        <button class="button button-second">Draw it</button>
+      </p>
+    </form>
+    <div class="plan-drawing">{{ drawing }}</div>
+    <div class="plan-side">
+      {% call title_block(plan, answers) %}<a class="button button-block" href="/contact?plan=1&amp;kind={{ answers.kind }}&amp;guests={{ answers.guests }}&amp;date={{ answers.event_date }}&amp;zip={{ answers.zip }}">Ask for this plan</a>{% endcall %}
+      <p>{{ plan.words }} {{ plan.availability.message }}</p>
+      <table class="price-table">
+        <caption class="hidden">Every line of the price</caption>
+        <tbody>
+          {% for line in plan.price.lines %}
+          <tr><th scope="row">{{ line.name }}{% if line.quantity > 1 %} <span class="numbers">× {{ line.quantity }}</span>{% endif %}{% if line.rule %}<small>{{ line.rule }}</small>{% endif %}</th><td class="numbers">{{ line.amount | dollars }}</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><th scope="row">Total, with tax</th><td class="numbers">{{ plan.price.total | dollars }}</td></tr></tfoot>
+      </table>
+      <noscript><p class="fine">Moving pieces and booking online need JavaScript. You can call us at {{ business.phone }} instead.</p></noscript>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

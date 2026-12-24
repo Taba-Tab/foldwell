@@ -3,15 +3,17 @@
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from app.api.deps import PublicRead, PublicWrite, limited
+from app.api.files import send_file
 from app.core.errors import AppError, not_found
 from app.core.settings import get_settings
 from app.models import Plan
 from app.schemas.plans import Answers, GuestsIn, PlanDocument, PlanIn, PlanOut
 from app.services.catalog import load_catalog
 from app.services.context import Context, find_company, work_in
+from app.services.documents import plan_pdf
 from app.services.plans import company_of_plan, draw_event, look_at, new_guests, plan_by_code, save_plan
 from app.services.stock import stock_between
 
@@ -26,15 +28,22 @@ def draw_plan(answers: Answers, ctx: PublicRead) -> PlanOut:
 
 
 @router.post("/price", dependencies=[drawing])
-def price_plan(document: PlanDocument, ctx: PublicRead) -> PlanOut:
+def price_plan(document: PlanDocument, ctx: PublicRead, versions: bool = False) -> PlanOut:
     """Price, availability and mistakes of a drawing that somebody has changed."""
-    return look_at(ctx, document)
+    return look_at(ctx, document, versions=versions)
 
 
 @router.post("/guests", dependencies=[drawing])
 def change_guests(wish: GuestsIn, ctx: PublicRead) -> PlanOut:
     """Other answers for an existing drawing. With `keep`, pieces that were placed by hand stay where they are."""
     return look_at(ctx, new_guests(ctx, wish.document, wish.answers, wish.keep), versions=True)
+
+
+@router.post("/pdf", dependencies=[drawing])
+def print_plan(document: PlanDocument, ctx: PublicRead) -> Response:
+    """The plan to scale on US Letter paper, with a scale bar. Nothing has to be saved before."""
+    plan = look_at(ctx, document, ways=False)
+    return send_file(plan_pdf(ctx, document, plan.availability.free), f"{plan.title} for {document.answers.guests}, plan.pdf")
 
 
 @router.post("", status_code=201, dependencies=[limited("save_plan", lambda: get_settings().limit_saved_plans)])

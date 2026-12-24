@@ -230,6 +230,8 @@ class VersionOut(BaseModel):
     words: str
     tent: str
     total: Decimal
+    # For the small drawing beside the price
+    pieces: list[dict[str, Any]]
 
 
 class PlanOut(BaseModel):
@@ -244,6 +246,10 @@ class PlanOut(BaseModel):
     scale: str
     price: PriceOut
     availability: AvailabilityOut
+    delivery_day: date
+    pickup_day: date
+    # Why this day cannot be booked online, for example because it is tomorrow
+    day_problem: str = ""
     problems: list[ProblemOut] = []
     versions: list[VersionOut] = []
     counts: dict[str, int] = {}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body_class %}on-paper pay-page{% endblock %}
+{% block bar %}{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<section class="pay">
+  <p class="pay-note"><strong>Test payment. No money moves.</strong> This page plays the part of the payment company. It sends the same signed messages as Stripe, and the app checks them in the same way.</p>
+  {% if state == 'open' %}
+  <h1>{{ amount | dollars }}</h1>
+  <p class="pay-title">{{ title_of_page }}</p>
+  {% if declined %}
+  <p class="notice notice-act" role="alert"><strong>The card was declined.</strong> Nothing is booked and nothing is lost. Try again, or use another card.</p>
+  {% endif %}
+  <form method="post">
+    <button class="button button-wide" name="button" value="pay">Pay {{ amount | dollars }}</button>
+    <details{% if declined %} open{% endif %}>
+      <summary>What if something goes wrong? Try it</summary>
+      <ul>
+        {% for value, name, words in tricks %}
+        <li><button class="button button-second" name="button" value="{{ value }}">{{ name }}</button><span>{{ words }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+  </form>
+  <p><a class="plain-link" href="{{ cancel_url }}">Back without paying</a></p>
+  {% elif state == 'closed' %}
+  <h1>You paid and closed the window.</h1>
+  <p class="pay-title">You never came back to our page, and that is fine. The message about your payment travels by itself.</p>
+  <p><a class="button" href="{{ cancel_url }}">Open the booking again</a></p>
+  {% else %}
+  <h1>This page is closed.</h1>
+  <p class="pay-title">It was paid already, or its time is over.</p>
+  <p><a class="button" href="{{ cancel_url }}">Back to the booking</a></p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block footer %}
+<p class="app-note">Concept project by TabaTab. Foldwell is an invented company.</p>
+{% endblock %}

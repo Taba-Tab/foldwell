@@ -106,6 +106,8 @@ class Gate:
         # Pages and answers depend on the visitor, so no cache in between may keep them.
         headers.setdefault("Cache-Control", "private, no-cache")
         browser = scope["state"].get("browser")
+        if browser is not None and browser.company.is_copy:
+            headers["X-Own-Copy"] = "1"
         if browser is not None and browser.new_token:
             headers.append("Set-Cookie", cookie(browser.new_token))
             headers["X-CSRF-Token"] = browser.csrf_token

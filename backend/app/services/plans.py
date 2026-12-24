@@ -33,7 +33,7 @@ from app.schemas.plans import (
 from app.services.catalog import Catalog, load_catalog
 from app.services.context import Context
 from app.services.orders import shortage_text
-from app.services.pricing import Quote, days_of, price_out, quote_for
+from app.services.pricing import Quote, date_problem, days_of, price_out, quote_for
 from app.services.stock import DayStock, Shortage, shortages, stock_between, uses_for
 
 MOST_WAYS = 3
@@ -74,6 +74,9 @@ def look_at(ctx: Context, document: PlanDocument, versions: bool = False, own: I
         **plan_words(document),
         price=price_out(quote),
         availability=availability(ctx, document, quote, list(own), ways),
+        delivery_day=quote.delivery_day,
+        pickup_day=quote.pickup_day,
+        day_problem=date_problem(ctx, document),
         problems=[ProblemOut(**{name: getattr(found, name) for name in ProblemOut.model_fields}) for found in problems(ctx, document)],
         versions=three_versions(ctx, document.answers) if versions else [],
         counts=quote.counts,
@@ -91,7 +94,8 @@ def three_versions(ctx: Context, answers: Answers) -> list[VersionOut]:
     for style in STYLES:
         document = draw_event(ctx, answers.model_copy(update={"style": style}))
         pieces = document.drawing()
-        result.append(VersionOut(style=style, words=describe(pieces), tent=tents_line(pieces), total=quote_for(ctx, document).total))
+        total = quote_for(ctx, document).total
+        result.append(VersionOut(style=style, words=describe(pieces), tent=tents_line(pieces), total=total, pieces=document.stored()["pieces"]))
     return result
 
 

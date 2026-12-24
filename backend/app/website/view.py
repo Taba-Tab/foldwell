@@ -69,12 +69,13 @@ def assets(entry: str) -> dict[str, list[str]]:
     preload: list[str] = []
 
     def follow(name: str) -> None:
-        for css in files[name].get("css", []):
-            styles[f"/{css}"] = None
+        # Shared styles come first, so that the styles of one page can build on them.
         for other in files[name].get("imports", []):
             if f"/{files[other]['file']}" not in preload:
                 preload.append(f"/{files[other]['file']}")
                 follow(other)
+        for css in files[name].get("css", []):
+            styles[f"/{css}"] = None
 
     follow(entry)
     return {"scripts": [f"/{files[entry]['file']}"], "styles": list(styles), "preload": preload}
@@ -90,6 +91,14 @@ NAVIGATION = [
 ]
 
 
+DEMO_ROLES = [("visitor", "Visitor"), ("customer", "Customer"), ("office", "Office"), ("crew", "Crew"), ("owner", "Owner")]
+
+
+def on_this_site(address: str) -> str:
+    """Our own pages open under the name that the visitor uses, so the session stays valid. Other addresses stay as they are."""
+    return address.removeprefix(get_settings().site_url.rstrip("/")) or "/"
+
+
 def base(request: Request, business: Business, entry: str) -> dict[str, Any]:
     settings, browser = get_settings(), getattr(request.state, "browser", None)
     return {
@@ -103,6 +112,8 @@ def base(request: Request, business: Business, entry: str) -> dict[str, Any]:
         "listed": settings.list_in_search,
         "csrf": browser.csrf_token if browser else "",
         "is_copy": bool(browser and browser.company.is_copy),
+        "role": (browser.role or ("customer" if browser.customer_id else "visitor")) if browser else "visitor",
+        "demo_roles": DEMO_ROLES,
         "mode": "evening" if request.cookies.get("light") == "evening" else "day",
         "year": date.today().year,
     }

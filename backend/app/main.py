@@ -17,7 +17,7 @@ from app.core.logs import log, set_up_logs
 from app.core.settings import get_settings
 from app.jobs.worker import Worker
 from app.services.demo import rebuild_if_old
-from app.website import pages
+from app.website import pages, shells
 from app.website.files import deliver
 
 
@@ -74,6 +74,7 @@ def unknown_route(path: str) -> None:
 
 
 app.include_router(pages.router)
+app.include_router(shells.router)
 
 
 @app.get("/{path:path}", include_in_schema=False)
