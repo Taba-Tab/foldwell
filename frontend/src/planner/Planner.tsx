@@ -123,9 +123,9 @@ export function Planner({ first, startBooking }: { first: PlanView; startBooking
           {plan.problem && plan.problem.code !== 'not_free' && <ProblemNote problem={plan.problem} />}
           {!price.delivery_known && <p className="notice notice-act">Our trucks do not drive to {answers.zip}. The price is without delivery. <a href={asking}>Write to us</a>, and we will see what is possible.</p>}
           {view.day_problem && <p className="notice notice-act">{view.day_problem} <a href={asking}>Ask us</a>, sometimes it still works.</p>}
-          {!availability.free && <WaysOut message={availability.message} ways={availability.ways} price={price.total} onTake={(way) => plan.take(way.document)} />}
         </>
       )}
+      strip={!availability.free && <WaysOut message={availability.message} ways={availability.ways} price={price.total} onTake={(way) => plan.take(way.document)} />}
     >
       {question && (
         <Dialog title="You have changed this plan by hand." onClose={() => setQuestion(null)}>
@@ -154,8 +154,8 @@ function WaysOut({ message, ways, price, onTake }: { message: string; ways: WayO
             return (
               <li key={way.kind}>
                 <p>{way.text}</p>
+                <p className="numbers">{dollars(way.total)} <small>{Math.abs(more) < 0.01 ? 'the same price' : `${dollars(Math.abs(more))} ${more > 0 ? 'more' : 'less'}`}</small></p>
                 <button type="button" className="small-button" onClick={() => onTake(way)}>{way.button}</button>
-                <span className="numbers">{dollars(way.total)}{Math.abs(more) >= 0.01 && <small> {dollars(Math.abs(more))} {more > 0 ? 'more' : 'less'}</small>}</span>
               </li>
             )
           })}

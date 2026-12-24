@@ -30,6 +30,8 @@ interface Props {
   block: ReactNode
   under?: ReactNode
   messages?: ReactNode
+  /** Below the drawing, where a wide answer has room */
+  strip?: ReactNode
   /** One more list in front of the usual four. It stays in place while another one is open, so nothing that was typed is lost. */
   first?: { name: string; content: ReactNode }
   children?: ReactNode
@@ -38,7 +40,7 @@ interface Props {
 type Tab = 'first' | 'pieces' | 'add' | 'price' | 'event'
 const TABS: [Tab, string][] = [['pieces', 'Pieces'], ['add', 'Add'], ['price', 'Price'], ['event', 'Event']]
 
-export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, block, under, messages, first, children }: Props) {
+export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, block, under, messages, strip, first, children }: Props) {
   const { pieces, view, document: sheet, change } = plan
   const [chosen, setChosen] = useState<string | null>(null)
   const [alone, setAlone] = useState(false)
@@ -152,6 +154,7 @@ export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, blo
             </div>
           )}
         </div>
+        {strip}
         <Problems plan={plan} onShow={(id) => { setLook('plan'); setChosen(id) }} onFix={(id, x, y) => {
           const old = pieces.find((one) => one.id === id)!
           move(together(old, pieces, alone), x - old.x, y - old.y, '')

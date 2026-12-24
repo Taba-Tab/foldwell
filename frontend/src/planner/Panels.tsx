@@ -51,7 +51,7 @@ interface PiecesProps {
   onRemove: (id: string) => void
 }
 
-/** Equal pieces share one line. Each single one can be chosen by its number. */
+/** Equal pieces share one line. Each single one can be chosen by its number, and a piece that is alone by its name. */
 export function PieceList({ pieces, chosen, items, marked, onChoose, onAddLike, onRemove }: PiecesProps) {
   const groups = useMemo(() => {
     const found = new Map<string, Piece[]>()
@@ -66,20 +66,24 @@ export function PieceList({ pieces, chosen, items, marked, onChoose, onAddLike, 
       {groups.map(([name, same]) => (
         <li key={name}>
           <div className="piece-line">
-            <span>{name}</span>
+            {same.length === 1
+              ? <button type="button" className={`piece-name${marked.has(same[0]!.id) ? ' is-marked' : ''}`} aria-pressed={same[0]!.id === chosen} aria-label={`Show ${name}`} onClick={() => onChoose(same[0]!.id)}>{name}</button>
+              : <span>{name}</span>}
             <span className="piece-count">
               <button type="button" className="step" aria-label={`Remove one: ${name}`} onClick={() => onRemove(same.at(-1)!.id)}>−</button>
               <b className="numbers">{same.length}</b>
               <button type="button" className="step" aria-label={`Add one more: ${name}`} onClick={() => onAddLike(same.at(-1)!)}>+</button>
             </span>
           </div>
-          <div className="piece-numbers">
-            {same.map((piece, i) => (
-              <button key={piece.id} type="button" aria-pressed={piece.id === chosen} className={marked.has(piece.id) ? 'is-marked' : ''} aria-label={`Show ${name}, number ${i + 1}`} onClick={() => onChoose(piece.id)}>
-                {i + 1}
-              </button>
-            ))}
-          </div>
+          {same.length > 1 && (
+            <div className="piece-numbers">
+              {same.map((piece, i) => (
+                <button key={piece.id} type="button" aria-pressed={piece.id === chosen} className={marked.has(piece.id) ? 'is-marked' : ''} aria-label={`Show ${name}, number ${i + 1}`} onClick={() => onChoose(piece.id)}>
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
         </li>
       ))}
     </ul>

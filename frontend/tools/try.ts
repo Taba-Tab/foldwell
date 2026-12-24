@@ -214,4 +214,37 @@ if (what === 'quote') {
   await settled(page)
   await shot(page, `${tag}-2`)
 }
+if (what === 'planner3') {
+  const [, width = '1440', height = '900', tag = 'p3'] = process.argv.slice(2)
+  const small = Number(width) < 600
+  const page = await open('/plan?guests=120', Number(width), Number(height), small ? { deviceScaleFactor: 2, hasTouch: true, isMobile: true } : {})
+  await page.waitForSelector('.workbench')
+  await settled(page)
+  const box = (await page.locator('[data-kind="round-table"]').first().boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  if (small) await page.locator('[data-kind="round-table"]').first().tap()
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 60, { steps: 4 })
+  await shot(page, `${tag}-drag`)
+  await page.mouse.up()
+  await page.waitForSelector('.problems')
+  await shot(page, `${tag}-problem`, small)
+  await page.getByRole('button', { name: 'Save and share' }).click()
+  await page.waitForSelector('dialog[open]')
+  await shot(page, `${tag}-share`)
+  const days = await page.evaluate(async () => {
+    for (let i = 2; i < 30; i++) {
+      const day = new Date(Date.parse(document.querySelector<HTMLInputElement>('input[name=date]')!.value) - i * 7 * 86400000).toISOString().slice(0, 10)
+      const answer = await fetch('/api/plans/draw', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': (await (await fetch('/api/session')).json()).csrf ?? '' }, body: JSON.stringify({ kind: 'garden-wedding', guests: 120, event_date: day }) })
+      if (!answer.ok) return ''
+      const look = await answer.json()
+      if (!look.availability.free) return day
+    }
+    return ''
+  })
+  await page.goto(`${SITE}/plan?guests=120&date=${days}`)
+  await page.waitForSelector('.ways')
+  await settled(page)
+  await shot(page, `${tag}-ways`, small)
+}
 await browser.close()
