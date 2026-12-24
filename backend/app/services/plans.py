@@ -53,17 +53,25 @@ def new_guests(ctx: Context, document: PlanDocument, answers: Answers, keep: boo
     return PlanDocument(answers=answers, pieces=[PieceModel.of(piece) for piece in pieces], yard_x=document.yard_x, yard_y=document.yard_y, touched=True)
 
 
+def plan_words(document: PlanDocument) -> dict[str, Any]:
+    """A drawing in the words of the title block. Needs neither prices nor stock."""
+    pieces = document.drawing()
+    width, depth = outline(pieces)
+    return {
+        "title": document.answers.title,
+        "words": describe(pieces),
+        "tent": tents_line(pieces) or {Cover.SKY: "Open sky", Cover.HALL: "In a hall"}.get(document.answers.cover, "No tent"),
+        "size": f"{width:.0f} × {depth:.0f} ft",
+        "scale": f"1 in = {print_scale(pieces, document.yard())} ft",
+    }
+
+
 def look_at(ctx: Context, document: PlanDocument, versions: bool = False, own: Iterable[Use] = (), ways: bool = True) -> PlanOut:
     """Price, availability, mistakes and words for one drawing. Nothing is saved or held."""
-    quote, pieces = quote_for(ctx, document), document.drawing()
-    width, depth = outline(pieces)
+    quote = quote_for(ctx, document)
     return PlanOut(
         document=document.stored(),
-        title=document.answers.title,
-        words=describe(pieces),
-        tent=tents_line(pieces) or {Cover.SKY: "Open sky", Cover.HALL: "In a hall"}.get(document.answers.cover, "No tent"),
-        size=f"{width:.0f} × {depth:.0f} ft",
-        scale=f"1 in = {print_scale(pieces, document.yard())} ft",
+        **plan_words(document),
         price=price_out(quote),
         availability=availability(ctx, document, quote, list(own), ways),
         problems=[ProblemOut(**{name: getattr(found, name) for name in ProblemOut.model_fields}) for found in problems(ctx, document)],

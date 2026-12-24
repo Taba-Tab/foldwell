@@ -54,12 +54,14 @@ def invitation(name: str, token: str) -> Letter:
     )
 
 
-def quote(order: Order, total: Decimal, plan_code: str) -> Letter:
+def quote(order: Order, total: Decimal, words: str = "") -> Letter:
+    """`words` is the reply that somebody in the office has written or checked. It comes first."""
     until = day_text(order.quote_ends_on, year=True) if order.quote_ends_on else ""
     return Letter(
         f"Your plan for {day_text(order.event_date)}: {dollars(total)}",
         [
-            "We have drawn your event to scale. Open the plan, move things around, and see what it costs.",
+            *_paragraphs(words),
+            "We have drawn your event to scale. Open the plan, look around, and see what everything costs.",
             f"The price is good until {until}. Nothing is held yet, so somebody else can still take the date.",
         ],
         order_facts(order, total),
@@ -183,6 +185,20 @@ def thank_you(order: Order, money: Money) -> Letter:
     )
 
 
+def to_sign(order: Order, total: Decimal) -> Letter:
+    return Letter(
+        f"Please sign your new plan for {day_text(order.event_date)}",
+        ["Your plan has changed, and your date stays booked. Please read the new version and sign it. That takes a minute."],
+        order_facts(order, total),
+        ("Read and sign", link(f"/portal/events/{order.id}")),
+        "Thank you",
+    )
+
+
 def plain(subject: str, text: str) -> Letter:
     """A reply that somebody in the office wrote or checked."""
-    return Letter(subject, [part.strip() for part in text.split("\n\n") if part.strip()], closing="Best regards")
+    return Letter(subject, _paragraphs(text), closing="Best regards")
+
+
+def _paragraphs(text: str) -> list[str]:
+    return [part.strip() for part in text.split("\n\n") if part.strip()]

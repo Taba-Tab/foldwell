@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.concurrency import run_in_threadpool
 
-from app.api import demo, errors, payments, plans, session
+from app.api import bookings, crew, demo, errors, files, office, payments, plans, portal, session
 from app.core.database import Role, open_session
 from app.core.errors import not_found
 from app.core.gate import Gate
@@ -61,7 +61,10 @@ def health(request: Request) -> dict[str, Any]:
     return {"ok": True, "worker": worker.is_alive if worker else None}
 
 
-for module in (plans.router, plans.items, session.router, payments.router, demo.router):
+ROUTERS = (
+    plans.router, plans.items, bookings.router, session.router, portal.router, crew.router, files.router, office.router, payments.router, demo.router,
+)  # fmt: skip
+for module in ROUTERS:
     app.include_router(module, prefix="/api")
 
 

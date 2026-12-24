@@ -6,7 +6,8 @@ from app.core.clock import local_day
 from app.data.terms import terms_for
 from app.documents import papers
 from app.documents.papers import Entry, OrderFacts, Signed
-from app.domain.orders import STATE_WORDS, balance_due_on
+from app.domain.orders import balance_due_on
+from app.domain.planning.pieces import bill
 from app.models import EntryKind, LedgerEntry, Order, OrderState, OrderVersion
 from app.schemas.plans import LineOut, PlanDocument
 from app.services.catalog import load_catalog
@@ -44,11 +45,13 @@ def facts_of(ctx: Context, order: Order, version: OrderVersion | None = None) ->
     )
 
 
+def tents_of(ctx: Context, order: Order) -> int:
+    """All tents together, in square feet."""
+    return tent_sqft(bill(document_of(version_of(ctx, order)).drawing()))
+
+
 def terms_of(ctx: Context, order: Order) -> list[tuple[str, str]]:
-    counts = version_of(ctx, order).price["items"]
-    document = document_of(version_of(ctx, order))
-    sqft = tent_sqft({code: sum(piece.kind == "tent" and f"tent-{piece.size}" == code for piece in document.pieces) for code in counts})
-    return terms_for(ctx.terms, order.event_date, order.delivery_day, order.pickup_day, sqft, bool(order.options.get("waiver")))
+    return terms_for(ctx.terms, order.event_date, order.delivery_day, order.pickup_day, tents_of(ctx, order), bool(order.options.get("waiver")))
 
 
 def contract_pdf(ctx: Context, order: Order, signed: Signed) -> bytes:
@@ -90,7 +93,3 @@ def plan_pdf(ctx: Context, document: PlanDocument, is_free: bool) -> bytes:
         total=price.total, deposit=price.deposit, pay_all_now=price.pay_all_now, models=load_catalog(ctx).models,
     )  # fmt: skip
     return papers.plan_sheet(facts, "Free that day" if is_free else "Not free that day")
-
-
-def state_words(order: Order) -> str:
-    return STATE_WORDS[order.state]

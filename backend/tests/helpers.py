@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import func, select
 
 from app.adapters.payments.simulator import Button, press
+from app.core.clock import at_local, utc_now
 from app.core.security import new_code
 from app.domain.planning.layout import draw
 from app.jobs.queue import run_all
@@ -16,6 +17,7 @@ from app.services.context import SYSTEM, CompanyFacts, Context, work_in
 from app.services.contracts import sign
 from app.services.orders import order_by_code
 from app.services.payments import start_payment
+from app.services.workspaces import move_clock
 
 
 def saturday(ctx_or_day: Context | date, weeks: int = 20) -> date:
@@ -83,6 +85,11 @@ def booked(company: CompanyFacts, plan: PlanDocument, email: str = "maya@example
 def get_order(company: CompanyFacts, code: str) -> Order:
     with work_in(company) as ctx:
         return order_by_code(ctx, code)
+
+
+def on_day(company: CompanyFacts, day: date, minute: int = 420) -> CompanyFacts:
+    """Moves the clock of this company, normally to 7 in the morning."""
+    return move_clock(company, int((at_local(day, minute) - utc_now()).total_seconds()))
 
 
 def last_payment(ctx: Context, order: Order) -> Payment:

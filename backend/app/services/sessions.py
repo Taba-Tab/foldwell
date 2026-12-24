@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy import delete, select, update
 
@@ -98,6 +99,22 @@ def remember_booking(session: LoginSession, code: str) -> None:
         session.bookings = [*session.bookings[-9:], code]
         with open_session(Role.APP) as db, db.begin():
             db.execute(update(LoginSession).where(LoginSession.token_hash == session.token_hash).values(bookings=session.bookings))
+
+
+def let_in(session: LoginSession, customer_id: int) -> None:
+    """Somebody has booked with an address that is new to us. They may see this booking at once, but the address is not proven."""
+    session.customer_id, session.is_proven = customer_id, False
+    with open_session(Role.APP) as db, db.begin():
+        db.execute(update(LoginSession).where(LoginSession.token_hash == session.token_hash).values(customer_id=customer_id, is_proven=False))
+
+
+def close_unproven(company_id: UUID, customer_id: int, but: LoginSession | None = None) -> None:
+    """The address of this customer is used somewhere else. Browsers that never proved it lose their access to the portal."""
+    others = update(LoginSession).where(LoginSession.workspace_id == company_id, LoginSession.customer_id == customer_id, LoginSession.is_proven.is_(False))
+    if but:
+        others = others.where(LoginSession.token_hash != but.token_hash)
+    with open_session(Role.APP) as db, db.begin():
+        db.execute(others.values(customer_id=None, is_proven=True))
 
 
 def end_session(session: LoginSession) -> None:

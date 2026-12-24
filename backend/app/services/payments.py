@@ -258,7 +258,7 @@ def refundable(ctx: Context, order_id: int) -> list[tuple[Payment, Decimal]]:
     """Every payment of an order with the part that has not been sent back, the newest first."""
     paid = list(ctx.db.scalars(select(Payment).where(Payment.order_id == order_id, Payment.state == PaymentState.PAID).order_by(Payment.id.desc())))
     back: dict[int, Decimal] = {}
-    for refund in ctx.db.scalars(select(Refund).where(Refund.order_id == order_id, Refund.state != "failed")):
+    for refund in ctx.db.scalars(select(Refund).where(Refund.order_id == order_id, Refund.state.in_(["requested", "done"]))):
         back[refund.payment_id] = back.get(refund.payment_id, Decimal(0)) + refund.amount
     return [(payment, payment.amount - back.get(payment.id, Decimal(0))) for payment in paid]
 

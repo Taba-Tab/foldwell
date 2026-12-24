@@ -111,8 +111,8 @@ def _take(company: CompanyFacts, actor: Actor, report: Report) -> dict[str, Any]
 
 
 def take_report(ctx: Context, report: Report) -> dict[str, Any]:
-    known = ctx.db.get(Stop, (ctx.workspace_id, report.stop_id))
-    if known is None or not may_report(ctx, known):
+    known = my_stop(ctx, report.stop_id)
+    if known is None:
         raise not_found("stop")
     order = lock_order(ctx, known.order_id)
     stop = ctx.db.scalars(select(Stop).where(Stop.id == known.id).with_for_update().execution_options(populate_existing=True)).one()
@@ -142,6 +142,17 @@ def may_report(ctx: Context, stop: Stop) -> bool:
     if member_id in stop.earlier_crew:
         return True
     return bool(ctx.db.scalar(select(TripCrew.id).where(TripCrew.trip_id == stop.trip_id, TripCrew.member_id == member_id)))
+
+
+def my_stop(ctx: Context, stop_id: int) -> Stop | None:
+    stop = ctx.db.get(Stop, (ctx.workspace_id, stop_id))
+    return stop if stop and may_report(ctx, stop) else None
+
+
+def may_see_file(ctx: Context, file_id: int) -> bool:
+    """A photo of one of the own stops."""
+    photo = ctx.db.scalar(select(Photo).where(Photo.file_id == file_id))
+    return bool(photo and photo.stop_id and my_stop(ctx, photo.stop_id))
 
 
 def use_report(ctx: Context, order: Order, stop: Stop, report: Report) -> None:
@@ -227,8 +238,8 @@ def save_photo(ctx: Context, key: UUID, stop_id: int, purpose: str, data: bytes,
     known = ctx.db.scalar(select(Photo).where(Photo.key == key))
     if known:
         return known
-    stop = ctx.db.get(Stop, (ctx.workspace_id, stop_id))
-    if stop is None or not may_report(ctx, stop):
+    stop = my_stop(ctx, stop_id)
+    if stop is None:
         raise not_found("stop")
     return add_photo(ctx, key, stop.order_id, stop.id, purpose, data, caption)
 

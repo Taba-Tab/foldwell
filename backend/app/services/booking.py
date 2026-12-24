@@ -87,6 +87,18 @@ def _continue(ctx: Context, order: Order, document: PlanDocument) -> str:
     return order.code
 
 
+def book_quote(company: CompanyFacts, actor: Actor, order_code: str) -> str:
+    """The customer says yes to a quote of the office. A second click finds everything held already."""
+    release_expired(company)
+    with work_in(company, actor) as ctx:
+        order = order_by_code(ctx, order_code, lock=True)
+        if order.state == OrderState.QUOTE:
+            accept_quote(ctx, order)
+        elif order.state == OrderState.HELD:
+            hold_for_checkout(ctx, order)
+        return order.code
+
+
 def accept_quote(ctx: Context, order: Order) -> None:
     """The customer says yes to a quote of the office. From now on everything is held."""
     if order.quote_ends_on and order.quote_ends_on < ctx.today:

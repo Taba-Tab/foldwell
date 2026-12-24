@@ -5,6 +5,7 @@ running app and compares them with a table that a person has written.
 """
 
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from enum import StrEnum
 from typing import Annotated, Any
 
@@ -96,9 +97,22 @@ class Needs:
         return own_company(request, browser) if self.saves else browser
 
 
+@contextmanager
+def portal_work(browser: Browser) -> Iterator[Context]:
+    """Reads with the database role of the portal, which sees the rows of one customer.
+
+    This role cannot read the settings of the company, so they are read before, with the role of the app.
+    """
+    with work_in(browser.company) as ctx:
+        terms = ctx.terms
+    with work_in(browser.company, browser.actor, Role.PORTAL) as ctx:
+        ctx.terms = terms
+        yield ctx
+
+
 def _context(needs: Needs, role: Role = Role.APP) -> Any:
     def open_context(browser: Annotated[Browser, Depends(needs)]) -> Iterator[Context]:
-        with work_in(browser.company, browser.actor, role) as ctx:
+        with portal_work(browser) if role == Role.PORTAL else work_in(browser.company, browser.actor, role) as ctx:
             yield ctx
 
     # "function": the transaction is saved before the answer is sent. So nobody ever sees "saved" for something that is not.
@@ -106,6 +120,7 @@ def _context(needs: Needs, role: Role = Role.APP) -> Any:
 
 
 Visitor = Annotated[Browser, Depends(Needs(Access.PUBLIC))]
+Customer = Annotated[Browser, Depends(Needs(Access.CUSTOMER))]
 SavingVisitor = Annotated[Browser, Depends(Needs(Access.PUBLIC, saves=True))]
 SavingCustomer = Annotated[Browser, Depends(Needs(Access.CUSTOMER, saves=True))]
 SavingOffice = Annotated[Browser, Depends(Needs(Access.OFFICE, saves=True))]
