@@ -61,7 +61,7 @@ function moved(board: Board, stop: StopCard, goal: Goal): Board {
   const put = (stops: StopCard[]) => { const line = without(stops); line.splice(goal.position, 0, stop); return line }
   const trips = board.trips.map((trip) => ({ ...trip, stops: trip.truck_id === goal.truck && trip.day === stop.day ? put(trip.stops) : without(trip.stops) }))
   if (goal.truck !== null && !tripOf(board, goal.truck, stop.day)) {
-    trips.push({ id: -1, truck_id: goal.truck, day: stop.day, start: 420, ends_at: 0, work: 0, volume: 0, weight: 0, stops: [stop], crew: [], warnings: [] })
+    trips.push({ id: -1, truck_id: goal.truck, day: stop.day, start: 420, leaves_at: 420, ends_at: 0, work: 0, volume: 0, weight: 0, stops: [stop], crew: [], warnings: [] })
   }
   return { ...board, trips, waiting: goal.truck === null ? put(board.waiting) : without(board.waiting) }
 }
@@ -211,7 +211,7 @@ function TripHead({ truck, trip, onCrew }: { truck: Truck; trip: Trip; onCrew: (
       <b>{trip.crew.map((person) => person.name.split(' ')[0]).join(', ') || 'Who drives?'}</b>
       {trip.stops.length > 0 && trip.id > 0 && (
         <>
-          <span className="numbers">{minuteText(trip.start)}, {hoursText(trip.work)}</span>
+          <span className="numbers">leaves {minuteText(trip.leaves_at)}, {hoursText(trip.work)}</span>
           <span className="load-bar" aria-hidden="true"><i className={full > 1 ? 'is-over' : ''} style={{ width: `${Math.min(100, full * 100)}%` }} /></span>
           <span className="numbers">{Math.round(full * 100)}% full</span>
         </>

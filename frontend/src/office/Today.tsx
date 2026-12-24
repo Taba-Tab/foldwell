@@ -73,7 +73,7 @@ function Tasks({ tasks, label, isNow = false }: { tasks: Task[]; label: string; 
 function Road({ trip, name }: { trip: Trip; name: string }) {
   return (
     <section className="road-of-truck">
-      <header><h3>{name}</h3><p>{trip.crew.map((person) => person.name.split(' ')[0]).join(' and ') || 'Nobody yet'}<br /><span className="numbers">{minuteText(trip.start)} to {minuteText(trip.ends_at)}, {hoursText(trip.work)}</span></p></header>
+      <header><h3>{name}</h3><p>{trip.crew.map((person) => person.name.split(' ')[0]).join(' and ') || 'Nobody yet'}<br /><span className="numbers">{minuteText(trip.leaves_at)} to {minuteText(trip.ends_at)}, {hoursText(trip.work)}</span></p></header>
       <ol>
         {trip.stops.map((stop) => (
           <li key={stop.id} className={stop.state === 'done' ? 'is-done' : ''}>

@@ -86,6 +86,7 @@ class Warning:
 @dataclass(slots=True)
 class DayPlan:
     arrivals: list[Arrival] = field(default_factory=list)
+    leaves_at: int = 0
     work: int = 0
     ends_at: int = 0
     most: Load = field(default_factory=Load)
@@ -119,8 +120,10 @@ def plan_day(
     longest_day: int,
     home: str = "warehouse",
 ) -> DayPlan:
-    """Drives the day once on paper."""
-    plan, clock, place = DayPlan(most=most_load(visits)), leaves_at, home
+    """Drives the day once on paper. The truck does not leave before it has to: the first customer opens the gate at a fixed time."""
+    if visits:
+        leaves_at = max(leaves_at, (visits[0].window[0] - drive(home, visits[0].place)) // 5 * 5)
+    plan, clock, place = DayPlan(most=most_load(visits), leaves_at=leaves_at), leaves_at, home
     for visit in visits:
         way = drive(place, visit.place)
         arrive = clock + way

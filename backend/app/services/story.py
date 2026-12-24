@@ -315,7 +315,7 @@ class Story:
                 plan = trip_plan(ctx, truck, trip, stops, len(crew))
                 for facts, arrival in zip(stops, plan.arrivals, strict=True):
                     phone = Phone(ctx, facts.stop, facts.order, crew, day)
-                    phone.work(self.courses[facts.order.id].case, facts.counts, trip.start_minute, (arrival.arrive, arrival.leave, arrival.drive))
+                    phone.work(self.courses[facts.order.id].case, facts.counts, plan.leaves_at, (arrival.start, arrival.leave, arrival.drive))
 
     def load(self, course: Course) -> None:
         """The evening before: everything for tomorrow is on the truck."""

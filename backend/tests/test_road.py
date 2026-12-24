@@ -143,6 +143,15 @@ def test_a_day_warns_about_size_time_and_windows() -> None:
     assert alone.warnings == []
 
 
+def test_the_truck_leaves_when_the_first_window_needs_it() -> None:
+    noon = Visit(1, "Noon", "north", False, (720, 1020), 120, Load(500, 3000, 10))
+    plan = plan_day([noon], TruckSize("Crease", 1700, 10_000), 420, 2, lambda start, goal: 38, 20, 600)
+    assert plan.leaves_at == 680 and plan.arrivals[0].start == 720
+    assert plan.work == 38 + 2 + 20 + 60 + 38
+    early = Visit(2, "Early", "north", False, (420, 720), 0, Load(500, 3000, 10))
+    assert plan_day([early], TruckSize("Crease", 1700, 10_000), 420, 2, lambda start, goal: 38, 20, 600).leaves_at == 420
+
+
 def test_setup_takes_longer_than_carrying() -> None:
     items = {"chair": Heavy(3, 10, 0.5, False), "tent": Heavy(100, 900, 400, True)}
     counts = {"chair": 100, "tent": 1}

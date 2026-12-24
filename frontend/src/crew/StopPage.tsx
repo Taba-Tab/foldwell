@@ -80,7 +80,7 @@ function Place({ stop }: { stop: CrewStop }) {
       <p className="crew-address">{stop.address || stop.place}</p>
       {stop.phone && <a className="crew-button is-main" href={`tel:+1${digits}`}>Call {stop.customer}<small>{stop.phone}</small></a>}
       <dl>
-        <div><dt>Time</dt><dd>{windowText(stop.window)}{stop.is_exact ? '. This time is booked as exact.' : ''}{stop.arrive !== null && ` You should be there at about ${minuteText(stop.arrive)}.`}</dd></div>
+        <div><dt>Time</dt><dd>{windowText(stop.window)}{stop.is_exact ? '. This time is booked as exact.' : ''}{stop.arrive !== null && <small>You should be there at about {minuteText(stop.arrive)}.</small>}</dd></div>
         {stop.notes.map((note) => { const [name, ...rest] = note.split(': '); return <div key={note} className="is-note"><dt>{rest.length ? name : 'Note'}</dt><dd>{rest.length ? rest.join(': ') : name}</dd></div> })}
         <div><dt>Ground</dt><dd>{GROUND[stop.ground] ?? stop.ground}</dd></div>
         {stop.kind === 'delivery' && <div><dt>Tables and chairs</dt><dd>{stop.set_up_furniture ? 'Set them up. It is booked.' : 'Leave them in stacks at the place.'}</dd></div>}

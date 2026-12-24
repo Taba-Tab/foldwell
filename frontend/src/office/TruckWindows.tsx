@@ -87,7 +87,7 @@ export function CrewWindow({ truck, day, board, path, onClose }: { truck: Truck;
             <label key={person.id} className="check"><input type="checkbox" checked={crew.has(person.id)} onChange={() => toggle(person.id)} /><span>{person.name}{elsewhere.has(person.id) && <small>Also on {elsewhere.get(person.id)} that day</small>}</span></label>
           ))}
         </fieldset>
-        <label className="field"><span>Leaves the warehouse at</span><select value={start} onChange={(event) => setStart(Number(event.target.value))}>{STARTS.map((minute) => <option key={minute} value={minute}>{minuteText(minute)}</option>)}</select></label>
+        <label className="field"><span>The crew is ready at</span><select value={start} onChange={(event) => setStart(Number(event.target.value))}>{STARTS.map((minute) => <option key={minute} value={minute}>{minuteText(minute)}</option>)}</select></label>
         <div className="dialog-buttons">
           <button className="button button-blue" disabled={saving.isPending}>{saving.isPending ? 'Saving' : 'Save'}</button>
           {trip && trip.id > 0 && trip.stops.length > 0 && <a className="small-button" href={`/api/office/trucks/trips/${trip.id}/load-list.pdf`} target="_blank" rel="noreferrer">Load list as PDF</a>}

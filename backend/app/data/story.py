@@ -121,6 +121,7 @@ FURTHER_AWAY = [
     )),
     Case("Ana’s wedding", ANA, "garden-wedding", 110, 37, 61, "Wedding of Ana and Mateo", on=SATURDAY, turns=(
         Turn(-33, "message", "We have ten more guests than planned. Is there still room?"),
+        Turn(-33, "answer", "There is. Open your event, press “Change the plan” and say 120. Then we look at it together."),
         Turn(-33, "wish", "Ten more guests, please. And could the dance floor stay as large as it is?", {"guests": 120}),
         Turn(-32, "yes", "Of course. One table more, and the dance floor stays. Please sign the new version."),
         Turn(-31, "sign"),

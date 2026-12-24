@@ -53,10 +53,10 @@ def day_of(ctx: Context, member_id: int) -> dict[str, Any]:
     for row in rows:
         mine = [fact for fact in facts if fact.stop.trip_id == row.Trip.id]
         plan = trip_plan(ctx, row.Truck, row.Trip, [fact for fact in mine if fact.stop.state != StopState.CANCELLED], len(crews.get(row.Trip.id, [])))
-        arrivals = {arrival.id: arrival.arrive for arrival in plan.arrivals}
+        arrivals = {arrival.id: arrival.start for arrival in plan.arrivals}
         out.append(
             {
-                "id": row.Trip.id, "truck": row.Truck.name, "day": row.Trip.day.isoformat(), "start": row.Trip.start_minute,
+                "id": row.Trip.id, "truck": row.Truck.name, "day": row.Trip.day.isoformat(), "start": plan.leaves_at,
                 "crew": [member.name for member in crews.get(row.Trip.id, [])],
                 "stops": [stop_out(ctx, fact, arrivals.get(fact.stop.id), photos.get(fact.stop.id, [])) for fact in mine],
             }

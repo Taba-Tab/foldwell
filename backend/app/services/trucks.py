@@ -113,7 +113,7 @@ def card(facts: StopFacts, plan: DayPlan | None = None) -> dict[str, Any]:
         "state_words": step_words(stop.state, facts.is_pickup), "order_state": STATE_WORDS[order.state], "volume": round(facts.load.volume),
         "weight": round(facts.load.weight), "pieces": facts.load.pieces, "trip_id": stop.trip_id, "position": stop.position,
         "late_pickup": stop.kind == StopKind.PICKUP and stop.window_start >= 1200, "can_move": stop.state not in FIXED,
-        "arrive": arrival.arrive if arrival else None, "leave": arrival.leave if arrival else None, "is_late": bool(arrival and arrival.is_late),
+        "arrive": arrival.start if arrival else None, "leave": arrival.leave if arrival else None, "is_late": bool(arrival and arrival.is_late),
     }  # fmt: skip
 
 
@@ -150,8 +150,9 @@ def trip_out(ctx: Context, truck: Truck, trip: Trip, stops: list[StopFacts], cre
     if stops and not crew:
         warnings.append({"code": "nobody", "text": "Nobody is on this truck yet.", "stop_id": None})
     return {
-        "id": trip.id, "truck_id": truck.id, "day": trip.day.isoformat(), "start": trip.start_minute, "ends_at": plan.ends_at, "work": plan.work,
-        "volume": round(plan.most.volume), "weight": round(plan.most.weight), "stops": [card(fact, plan) for fact in stops],
+        "id": trip.id, "truck_id": truck.id, "day": trip.day.isoformat(), "start": trip.start_minute, "leaves_at": plan.leaves_at,
+        "ends_at": plan.ends_at, "work": plan.work, "volume": round(plan.most.volume), "weight": round(plan.most.weight),
+        "stops": [card(fact, plan) for fact in stops],
         "crew": [{"id": member.id, "name": member.name} for member in crew], "warnings": warnings,
     }  # fmt: skip
 

@@ -123,6 +123,7 @@ body.crew { background: var(--paper); }
 .crew-facts dl > div { padding: 0.6rem 0; border-bottom: 1px solid var(--ink-line); }
 .crew-facts dt { font-size: 0.9375rem; color: var(--ink-soft); }
 .crew-facts dd { font-weight: 600; }
+.crew-facts dd small { display: block; color: var(--ink-soft); font-size: 0.9375rem; font-weight: 500; }
 .crew-facts .is-note { margin: 0 -1rem; padding-inline: 1rem; background: var(--butter-soft); }
 
 .crew-plan { overflow: auto; margin: 0 -1rem; background: var(--sheet); touch-action: pan-x pan-y; }
