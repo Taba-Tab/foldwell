@@ -7,9 +7,10 @@ from typing import Any
 from sqlalchemy import select
 
 from app.core.errors import AppError, not_found
+from app.data.people import EXAMPLE, EXAMPLE_PLACE
 from app.domain.orders import STATE_WORDS, Cancellation, cancellation, may_become
 from app.domain.prices import ZERO, dollars
-from app.models import Customer, EntryKind, Order, OrderState, Plan, ReservationState
+from app.models import Customer, EntryKind, Order, OrderState, Plan, ReservationState, Zone
 from app.schemas.plans import Ground, PlanDocument
 from app.services import letters
 from app.services.context import Actor, CompanyFacts, Context, work_in
@@ -127,6 +128,14 @@ class Details:
     company_name: str = ""
     title: str = ""
     place: dict[str, Any] = field(default_factory=dict)
+
+
+def example_details(ctx: Context, order: Order) -> Details:
+    """An invented customer for the demo, with an address in the town of the plan."""
+    zone, answers = ctx.db.get(Zone, (ctx.workspace_id, order.zone_id)), document_of(version_of(ctx, order)).answers
+    address = f"{EXAMPLE['street']}, {zone.name if zone else ctx.terms.business.city}"
+    title = f"{EXAMPLE['name'].split()[-1]} {answers.title.lower()}"
+    return Details(EXAMPLE["name"], EXAMPLE["email"], EXAMPLE["phone"], address, Ground(answers.ground), "", title, dict(EXAMPLE_PLACE))
 
 
 def save_details(ctx: Context, order: Order, details: Details) -> tuple[Customer, bool]:

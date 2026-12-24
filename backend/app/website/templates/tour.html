@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body_class %}on-sheet tour-page{% endblock %}
+{% block content %}
+<div class="tour-sheet on-blue">
+  <header>
+    <h1>One drawing, five people, two minutes.</h1>
+    <p class="lead">Follow one event through the whole company. You draw it, book it, load it, deliver it and look at the money. Nobody asks for a password.</p>
+    <p class="tour-start"><button class="button" type="button" data-open-step="1" hidden>Start the tour</button> <span>Every step works by hand. If you jump ahead, the app does the steps before, through the same code.</span></p>
+    <noscript><p class="notice">The tour uses the planner, the office and the crew’s phone. All of them need JavaScript, and it is switched off here.</p></noscript>
+  </header>
+  <ol class="tour-road">
+    {% for step in steps %}
+    <li>
+      <span class="tour-number" aria-hidden="true">{{ loop.index }}</span>
+      <div><h2>{{ step.name }} <small>{{ step.who }}</small></h2><p>{{ step.story }}</p></div>
+      <button class="button button-second" type="button" data-open-step="{{ loop.index }}" hidden>{{ step.open }}</button>
+    </li>
+    {% endfor %}
+  </ol>
+  <section class="doors" aria-labelledby="doors">
+    <h2 id="doors">Or open a door yourself</h2>
+    <dl>
+      {% for code, name, words, button in doors %}
+      <div><dt>{{ name }}</dt><dd>{{ words }}</dd><dd><button type="button" class="door" data-as="{{ code }}" hidden>{{ button }}</button></dd></div>
+      {% endfor %}
+    </dl>
+    <p class="fine">Everybody here is invented. As soon as you change something, you get your own copy of the company. It is deleted after a day.</p>
+  </section>
+  <p class="notice notice-act tour-problem" role="alert" data-problem hidden></p>
+</div>
+{% endblock %}

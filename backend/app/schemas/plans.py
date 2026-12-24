@@ -235,6 +235,8 @@ class VersionOut(BaseModel):
 
 
 class PlanOut(BaseModel):
+    # The plan from above as SVG, only when somebody asks for it
+    picture: str = ""
     """Everything the title block and the planner show for one drawing."""
 
     document: dict[str, Any]

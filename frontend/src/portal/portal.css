@@ -3,7 +3,7 @@
 /* -------------------------------------------------------------- booking: one step, and the plan beside it */
 .booking { display: grid; grid-template-columns: minmax(0, 1fr) minmax(21rem, 29rem); grid-template-rows: auto 1fr; gap: 0 clamp(2rem, 6vw, 6rem); }
 .booking > .page-head { align-content: start; }
-.beside-plan { grid-column: 2; grid-row: 1 / span 2; align-self: start; position: sticky; top: 1.2rem; display: grid; gap: 0; }
+.beside-plan { grid-column: 2; grid-row: 1 / span 2; align-self: start; position: sticky; top: calc(1.2rem + var(--tour, 0rem)); display: grid; gap: 0; }
 .beside-plan .plan-sheet { max-height: 21rem; border: 3px solid var(--ink); border-bottom: 0; }
 .beside-plan > .fine { margin-top: 0.8rem; }
 .beside-plan .measure text { font-size: 2.9px; }

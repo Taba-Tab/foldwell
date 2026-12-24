@@ -1,7 +1,7 @@
 /** The first screen: the sentence, the title block and the paper model show one and the same plan. */
 
 import { ApiError, post } from '@/api/client'
-import { type PlanView, bigPrice, dayText as fullDay, dollars, monthDay } from '@/api/plans'
+import { type PlanView, bigPrice, cellDay, dollars, monthDay } from '@/api/plans'
 import type { Mode, Room, Stage } from '@/paper'
 import type { PlanDocument } from '@/plan/types'
 import { complete } from '@/plan/types'
@@ -16,10 +16,12 @@ export function start(): void {
   const action = hero.querySelector<HTMLAnchorElement>('[data-action]')!
   const say = hero.querySelector<HTMLElement>('[data-say]')!
   const canvas = box.querySelector('canvas')!
+  const lines = box.querySelector<HTMLElement>('[data-lines]')!
   let plan = JSON.parse(box.dataset.plan!) as PlanDocument
   let stage: Stage | null = null
   let opening: Promise<void> | null = null
   let waiting: AbortController | null = null
+  let isChanged = false
   const phone = matchMedia('(max-width: 960px)')
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -41,7 +43,7 @@ export function start(): void {
     opening ??= import('@/paper').then(async ({ openStage, allModels }) => {
       stage = await openStage(canvas, {
         mode: document.documentElement.dataset.light as Mode, roof: HALF_OPEN, calm, room, edge: phone.matches ? 60 : 0,
-        onLost: () => box.classList.remove('is-ready'),
+        onLost: () => { stage = null; box.classList.remove('is-ready'); if (isChanged) void drawLines() },
       })
       if (!stage) return
       showPieces(null, true)
@@ -59,9 +61,17 @@ export function start(): void {
     stage?.show(plan.pieces.map(complete), { ground: plan.answers.ground, near, instantly })
   }
 
+  /** Without 3D the still picture shows the first plan only. For every other plan, the drawing from above takes its place. */
+  async function drawLines(): Promise<void> {
+    const view = await post<PlanView>('/plans/draw?picture=true', plan.answers, waiting?.signal)
+    lines.innerHTML = view.picture
+    lines.hidden = false
+    box.classList.add('is-changed')
+  }
+
   function fill(view: PlanView): void {
     field('title').textContent = view.title
-    field('date').textContent = fullDay(view.document.answers.event_date)
+    field('date').textContent = cellDay(view.document.answers.event_date)
     field('guests').textContent = String(view.document.answers.guests)
     field('tent').textContent = view.tent
     field('scale').textContent = view.scale
@@ -87,9 +97,11 @@ export function start(): void {
       if (signal.aborted) return
       const before = plan
       plan = view.document
+      isChanged = true
       fill(view)
       await open(false)
-      showPieces(before.answers.kind === plan.answers.kind ? { x: 0, y: 0 } : null)
+      if (stage) showPieces(before.answers.kind === plan.answers.kind ? { x: 0, y: 0 } : null)
+      else await drawLines()
     } catch (error) {
       if (signal.aborted) return
       say.textContent = error instanceof ApiError ? error.message : 'That did not work. Please try again.'
@@ -123,7 +135,7 @@ export function start(): void {
   document.addEventListener('light', (event) => {
     const mode = (event as CustomEvent<Mode>).detail
     stage?.setMode(mode)
-    for (const source of box.querySelectorAll('source')) source.srcset = source.srcset.replace(/first\/\w+-/, `first/${mode}-`)
+    for (const source of box.querySelectorAll('source')) source.srcset = source.srcset.replace(/\/(day|evening)-/, `/${mode}-`)
   })
 
   // On a phone the model waits for the first touch. The still picture is already there.

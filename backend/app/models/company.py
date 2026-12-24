@@ -85,6 +85,8 @@ class LoginSession(Base):
     is_proven: Mapped[bool] = mapped_column(default=True)
     # Bookings that were started in this browser and may be finished here without a sign-in.
     bookings: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    # The open step of the two-minute tour, or nothing
+    tour: Mapped[int | None]
     csrf_token: Mapped[str]
     created_at: Mapped[Now]
     expires_at: Mapped[datetime]

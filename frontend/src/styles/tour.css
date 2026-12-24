@@ -1,0 +1,42 @@
+/* The page of the two-minute tour: five steps along a drawn measuring line, and the doors of five people beside it */
+
+.tour-sheet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: clamp(2rem, 5vh, 3.6rem) clamp(2rem, 6vw, 7rem); padding: clamp(1.2rem, 4vh, 3rem) var(--edge) 5rem; color: var(--on-sheet); }
+.tour-sheet header { grid-column: 1 / -1; display: grid; gap: 1.3rem; }
+.tour-sheet h1 { max-width: 13ch; font-size: clamp(3.1rem, 8.4vw, 8.2rem); line-height: 0.86; letter-spacing: -0.02em; }
+.tour-sheet .lead { max-width: 41rem; }
+.tour-start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; }
+.tour-start span { max-width: 30rem; color: var(--on-sheet-soft); }
+
+/* The line is drawn like a measure on a plan: a thin line with a slanted stroke at every step. */
+.tour-road { position: relative; align-self: start; }
+.tour-road::before { content: ''; position: absolute; left: 5.1rem; top: 0.9rem; bottom: 0.9rem; width: 1.5px; background: var(--on-sheet); }
+.tour-road li { position: relative; display: grid; grid-template-columns: 4.1rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 2.4rem; padding: 1.25rem 0; border-bottom: 1.5px solid rgb(255 255 255 / 0.4); }
+.tour-road li::before { content: ''; position: absolute; left: 4.6rem; top: 50%; width: 1.05rem; height: 2px; background: var(--on-sheet); rotate: -45deg; }
+.tour-road li:last-child { border-bottom: 0; }
+.tour-number { font: 800 5.4rem/0.8 var(--head); font-stretch: 75%; letter-spacing: -0.03em; text-align: center; }
+.tour-road h2 { font-size: 1.95rem; }
+.tour-road small { margin-left: 0.5rem; font: 500 1rem var(--text); letter-spacing: 0; color: var(--on-sheet-soft); }
+.tour-road p { max-width: 34rem; margin-top: 0.4rem; font-size: 1.125rem; }
+.tour-road .button { min-width: 13.4rem; box-shadow: none; }
+
+.doors { align-self: start; padding: 1.4rem 1.6rem 1.3rem; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); }
+.doors h2 { padding-bottom: 0.9rem; font-size: 1.95rem; }
+.doors dl > div { display: grid; gap: 0.15rem; padding: 0.8rem 0 0.85rem; border-top: var(--rule) solid var(--ink); }
+.doors dt { font-weight: 750; }
+.doors .fine { padding-top: 0.9rem; border-top: var(--rule) solid var(--ink); color: var(--ink-soft); }
+.door { min-height: 1.9rem; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
+.door:hover { background: var(--butter); }
+.doors :focus-visible { outline-color: var(--tomato-dark); }
+.tour-problem { grid-column: 1 / -1; order: -1; }
+
+@media (max-width: 1180px) {
+  .tour-sheet { grid-template-columns: minmax(0, 1fr); }
+  .doors dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; }
+}
+@media (max-width: 700px) {
+  .tour-road::before { left: 3.55rem; }
+  .tour-road li { grid-template-columns: 2.7rem minmax(0, 1fr); gap: 0.7rem 2rem; }
+  .tour-road li::before { left: 3.05rem; }
+  .tour-number { font-size: 3.6rem; }
+  .tour-road .button { grid-column: 2; justify-self: start; }
+}

@@ -41,10 +41,13 @@ export interface Place {
 }
 export interface ContractFacts { version: number; file_id: number; signer: string; signed_at: string; fingerprint: string }
 export type BookingStep = 'details' | 'contract' | 'pay' | 'booked' | 'quote' | 'expired' | 'cancelled' | 'paid_too_late'
+export interface BookingDetails { name: string; email: string; phone: string; company_name: string; address: string; ground: string; title: string; place: Place }
 export interface Booking extends OrderFacts {
   step: BookingStep; is_mine: boolean; plan: PlanFacts; plan_code: string; held_until: string | null; quote_ends_on: string | null; quote_over: boolean
   due: { amount: string; purpose: string; rest: string; words: string } | null; due_on: string; business: { name: string; phone: string; email: string }
-  details?: { name: string; email: string; phone: string; company_name: string; address: string; ground: string; title: string; place: Place } | null
+  details?: BookingDetails | null
+  /** Only in the demo: an invented customer with a signature, for people who do not want to type */
+  example?: { details: BookingDetails; signature: [number, number][][] } | null
   contract?: ContractFacts | null; terms?: { title: string; text: string }[]; permit?: { text: string; link: string } | null
   money?: Money; options?: Record<string, boolean>; free_until?: string; cancel?: Refund | null
 }

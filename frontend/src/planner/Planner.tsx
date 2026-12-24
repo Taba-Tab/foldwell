@@ -107,7 +107,7 @@ export function Planner({ first, startBooking }: { first: PlanView; startBooking
           onGuests={(by) => change({ guests: Math.min(MOST, Math.max(LEAST, answers.guests + by)) })}
         >
           {canBook || !(view.day_problem || !price.delivery_known)
-            ? <button type="button" className="button button-block" disabled={!canBook || busy !== '' || plan.isWaiting} onClick={() => void book()}>{busy === 'book' ? 'One moment' : 'Book this plan'}</button>
+            ? <button type="button" className="button button-block" data-book disabled={!canBook || busy !== '' || plan.isWaiting} onClick={() => void book()}>{busy === 'book' ? 'One moment' : 'Book this plan'}</button>
             : <a className="button button-block" href={asking}>Ask for this plan</a>}
         </TitleBlock>
       )}

@@ -77,8 +77,13 @@ const Moved = ({ to }: { to: string }) => {
 
 // -------------------------------------------------------------- step 1
 
+function Example({ children, onClick }: { children: string; onClick: () => void }) {
+  return <p className="example-help">This is a demo, so nobody has to type. <button type="button" className="small-button" onClick={onClick}>{children}</button></p>
+}
+
 function DetailsForm({ booking, onDone }: { booking: Facts; onDone: () => void }) {
-  const { details } = booking
+  const [isExample, setExample] = useState(false)
+  const details = isExample ? booking.example?.details : booking.details
   const place = details?.place ?? {}
   const saved = useSend((body: unknown) => post<Facts>(`/bookings/${booking.code}/details`, body))
   const { errors, problem, isBusy, form } = useForm(async (values) => {
@@ -91,7 +96,8 @@ function DetailsForm({ booking, onDone }: { booking: Facts; onDone: () => void }
   })
   const zip = booking.plan.document.answers.zip
   return (
-    <form {...form} className="form">
+    <form {...form} className="form" key={isExample ? 'example' : 'own'}>
+      {booking.example && !isExample && <Example onClick={() => setExample(true)}>Fill in an example</Example>}
       {problem && !Object.keys(problem.fields).length && <ProblemNote problem={problem} />}
       <fieldset>
         <legend>You</legend>
@@ -127,6 +133,7 @@ function DetailsForm({ booking, onDone }: { booking: Facts; onDone: () => void }
 
 export function ContractForm({ booking, onDetails, onSigned }: { booking: Facts; onDetails?: () => void; onSigned?: () => void }) {
   const [lines, setLines] = useState<SignatureLines>([])
+  const [example, setExample] = useState('')
   const signed = useSend((body: unknown) => post<Facts>(`/bookings/${booking.code}/sign`, body), () => onSigned?.())
   const { errors, problem, isBusy, form } = useForm(async (values) => {
     await signed.mutateAsync({ name: read(values, 'name'), signature: lines, accepted: true })
@@ -155,7 +162,8 @@ export function ContractForm({ booking, onDetails, onSigned }: { booking: Facts;
       <fieldset className="sign-here">
         <legend className="hidden">Your signature</legend>
         <h2>Sign</h2>
-        <Input label="Type your full name" name="name" errors={errors} required minLength={2} autoComplete="name" help="Your typed name is your signature. Drawing it below is only for people who like it." />
+        {booking.example && !example && <Example onClick={() => { setExample(details.name); setLines(booking.example!.signature) }}>Fill in name and signature</Example>}
+        <Input key={example} label="Type your full name" name="name" errors={errors} required minLength={2} autoComplete="name" defaultValue={example} help="Your typed name is your signature. Drawing it below is only for people who like it." />
         <Signature lines={lines} onChange={setLines} />
         <Check label="I have read the plan, the list and what we agree on. I want this." name="accepted" errors={errors} required />
       </fieldset>

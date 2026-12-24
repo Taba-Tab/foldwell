@@ -4,7 +4,7 @@
 
 /* -------------------------------------------------------------- where to go */
 body:has(.demo-bar) { --bar: 2.04rem; }
-.rail { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 1.5rem; height: calc(100svh - var(--bar, 0px)); padding: 1.35rem 0 1.2rem; background: var(--paper-2); border-right: var(--rule) solid var(--ink); overflow: auto; }
+.rail { position: sticky; top: var(--tour, 0rem); align-self: start; display: flex; flex-direction: column; gap: 1.5rem; height: calc(100svh - var(--bar, 0px) - var(--tour, 0rem)); padding: 1.35rem 0 1.2rem; background: var(--paper-2); border-right: var(--rule) solid var(--ink); overflow: auto; }
 .rail .wordmark { padding: 0 1.25rem; }
 .rail nav { display: grid; gap: 1.1rem; }
 .rail ul + ul { padding-top: 1.05rem; border-top: 1px solid var(--ink-line); }
@@ -186,7 +186,7 @@ body:has(.demo-bar) { --bar: 2.04rem; }
 .filters .grow input { width: 14rem; }
 .inline-check { display: inline-flex; align-items: center; gap: 0.5rem; }
 .inline-check input { width: 1.1rem; height: 1.1rem; accent-color: var(--sheet); }
-.stock-scroll { overflow: auto; max-height: calc(100svh - 15rem); min-height: 20rem; border: solid var(--ink); border-width: var(--rule) 0; }
+.stock-scroll { overflow: auto; max-height: calc(100svh - 15rem - var(--tour, 0rem)); min-height: 20rem; border: solid var(--ink); border-width: var(--rule) 0; }
 .stock-table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; font-size: 0.9063rem; }
 .stock-table thead { position: sticky; top: 0; z-index: 3; background: var(--paper); }
 .stock-table thead th { padding: 0.25rem 0; font-weight: 600; line-height: 1.2; }
@@ -300,7 +300,7 @@ mark .callout { margin-left: 0.24em; vertical-align: 0.14em; width: 1.2rem; heig
 .quote-form textarea { min-height: 3.6rem; }
 .narrow-first { grid-template-columns: 1fr 2fr; }
 .desk:has(> .change-page) { padding: 0; }
-.office-frame .workbench { height: max(40rem, calc(100svh - 2rem)); }
+.office-frame .workbench { height: max(40rem, calc(100svh - 2rem - var(--tour, 0rem))); }
 .office-frame .bench-top { padding-left: 1.4rem; padding-top: 0.8rem; }
 .office-frame .sheet-keys, .office-frame .problems li { left: 1.4rem; padding-left: 1.4rem; }
 .office-frame .sheet-keys { padding-left: 0.4rem; }

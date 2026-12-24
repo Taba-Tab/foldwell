@@ -1,22 +1,25 @@
 """One booking on its way from the plan to the payment, as the booking pages show it."""
 
+from dataclasses import asdict
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
 
+from app.core.settings import get_settings
 from app.data.terms import PERMIT_PAGE, permit_note
 from app.domain.prices import dollars
-from app.models import Order, OrderState, Payment, PaymentState, Plan
+from app.models import Customer, Order, OrderState, Payment, PaymentState, Plan
 from app.services import order_view as view
-from app.services.booking import cancel_terms
+from app.services.booking import cancel_terms, example_details
 from app.services.context import Context
 from app.services.contracts import contract_of, contract_out
 from app.services.documents import tents_of, terms_of
 from app.services.holds import open_hold
 from app.services.orders import customer_of
 from app.services.payments import DEPOSIT, REST, due_now
+from app.services.stand_in import scribble
 
 
 def step_of(ctx: Context, order: Order) -> str:
@@ -64,7 +67,14 @@ def booking_out(ctx: Context, order: Order, is_mine: bool) -> dict[str, Any]:
         "options": order.options,
         "free_until": (order.event_date - timedelta(days=ctx.terms.cancel.full_refund_days)).isoformat(),
         "cancel": {"refund": str(terms.refund), "kept": str(terms.kept), "reason": terms.reason} if terms else None,
+        "example": example_of(ctx, order, customer) if get_settings().demo_mode and order.state == OrderState.HELD else None,
     }  # fmt: skip
+
+
+def example_of(ctx: Context, order: Order, customer: Customer | None) -> dict[str, Any]:
+    """In the demo nobody has to type: one button fills in an invented customer, and later a signature."""
+    details = example_details(ctx, order)
+    return {"details": asdict(details), "signature": scribble(customer.name if customer else details.name)}
 
 
 def due_facts(ctx: Context, order: Order) -> dict[str, Any] | None:

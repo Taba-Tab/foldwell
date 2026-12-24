@@ -110,3 +110,4 @@
   .ruler li:last-child::before { display: none; }
   .ruler li::after { top: 0.15rem; }
 }
+.example-help { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.55rem 0.95rem; background: var(--paper-2); font-size: 1rem; }

@@ -1,6 +1,7 @@
 """Turns templates into pages. Every public page is complete HTML from the server."""
 
 import json
+import re
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -13,9 +14,13 @@ from markupsafe import Markup
 
 from app.core.clock import MONTHS, day_text
 from app.core.settings import get_settings
+from app.domain.planning.sheet import svg
 from app.domain.prices import dollars
+from app.schemas.plans import PlanDocument
+from app.services.catalog import load_catalog
 from app.services.company_settings import Business
 from app.services.context import Context
+from app.services.tour import strip
 
 FOLDER = Path(__file__).parent / "templates"
 TEMPLATES = Environment(loader=FileSystemLoader(FOLDER), autoescape=True, undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
@@ -39,6 +44,8 @@ TEMPLATES.filters |= {
     "big_price": big_price,
     "dollars": dollars,
     "day": day_text,
+    # Long names of months do not fit into the title block.
+    "cell_day": lambda day: re.sub(r"[A-Z][a-z]{5,}", lambda month: month[0][:3], day_text(day)),
     "long_day": lambda day: day_text(day, year=True),
     "month_day": lambda day: f"{MONTHS[day.month - 1]} {day.day}",
     "json": safe_json,
@@ -94,6 +101,12 @@ NAVIGATION = [
 DEMO_ROLES = [("visitor", "Visitor"), ("customer", "Customer"), ("office", "Office"), ("crew", "Crew"), ("owner", "Owner")]
 
 
+def drawing_of(ctx: Context, document: dict[str, Any], words: str) -> Markup:
+    """The plan from above. It contains numbers and one text, and svg() has made this text harmless."""
+    plan = PlanDocument.model_validate(document)
+    return Markup(svg(plan.drawing(), plan.yard(), words, load_catalog(ctx).models))  # noqa: S704
+
+
 def on_this_site(address: str) -> str:
     """Our own pages open under the name that the visitor uses, so the session stays valid. Other addresses stay as they are."""
     return address.removeprefix(get_settings().site_url.rstrip("/")) or "/"
@@ -114,14 +127,18 @@ def base(request: Request, business: Business, entry: str) -> dict[str, Any]:
         "is_copy": bool(browser and browser.company.is_copy),
         "role": (browser.role or ("customer" if browser.customer_id else "visitor")) if browser else "visitor",
         "demo_roles": DEMO_ROLES,
+        "tour": None,
         "mode": "evening" if request.cookies.get("light") == "evening" else "day",
         "year": date.today().year,
     }
 
 
 def page(request: Request, ctx: Context, template: str, *, entry: str = "src/site/site.ts", status: int = 200, **values: Any) -> HTMLResponse:
-    facts = base(request, ctx.terms.business, entry) | {"title": "", "description": "", "picture": "", "manifest": "", "crumbs": [], "data": []} | values
-    return HTMLResponse(TEMPLATES.get_template(template).render(facts), status)
+    facts = base(request, ctx.terms.business, entry) | {"title": "", "description": "", "picture": "", "manifest": "", "crumbs": [], "data": []}
+    browser = getattr(request.state, "browser", None)
+    if browser and "tour" not in values and get_settings().demo_mode:
+        facts["tour"] = strip(ctx, browser, request.url.path)
+    return HTMLResponse(TEMPLATES.get_template(template).render(facts | values), status)
 
 
 def error_page(request: Request, status: int, message: str, number: str) -> str:

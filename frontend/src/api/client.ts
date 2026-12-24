@@ -36,6 +36,7 @@ async function ask(method: string, path: string, body?: unknown, signal?: AbortS
   csrf = answer.headers.get('X-CSRF-Token') ?? csrf
   // From the first change on, a visitor of the demo works in an own copy. The bar at the top says so.
   if (answer.headers.has('X-Own-Copy')) document.dispatchEvent(new Event('own-copy'))
+  if (method !== 'GET' && answer.ok) document.dispatchEvent(new CustomEvent('saved', { detail: path }))
   return answer
 }
 

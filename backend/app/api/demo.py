@@ -7,17 +7,19 @@ from fastapi import APIRouter, Request, Response
 from pydantic import Field
 from sqlalchemy import and_, select
 
-from app.api.deps import PublicRead, SavingVisitor, Visitor, limited
+from app.api.deps import PublicRead, SavingVisitor, Visitor, limited, own_company
 from app.api.files import show_letter
 from app.api.session import Strict, session_out
 from app.core.clock import at_local, utc_now
+from app.core.database import Role, open_session
 from app.core.errors import AppError, not_found
 from app.core.settings import get_settings
 from app.data.people import ANA
 from app.models import Customer, Member, MemberRole, Order, Stop, StopState, Trip, TripCrew, Workspace
 from app.services.context import Context, moment_of, work_in
 from app.services.outbox import letter_html, letters
-from app.services.sessions import Browser, move_session, start_session
+from app.services.sessions import Browser, set_tour, start_over, start_session
+from app.services.tour import STEPS, open_step, strip
 from app.services.workspaces import end_copy, move_clock, shared_company
 
 router = APIRouter(prefix="/demo", tags=["Demo"])
@@ -82,6 +84,34 @@ def crew_member(ctx: Context, bookings: list[str]) -> int | None:
     return (ctx.db.scalar(own) if bookings else None) or ctx.db.scalar(on_road)
 
 
+class TourIn(Strict):
+    step: int = Field(ge=0, le=len(STEPS))
+
+
+@router.get("/tour")
+def read_tour(browser: Visitor, ctx: PublicRead) -> dict[str, Any]:
+    """Which step is open, and what is done. The pages ask again after every change."""
+    demo_only()
+    return {"tour": strip(ctx, browser)}
+
+
+@router.post("/tour", dependencies=[limited("tour", lambda: get_settings().limit_sign_ins * 10)])
+def go_to_step(wish: TourIn, browser: Visitor, request: Request) -> dict[str, str | None]:
+    """Opens a step of the tour as the right person, and finishes what comes before it. Step 0 leaves the tour."""
+    demo_only()
+    if wish.step == 0:
+        with open_session(Role.APP) as db, db.begin():
+            if browser.session:
+                set_tour(db, browser.session, None)
+        return {"goal": None}
+    if wish.step > 1:
+        browser = own_company(request, browser)
+    goal = open_step(browser, wish.step)
+    browser = start_session(browser.company, member_id=goal.member_id, customer_id=goal.customer_id, old=browser.session, tour=wish.step)
+    request.state.browser = browser
+    return {"goal": goal.path}
+
+
 class ClockIn(Strict):
     day: date
     minute: int = Field(default=420, ge=0, lt=1440)
@@ -128,6 +158,6 @@ def reset(browser: Visitor) -> dict[str, Any]:
         raise AppError(503, "no_company", "The company is being set up. Please try again in a minute.")
     if browser.session and browser.company.is_copy:
         end_copy(browser.company.id)
-        move_session(browser.session, company)
+        start_over(browser.session, company)
         browser.company = company
     return session_out(browser)

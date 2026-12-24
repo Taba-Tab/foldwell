@@ -38,8 +38,10 @@ from app.services.demo import build_company
 from app.services.inbox_view import detail
 from app.services.ledger import money_of
 from app.services.plans import draw_event, look_at
+from app.services.sessions import find_browser, start_session
 from app.services.today import today
-from app.services.workspaces import create_company, delete_ended, shared_company
+from app.services.tour import open_step
+from app.services.workspaces import create_company, delete_ended, make_copy, shared_company
 from tests.helpers import booked, document, on_day, saturday
 from tests.web import order_id
 
@@ -76,6 +78,7 @@ def test_every_weekday_has_a_day_full_of_work(day: date, thin_papers: None) -> N
     again = shared_company()
     assert again is not None
     assert again.id == company.id != before.id
+    the_tour_can_jump_to_its_end(day)
 
 
 def look_at_the_whole(ctx: Context) -> None:
@@ -127,6 +130,19 @@ def the_tour_has_everything(ctx: Context) -> None:
     assert is_free(ctx, chosen)
     assert not is_free(ctx, chosen - timedelta(7))
     assert not is_free(ctx, chosen + timedelta(7))
+
+
+def the_tour_can_jump_to_its_end(day: date) -> None:
+    """In the full company there are other stops on the way, and people who are busy. A fresh browser gets there all the same."""
+    company = make_copy()
+    browser = start_session(company)
+    goal = open_step(browser, 5)
+    browser = find_browser(browser.new_token) or browser
+    with work_in(browser.company) as ctx:
+        order = ctx.db.get_one(Order, (ctx.workspace_id, int(goal.path.split("/")[-1].split("#")[0])))
+        assert (order.state, order.event_date, ctx.today) == (OrderState.DELIVERED, day + timedelta(2), day + timedelta(1))
+        assert not ctx.db.scalars(select(Stop.id).where(Stop.day == day, Stop.state.not_in([StopState.DONE, StopState.CANCELLED]))).all()
+        assert checks.differences(ctx) == []
 
 
 def is_free(ctx: Context, day: date, guests: int = 120) -> bool:

@@ -237,6 +237,7 @@ def upgrade() -> None:
         sa.Column("customer_id", sa.BigInteger(), nullable=True),
         sa.Column("is_proven", sa.Boolean(), nullable=False),
         sa.Column("bookings", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("tour", sa.BigInteger(), nullable=True),
         sa.Column("csrf_token", sa.Text(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),

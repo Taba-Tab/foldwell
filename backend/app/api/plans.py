@@ -9,6 +9,7 @@ from app.api.deps import PublicRead, PublicWrite, limited
 from app.api.files import send_file
 from app.core.errors import AppError, not_found
 from app.core.settings import get_settings
+from app.domain.planning.sheet import svg
 from app.models import Plan
 from app.schemas.plans import Answers, GuestsIn, PlanDocument, PlanIn, PlanOut
 from app.services.catalog import load_catalog
@@ -22,9 +23,13 @@ drawing = limited("draw", lambda: get_settings().limit_plans * 10)
 
 
 @router.post("/draw", dependencies=[drawing])
-def draw_plan(answers: Answers, ctx: PublicRead) -> PlanOut:
+def draw_plan(answers: Answers, ctx: PublicRead, picture: bool = False) -> PlanOut:
     """Four answers become a complete drawing with price, availability and the three versions."""
-    return look_at(ctx, draw_event(ctx, answers), versions=True)
+    document = draw_event(ctx, answers)
+    out = look_at(ctx, document, versions=True)
+    if picture:
+        out.picture = svg(document.drawing(), document.yard(), out.words, load_catalog(ctx).models)
+    return out
 
 
 @router.post("/price", dependencies=[drawing])

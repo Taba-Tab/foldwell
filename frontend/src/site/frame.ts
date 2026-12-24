@@ -85,4 +85,6 @@ export function startFrame(): void {
   menu()
   lightSwitch()
   demoBar()
+  const strip = document.querySelector<HTMLElement>('[data-tour]')
+  if (strip) void import('./tour').then((tour) => tour.startStrip(strip))
 }

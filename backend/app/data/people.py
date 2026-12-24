@@ -48,6 +48,10 @@ LONG_NAME = Person(
     {"gate": "Double gate, 12 ft wide", "power": "In the hall", "parking": "Behind the packing house", "note": "Please ask for Father Dominic if nobody answers."},
 )  # fmt: skip
 
+# Fills in the forms for visitors who do not want to type. Nobody in the demo company has this name.
+EXAMPLE = {"name": "Paloma Quintero", "email": "paloma.quintero@example.com", "phone": "(619) 555-0117", "street": "1840 Kite Tail Lane"}
+EXAMPLE_PLACE = {"gate": "Side gate, 4 ft wide", "slope": "Flat lawn", "power": "Two sockets beside the kitchen door", "parking": "Driveway"}
+
 PEOPLE = [
     ANA,
     LONG_NAME,

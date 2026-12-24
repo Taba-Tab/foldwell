@@ -7,8 +7,6 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
-from markupsafe import Markup
-from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.adapters.payments.simulator import Button, press
@@ -18,14 +16,12 @@ from app.core.database import Role, open_session
 from app.core.errors import not_found
 from app.core.settings import get_settings
 from app.domain.planning.rules import KIND_NAMES, MOST_GUESTS
-from app.domain.planning.sheet import svg
 from app.models import Order, SimulatorPage
-from app.schemas.plans import Answers, PlanDocument, PlanOut
-from app.services.catalog import load_catalog
+from app.schemas.plans import PlanDocument, PlanOut
 from app.services.context import Context, find_company, work_in
 from app.services.plans import company_of_plan, draw_event, look_at, plan_by_code
-from app.website.pages import first_plan
-from app.website.view import TEMPLATES, built_files, on_this_site, page
+from app.website.answers import asked
+from app.website.view import TEMPLATES, built_files, drawing_of, on_this_site, page
 
 router = APIRouter(include_in_schema=False)
 PLANNER, PORTAL, OFFICE, CREW = (f"src/{part}/main.tsx" for part in ("planner", "portal", "office", "crew"))
@@ -33,33 +29,13 @@ PLANNER, PORTAL, OFFICE, CREW = (f"src/{part}/main.tsx" for part in ("planner", 
 
 # ---------------------------------------------------------------- the planner
 
-# The names in the address, and the answers they stand for
-ASKED = {name: name for name in ("kind", "guests", "zip", "style", "cover", "seating", "ground")} | {"date": "event_date"}
-
-
-def asked(ctx: Context, request: Request) -> Answers:
-    """The answers in the address. Anything that makes no sense is replaced by the normal answer, so a link never breaks."""
-    given = {ASKED[key]: value for key, value in request.query_params.items() if key in ASKED and value}
-    while True:
-        try:
-            answers = first_plan(ctx, **given)
-        except ValidationError as error:
-            wrong = {str(problem["loc"][0]) for problem in error.errors() if problem["loc"]}
-            if not wrong & given.keys():
-                return first_plan(ctx)
-            given = {name: value for name, value in given.items() if name not in wrong}
-            continue
-        return answers if answers.event_date > ctx.today else answers.model_copy(update={"event_date": first_plan(ctx).event_date})
-
 
 def planner_page(request: Request, ctx: Context, plan: PlanOut) -> Response:
     document = PlanDocument.model_validate(plan.document)
-    # The drawing contains numbers and one text, and svg() has made this text harmless.
-    drawing = Markup(svg(document.drawing(), document.yard(), plan.words, load_catalog(ctx).models))  # noqa: S704
     title = f"{plan.name or plan.title} for {document.answers.guests}, drawn to scale"
     return page(
-        request, ctx, "plan.html", entry=PLANNER, title=f"{title} | Foldwell", plan=plan, answers=document.answers, kinds=KIND_NAMES, drawing=drawing,
-        view=plan.model_dump(mode="json"), description=f"{plan.words} The price follows every change.",
+        request, ctx, "plan.html", entry=PLANNER, title=f"{title} | Foldwell", plan=plan, answers=document.answers, kinds=KIND_NAMES,
+        drawing=drawing_of(ctx, plan.document, plan.words), view=plan.model_dump(mode="json"), description=f"{plan.words} The price follows every change.",
     )  # fmt: skip
 
 
@@ -145,7 +121,7 @@ def crew_worker(ctx: PublicRead) -> Response:
 @router.get("/crew/kept-page")
 def kept_page(request: Request, ctx: PublicRead) -> Response:
     """The page that stays on the phone. It belongs to nobody: no name, and no secret of a session."""
-    return crew_page(request, ctx, csrf="", is_copy=False, role="crew")
+    return crew_page(request, ctx, csrf="", is_copy=False, role="crew", tour=None)
 
 
 @router.get("/crew")

@@ -8,7 +8,7 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException
 
 from app.core.database import Role, open_session
-from app.core.errors import AppError, body
+from app.core.errors import AppError, CompanyGone, body
 from app.core.logs import log, request_number
 from app.models import ErrorNote
 from app.website.view import error_page
@@ -64,6 +64,10 @@ def install(app: FastAPI) -> None:
     def by_framework(request: Request, error: HTTPException) -> Response:
         message = "There is nothing at this address." if error.status_code == 404 else "This does not work here."
         return respond(request, error.status_code, f"http_{error.status_code}", message)
+
+    @app.exception_handler(CompanyGone)
+    def copy_ended(request: Request, error: CompanyGone) -> Response:
+        return respond(request, 410, "copy_ended", "Your private copy has ended. Load the page again, and a new one starts with your next change.")
 
     @app.exception_handler(OperationalError)
     @app.exception_handler(PoolTimeout)

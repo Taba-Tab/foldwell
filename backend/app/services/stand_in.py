@@ -15,7 +15,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from sqlalchemy import select
 
 from app.core.clock import at_local
-from app.models import Order, Stop, StopKind, StopState, Trip, Truck
+from app.models import Order, Photo, Stop, StopKind, StopState, Trip, Truck
 from app.services.context import Actor, Context
 from app.services.crew import Report, add_photo, take_report
 from app.services.trucks import StopFacts, crew_of, stop_facts, trip_plan
@@ -75,14 +75,24 @@ class Phone:
 
     def photo(self, minute: int) -> None:
         picture = PHOTOS / "setup.webp"
-        if picture.exists():
+        known = self.ctx.db.scalar(select(Photo.id).where(Photo.stop_id == self.stop.id, Photo.purpose == "setup").limit(1))
+        if picture.exists() and known is None:
             then = Context(self.ctx.db, self.ctx.company, self.crew[0], at_local(self.day, minute))
             add_photo(then, self.number("setup"), self.order.id, self.stop.id, "setup", picture.read_bytes(), "Everything stands")
 
 
-def drive(ctx: Context, day: date, scene_of: Callable[[StopFacts], Scene]) -> None:
-    """The day of every truck, with the reports that the phones of the crew send. Finished stops stay as they are."""
+def usual_scene(facts: StopFacts) -> Scene:
+    return Scene(facts.customer.name if facts.customer else "The customer")
+
+
+def drive(ctx: Context, day: date, scene_of: Callable[[StopFacts], Scene] = usual_scene, until: Stop | None = None) -> None:
+    """The day of every truck, with the reports that the phones of the crew send. Finished stops stay as they are.
+
+    `until`: only the truck with this stop drives, and it stops working there.
+    """
     trips = select(Trip, Truck).join(Truck, Truck.id == Trip.truck_id).where(Trip.day == day).order_by(Trip.id)
+    if until:
+        trips = trips.where(Trip.id == until.trip_id)
     for trip, truck in ctx.db.execute(trips).all():
         crew = [Actor(member.name, member.id, member.role) for member in crew_of(ctx, [trip.id]).get(trip.id, [])]
         on_it = select(Stop).where(Stop.trip_id == trip.id, Stop.state != StopState.CANCELLED).order_by(Stop.position, Stop.id)
@@ -92,6 +102,8 @@ def drive(ctx: Context, day: date, scene_of: Callable[[StopFacts], Scene]) -> No
             if crew and facts.stop.state != StopState.DONE:
                 phone = Phone(ctx, facts.stop, facts.order, crew, day)
                 phone.work(scene_of(facts), facts.counts, plan.leaves_at, (arrival.start, arrival.leave, arrival.drive))
+            if until and facts.stop.id == until.id:
+                break
 
 
 def scribble(name: str) -> list[list[list[float]]]:

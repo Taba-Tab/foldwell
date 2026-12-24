@@ -172,17 +172,17 @@ body.crew { background: var(--paper); }
 .signal-switch input:checked::before { translate: 1.9rem 0; }
 
 /* -------------------------------------------------------------- the phone on the drawing sheet */
-.crew-stage { display: grid; grid-template-columns: minmax(15rem, 21rem) 25.4rem minmax(16rem, 22rem); justify-content: center; gap: clamp(2rem, 5vw, 5.5rem); min-height: calc(100svh - 2rem); padding: 1.6rem 2rem; background-color: var(--sheet); background-image: linear-gradient(var(--sheet-line) 1px, transparent 1px), linear-gradient(90deg, var(--sheet-line) 1px, transparent 1px); background-size: 34px 34px; color: #fff; }
+.crew-stage { display: grid; grid-template-columns: minmax(15rem, 21rem) 25.4rem minmax(16rem, 22rem); justify-content: center; gap: clamp(2rem, 5vw, 5.5rem); min-height: calc(100svh - 2rem - var(--tour, 0rem)); padding: 1.6rem 2rem; background-color: var(--sheet); background-image: linear-gradient(var(--sheet-line) 1px, transparent 1px), linear-gradient(90deg, var(--sheet-line) 1px, transparent 1px); background-size: 34px 34px; color: #fff; }
 .crew-stage.is-alone { grid-template-columns: 25.4rem; }
 .phone { align-self: center; padding: 1.4rem 0.7rem 1.1rem; background: #0b1340; border: 2px solid #fff; }
-.phone .crew-app { height: min(48rem, calc(100svh - 8rem)); }
+.phone .crew-app { height: min(48rem, calc(100svh - 8rem - var(--tour, 0rem))); }
 .stage-text { align-self: center; display: grid; gap: 1.1rem; }
 .stage-text h1 { font-size: clamp(2.6rem, 4.2vw, 4rem); }
 .stage-text > p { font-size: 1.125rem; }
 .stage-text > .fine { font-size: 0.9688rem; color: var(--on-sheet-soft); }
 .signal-switch input:focus-visible { outline-color: var(--focus); }
 .stage-text .signal-switch { margin: 0.4rem 0; padding: 0.9rem 1.1rem 1.1rem; border: var(--rule) solid #fff; }
-.stage-line { align-self: center; max-height: min(48rem, calc(100svh - 8rem)); overflow: hidden; }
+.stage-line { align-self: center; max-height: min(48rem, calc(100svh - 8rem - var(--tour, 0rem))); overflow: hidden; }
 .stage-line h2 { padding-bottom: 0.7rem; border-bottom: var(--rule) solid #fff; font-size: 1.5rem; }
 .stage-line > p { margin-top: 0.8rem; color: var(--on-sheet-soft); }
 .stage-line .crew-line li { border-color: rgb(255 255 255 / 0.35); }
@@ -206,6 +206,10 @@ body.crew { background: var(--paper); }
 @media (max-width: 999px) {
   body.crew { overflow: hidden; }
   body.crew .demo-bar { display: none; }
+  /* The strip of the tour takes what it needs, and the phone view gets the rest. */
+  body.crew.with-tour { display: flex; flex-direction: column; height: 100dvh; }
+  body.crew.with-tour main { flex: 1; min-height: 0; }
+  body.crew.with-tour :is(#app, .crew-app) { height: 100%; }
 }
 @media (max-height: 26rem) and (max-width: 999px) {
   body.crew { overflow: auto; }

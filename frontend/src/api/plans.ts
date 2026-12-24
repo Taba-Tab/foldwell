@@ -29,6 +29,8 @@ export interface PlanView {
   name: string
   version: number
   is_own: boolean
+  /** The plan from above as SVG, only when a page has asked for it */
+  picture: string
 }
 
 export type { Answers }

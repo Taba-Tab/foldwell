@@ -38,7 +38,7 @@
 <script type="application/ld+json">{{ block | json }}</script>
 {% endfor %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}{% if tour %} with-tour{% endif %}">
 <a class="skip" href="#content">Skip to the content</a>
 {% block bar %}
 {% if demo %}
@@ -51,6 +51,9 @@
 </div>
 {% endif %}
 {% endblock %}
+{% if tour %}
+{% include "parts/tour.html" %}
+{% endif %}
 {% block header %}
 <header class="site-header">
   <a class="wordmark" href="/" aria-label="Foldwell, home">Foldwell</a>

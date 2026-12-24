@@ -5,11 +5,12 @@
 <section class="hero" data-hero>
   <div class="hero-stage" data-stage data-plan='{{ plan.document | json }}'>
     <picture data-still>
-      {% for shape, media in shapes %}<source media="{{ media }}" type="image/avif" srcset="/pictures/first/{{ mode }}-{{ shape }}.avif">
-      <source media="{{ media }}" type="image/webp" srcset="/pictures/first/{{ mode }}-{{ shape }}.webp">
-      {% endfor %}<img class="still" src="/pictures/first/{{ mode }}-laptop.webp" alt="Paper model of the plan: {{ plan.words }}" width="1440" height="870" fetchpriority="high">
+      {% for shape, media in shapes %}<source media="{{ media }}" type="image/avif" srcset="/pictures/{{ still }}/{{ mode }}-{{ shape }}.avif">
+      <source media="{{ media }}" type="image/webp" srcset="/pictures/{{ still }}/{{ mode }}-{{ shape }}.webp">
+      {% endfor %}<img class="still" src="/pictures/{{ still }}/{{ mode }}-laptop.webp" alt="Paper model of the plan: {{ plan.words }}" width="1440" height="870" fetchpriority="high">
     </picture>
     <canvas aria-hidden="true"></canvas>
+    <div class="hero-lines" data-lines hidden></div>
   </div>
   <h1><span>Put your party</span> <span>on paper.</span></h1>
   <div class="hero-side">
@@ -25,7 +26,7 @@
     </form>
   </div>
   <div class="hero-block">
-    {% call title_block(plan, answers, guests_can_change=True) %}<a class="button button-block" data-action href="/plan?kind={{ answers.kind }}&amp;guests={{ answers.guests }}&amp;date={{ answers.event_date }}&amp;zip={{ answers.zip }}&amp;book=1">Book this plan</a>{% endcall %}
+    {% call title_block(plan, answers, guests_can_change=True) %}<a class="button button-block" data-action data-book href="/plan?kind={{ answers.kind }}&amp;guests={{ answers.guests }}&amp;date={{ answers.event_date }}&amp;zip={{ answers.zip }}&amp;book=1">Book this plan</a>{% endcall %}
   </div>
   <p class="hidden" role="status" data-say></p>
 </section>

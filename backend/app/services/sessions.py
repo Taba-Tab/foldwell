@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import delete, select, update
+from sqlalchemy.orm import Session
 
 from app.core.clock import utc_now
 from app.core.database import Role, open_session
@@ -42,6 +43,10 @@ class Browser:
         """Codes of orders that were started in this browser."""
         return list(self.session.bookings) if self.session else []
 
+    @property
+    def tour(self) -> int | None:
+        return self.session.tour if self.session else None
+
 
 def find_browser(token: str | None) -> Browser | None:
     """The session of a cookie, or None if it does not exist, is too old, or its demo copy has ended."""
@@ -70,14 +75,17 @@ def _actor(company: CompanyFacts, session: LoginSession) -> Actor:
     return Actor(member.name, member.id, member.role, session.customer_id)
 
 
-def start_session(company: CompanyFacts, member_id: int | None = None, customer_id: int | None = None, old: LoginSession | None = None) -> Browser:
+def start_session(
+    company: CompanyFacts, member_id: int | None = None, customer_id: int | None = None, old: LoginSession | None = None, tour: int | None = None
+) -> Browser:
     """Always a new token. The old one ends, so nobody can prepare a session and wait for somebody to sign in with it."""
     token, now = new_token(), utc_now()
     ends = min(now + LASTS, company.ends_at) if company.ends_at else now + LASTS
     bookings = list(old.bookings) if old and old.workspace_id == company.id else []
+    tour = tour or (old.tour if old else None)
     session = LoginSession(
-        token_hash=digest(token), workspace_id=company.id, member_id=member_id, customer_id=customer_id, bookings=bookings, csrf_token=new_token(),
-        created_at=now, expires_at=ends,
+        token_hash=digest(token), workspace_id=company.id, member_id=member_id, customer_id=customer_id, bookings=bookings, tour=tour,
+        csrf_token=new_token(), created_at=now, expires_at=ends,
     )  # fmt: skip
     with open_session(Role.APP) as db, db.begin():
         if old:
@@ -94,11 +102,24 @@ def move_session(session: LoginSession, company: CompanyFacts) -> None:
         db.execute(update(LoginSession).where(LoginSession.token_hash == session.token_hash).values(**values))
 
 
+def start_over(session: LoginSession, company: CompanyFacts) -> None:
+    """The own copy is gone, and so are the bookings in it. The tour begins again."""
+    session.bookings, session.tour = [], 1 if session.tour else None
+    with open_session(Role.APP) as db, db.begin():
+        db.execute(update(LoginSession).where(LoginSession.token_hash == session.token_hash).values(bookings=[], tour=session.tour))
+    move_session(session, company)
+
+
 def remember_booking(session: LoginSession, code: str) -> None:
     if code not in session.bookings:
         session.bookings = [*session.bookings[-9:], code]
         with open_session(Role.APP) as db, db.begin():
             db.execute(update(LoginSession).where(LoginSession.token_hash == session.token_hash).values(bookings=session.bookings))
+
+
+def set_tour(db: Session, session: LoginSession, step: int | None) -> None:
+    session.tour = step
+    db.execute(update(LoginSession).where(LoginSession.token_hash == session.token_hash).values(tour=step))
 
 
 def let_in(session: LoginSession, customer_id: int) -> None:

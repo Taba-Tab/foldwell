@@ -1,15 +1,14 @@
 """The public pages. They read from the company of the visitor, so the own changes of a demo owner are visible at once."""
 
-from typing import Any
-
 from fastapi import APIRouter, Request, Response
 
-from app.api.deps import PublicRead
-from app.core.clock import first_saturday
+from app.api.deps import PublicRead, Visitor
+from app.core.errors import not_found
+from app.core.settings import get_settings
 from app.domain.planning.rules import KIND_NAMES
-from app.schemas.plans import Answers
-from app.services.context import Context
 from app.services.plans import draw_event, look_at
+from app.services.tour import STEPS, first_event
+from app.website.answers import first_answers
 from app.website.view import page
 
 router = APIRouter(include_in_schema=False)
@@ -25,13 +24,30 @@ SHAPES = [
 ]
 
 
-def first_plan(ctx: Context, **changes: Any) -> Answers:
-    return Answers.model_validate({"event_date": first_saturday(ctx.today)} | changes)
+# Everybody whose place a visitor can take, with one sentence about what they see
+DOORS = [
+    ("visitor", "Visitor", "Draws events, sees prices and books.", "Visit the website"),
+    ("customer", "Customer", "Ana Solis. Her wedding has grown by ten guests, and she has everything on one page.", "Open Ana’s event"),
+    ("office", "Office", "Tomás Beltrán. Messages, quotes, orders, stock and three trucks.", "Open the office"),
+    ("crew", "Crew", "Two people on the road. Load lists, plans and signatures, and never a price.", "Open the phone"),
+    ("owner", "Owner", "Ingrid Solano. All of it, and also prices, website texts, team and reports.", "Open as owner"),
+]
+
+
+@router.get("/tour")
+def tour(request: Request, ctx: PublicRead) -> Response:
+    if not get_settings().demo_mode:
+        raise not_found("page")
+    return page(
+        request, ctx, "tour.html", steps=STEPS, doors=DOORS, title="The two-minute tour | Foldwell",
+        description="One event on its way through the whole company: drawn, booked, loaded, delivered and paid. Five people, no password.",
+    )  # fmt: skip
 
 
 @router.get("/")
-def home(request: Request, ctx: PublicRead) -> Response:
-    answers = first_plan(ctx)
+def home(request: Request, ctx: PublicRead, browser: Visitor) -> Response:
+    is_tour = browser.tour == 1 and get_settings().demo_mode
+    answers = first_event(ctx) if is_tour else first_answers(ctx)
     plan = look_at(ctx, draw_event(ctx, answers), ways=False)
     return page(
         request,
@@ -43,4 +59,6 @@ def home(request: Request, ctx: PublicRead) -> Response:
         answers=answers,
         kinds=KIND_NAMES,
         shapes=SHAPES,
+        # The still pictures of the model exist for these two plans.
+        still="tour" if is_tour else "first",
     )

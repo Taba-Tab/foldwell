@@ -19,7 +19,7 @@ function save(name: string, data: string): void {
   writeFileSync(file, Buffer.from(data.split(',')[1]!, 'base64'))
 }
 
-/** The canvas of the first screen, in the shapes that home.html asks for. */
+/** The canvas of the first screen, in the shapes that home.html asks for. Once with the usual plan, and once with the one that starts the tour. */
 async function first(): Promise<void> {
   const shapes = [
     { name: 'narrow', width: 390, height: 844, ratio: 2.5 },
@@ -28,16 +28,20 @@ async function first(): Promise<void> {
     { name: 'laptop', width: 1440, height: 900, ratio: 1 },
     { name: 'square', width: 1600, height: 1200, ratio: 1 },
   ]
-  await Promise.all(['day', 'evening'].map(async (light) => {
+  await Promise.all(['first/day', 'first/evening', 'tour/day', 'tour/evening'].map(async (set) => {
     for (const { name, width, height, ratio } of shapes) {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: ratio, reducedMotion: 'reduce' })
-      await context.addCookies([{ name: 'light', value: light, url: SITE }])
+      await context.addCookies([{ name: 'light', value: set.split('/')[1]!, url: SITE }])
       const page = await context.newPage()
+      if (set.startsWith('tour')) {
+        await page.goto(`${SITE}/tour`)
+        await page.evaluate(() => fetch('/api/demo/tour', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"step":1}' }))
+      }
       await page.goto(`${SITE}/?lab`)
       if (name === 'narrow') await page.locator('[data-stage]').dispatchEvent('pointerdown')
       await page.waitForSelector('.is-ready')
       await settled(page)
-      save(`first/${light}-${name}`, await page.evaluate(() => {
+      save(`${set}-${name}`, await page.evaluate(() => {
         const { stage } = window as unknown as { stage: { finish: () => void } }
         stage.finish()
         return document.querySelector<HTMLCanvasElement>('[data-stage] canvas')!.toDataURL('image/png')
