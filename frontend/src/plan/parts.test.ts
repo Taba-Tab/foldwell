@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+
+import measureCases from './measure-cases.json'
+import { measuresOf } from './measures'
 import { parts } from './parts'
 import cases from './parts-cases.json'
 import type { Piece } from './types'
@@ -15,5 +18,13 @@ describe('pieces are taken apart exactly like on the server', () => {
       expect(part.lift).toBeCloseTo(lift, 1)
       expect(part.length).toBeCloseTo(length, 1)
     })
+  })
+})
+
+describe('measuring lines are the same as on the server', () => {
+  it.each(measureCases.map((one, i) => [i, one] as const))('plan %i', (_, one) => {
+    const mine = measuresOf(one.pieces as Piece[]).map(({ from, to, text, at }) => [...from, ...to, text, ...at])
+    expect(mine.map((line) => line[4])).toEqual(one.measures.map((line) => line[4]))
+    mine.forEach((line, i) => line.forEach((value, j) => { if (j !== 4) expect(value).toBeCloseTo(one.measures[i]![j] as number, 1) }))
   })
 })

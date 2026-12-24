@@ -12,13 +12,16 @@ from app.domain.planning.symbols import Shape2D, symbol
 
 
 class Measure(NamedTuple):
-    """A measuring line with its text."""
+    """A measuring line with its number."""
 
     x1: float
     y1: float
     x2: float
     y2: float
     text: str
+    # Middle of the number. It moves along the line, or to the other side of the piece, until nothing is in its way.
+    x: float
+    y: float
 
 
 def extent(pieces: Iterable[Piece], yard: Yard | None = None) -> tuple[float, float, float, float]:
@@ -31,19 +34,55 @@ def extent(pieces: Iterable[Piece], yard: Yard | None = None) -> tuple[float, fl
     return min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)
 
 
+# Height of a number and half of its width per letter, in feet
+HIGH, WIDE = 3.6, 0.62
+STEPS = (0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8)
+
+
 def measures(pieces: Iterable[Piece]) -> list[Measure]:
-    """Length and width of tents, the length of dance floors and stages."""
+    """Length and width of tents, and the length of dance floors. The same calculation as in frontend/src/plan/measures.ts."""
+    pieces = list(pieces)
+    things = [bounds(body(piece)) for piece in pieces if not is_cover(piece)]
+
+    def is_free(left: float, top: float, right: float, bottom: float) -> bool:
+        return not any(thing[0] < right and thing[2] > left and thing[1] < bottom and thing[3] > top for thing in things)
+
+    def measure(start: float, end: float, sides: list[tuple[float, int]], along: bool) -> Measure:
+        text = f"{end - start:.0f} ft"
+        half = len(text) * WIDE
+        options = []
+        for near, out in sides:
+            low, high = sorted((near, near + out * HIGH))
+            for step in STEPS:
+                middle = start + (end - start) * step
+                room = (middle - half, low, middle + half, high) if along else (low, middle - half, high, middle + half)
+                options.append((near, middle, near + out * 1.7, is_free(*room)))
+        near, middle, beside, _ = next((option for option in options if option[3]), options[0])
+        return Measure(start, near, end, near, text, middle, beside) if along else Measure(near, start, near, end, text, beside, middle)
+
     lines = []
     for piece in pieces:
         if piece.kind not in ("tent", "dance-floor"):
             continue
         left, top, right, bottom = bounds(body(piece))
         # The posts of the light frame stand 2 ft beside the dance floor.
-        below = bottom + (2.6 if piece.kind == "tent" else 3.6)
-        lines.append(Measure(left, below, right, below, f"{right - left:.0f} ft"))
+        gap = 2.6 if piece.kind == "tent" else 3.6
+        lines.append(measure(left, right, [(bottom + gap, 1), (top - gap, -1)], along=True))
         if piece.kind == "tent":
-            lines.append(Measure(left - 2.6, top, left - 2.6, bottom, f"{bottom - top:.0f} ft"))
+            lines.append(measure(top, bottom, [(left - gap, -1), (right + gap, 1)], along=False))
     return lines
+
+
+# Inches that are free for the drawing on a sheet of US Letter paper, above the title block
+PAPER = (10.0, 5.5)
+SCALES = (4, 5, 6, 8, 10, 12, 16, 20, 24, 30, 40, 50, 60, 80, 100, 200, 400)
+
+
+def print_scale(pieces: Iterable[Piece], yard: Yard | None = None) -> int:
+    """How many feet one inch of the printed plan shows. Always a number that is on an architect's ruler."""
+    left, top, right, bottom = extent(pieces, yard)
+    needed = max((right - left + 12) / PAPER[0], (bottom - top + 12) / PAPER[1])
+    return next((scale for scale in SCALES if scale >= needed), SCALES[-1])
 
 
 def points(shape: Shape2D, x: float, y: float, turn: float, stretch: float = 1) -> list[tuple[float, float]]:
@@ -85,9 +124,8 @@ def svg(pieces: list[Piece], yard: Yard | None = None, title: str = "", models: 
                 out.append(_svg_shape(shape, part.x, part.y, part.turn, part.length or 1))
         out.append("</g>")
     for line in measures(pieces):
-        middle_x, middle_y = (line.x1 + line.x2) / 2, (line.y1 + line.y2) / 2
-        turned = f' transform="rotate(-90 {middle_x} {middle_y})"' if line.x1 == line.x2 else ""
+        turned = f' transform="rotate(-90 {line.x} {line.y})"' if line.x1 == line.x2 else ""
         out.append(f'<g class="measure"><line x1="{line.x1}" y1="{line.y1}" x2="{line.x2}" y2="{line.y2}"/>')
-        out.append(f'<text x="{middle_x}" y="{middle_y - 0.5}"{turned}>{line.text}</text></g>')
+        out.append(f'<text x="{line.x}" y="{line.y}"{turned}>{line.text}</text></g>')
     out.append("</svg>")
     return "".join(out)

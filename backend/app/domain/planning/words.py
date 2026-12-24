@@ -6,6 +6,8 @@ from collections.abc import Iterable, Mapping
 from app.domain.planning.pieces import SEATED, Piece, bill
 from app.domain.planning.rules import TENTS
 
+# A space where no line may break
+NBSP = "\u00a0"
 CHAIRS = {"chair-resin", "chair-chiavari", "chair-folding"}
 
 
@@ -15,9 +17,10 @@ def tent_words(size: str) -> str:
 
 
 def tents_line(pieces: Iterable[Piece]) -> str:
-    """The tents for the title block, for example "40 × 60 ft" or "2 × 30 × 60 ft"."""
+    """The tents for the title block, for example "40 × 60 ft", "two 30 × 60 ft" or "40 × 40 + 40 × 60 ft"."""
     sizes = Counter(piece.size for piece in pieces if piece.kind == "tent")
-    return ", ".join((f"{count} × " if count > 1 else "") + size.replace("x", " × ") + " ft" for size, count in sizes.items())
+    words = [("", "", "two ", "three ")[count] + size.replace("x", NBSP + "×" + NBSP) for size, count in sizes.items()]
+    return " + ".join(words) + NBSP + "ft" if words else ""
 
 
 def piece_name(piece: Piece, names: Mapping[str, str] | None = None) -> str:

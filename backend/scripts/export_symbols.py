@@ -13,6 +13,7 @@ from typing import Any
 from app.domain.planning.layout import Wishes, draw
 from app.domain.planning.pieces import Piece, bill, parts
 from app.domain.planning.rules import KIND_NAMES, TENTS, EventKind, Seating, Style
+from app.domain.planning.sheet import measures
 from app.domain.planning.symbols import SYMBOLS, poles
 
 GOAL = Path(__file__).resolve().parents[2] / "frontend" / "src" / "plan"
@@ -51,10 +52,23 @@ def cases() -> list[dict[str, Any]]:
     ]
 
 
+def measure_cases() -> list[dict[str, Any]]:
+    """Whole plans with their measuring lines."""
+    plans = [draw(Wishes(kind, guests)).pieces for kind in EventKind for guests in (40, 120, 260)]
+    return [
+        {
+            "pieces": [{name: getattr(piece, name) for name in Piece.__slots__} for piece in pieces],
+            "measures": [rounded(tuple(line)) for line in measures(pieces)],
+        }
+        for pieces in plans
+    ]
+
+
 def files() -> dict[Path, str]:
     return {
         GOAL / "symbols.json": json.dumps(symbols(), separators=(",", ":")) + "\n",
         GOAL / "parts-cases.json": json.dumps(cases(), separators=(",", ":")) + "\n",
+        GOAL / "measure-cases.json": json.dumps(measure_cases(), separators=(",", ":")) + "\n",
     }
 
 

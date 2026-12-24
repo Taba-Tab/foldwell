@@ -34,3 +34,9 @@ PROGRESS.md
 DECISIONS.md
 REPORT.md
 PORTFOLIO.md
+
+# Files of a running app
+.run-app*
+.swap.py
+.edit.py
+.x.py
