@@ -115,16 +115,56 @@ if (what === 'office') {
     await settled(page)
     await shot(page, `${tag}-${name}`, small)
   }
-  await page.goto(`${SITE}/office/orders`)
-  const link = page.locator('.list-table th a').first()
-  if (await link.count()) {
-    await link.click()
-    await page.waitForSelector('.dossier')
-    for (const tab of ['items', 'money', 'road', 'returns', 'messages', 'history']) {
-      await page.click(`.folder .tabs a[href="#${tab}"]`)
-      await settled(page)
-      await shot(page, `${tag}-order-${tab}`, true)
+  const wanted: [string, string[]][] = [['Nadia and Theo', ['items', 'money']], ['Quail Hollow', ['items', 'history']], ['Greta', ['returns', 'messages']], ['Ana and Mateo', ['road', 'messages']]]
+  await Promise.all(wanted.map(async ([name, tabs], number) => {
+    const own = await page.context().newPage()
+    await own.goto(`${SITE}/office/orders?text=${encodeURIComponent(name)}`)
+    await own.locator('.list-table tbody a').first().click()
+    await own.waitForSelector('.dossier')
+    for (const tab of tabs) {
+      await own.click(`.folder .tabs a[href="#${tab}"]`)
+      await settled(own)
+      await shot(own, `${tag}-order-${number + 1}-${tab}`, true)
     }
+  }))
+}
+if (what === 'portal') {
+  const [, width = '1440', height = '900', tag = 'portal'] = process.argv.slice(2)
+  const small = Number(width) < 600
+  const page = await open('/', Number(width), Number(height), small ? { deviceScaleFactor: 2, hasTouch: true, isMobile: true } : {})
+  const token = await page.getAttribute('meta[name=csrf]', 'content')
+  await page.request.post(`${SITE}/api/demo/role`, { data: { role: 'customer' }, headers: { 'X-CSRF-Token': token!, Origin: SITE } })
+  await page.goto(`${SITE}/portal`)
+  await page.waitForSelector('main a')
+  await settled(page)
+  await shot(page, `${tag}-list`, true)
+  const links = await page.locator('main a[href*="/portal/events/"]').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href))
+  for (const [number, link] of [...new Set(links)].entries()) {
+    await page.goto(link)
+    await page.waitForSelector('.event-sheet')
+    await settled(page)
+    await shot(page, `${tag}-event-${number + 1}`, true)
   }
+}
+if (what === 'crew') {
+  const [, width = '1440', height = '900', tag = 'crew', night = ''] = process.argv.slice(2)
+  const small = Number(width) < 600
+  const page = await open('/', Number(width), Number(height), small ? { deviceScaleFactor: 2, hasTouch: true, isMobile: true } : {})
+  const token = await page.getAttribute('meta[name=csrf]', 'content')
+  await page.request.post(`${SITE}/api/demo/role`, { data: { role: 'crew' }, headers: { 'X-CSRF-Token': token!, Origin: SITE } })
+  await page.goto(`${SITE}/crew`)
+  await page.waitForSelector('.crew-stop')
+  if (night) await page.getByRole('button', { name: /night/i }).first().click()
+  await settled(page)
+  await shot(page, `${tag}-day`)
+  await page.locator('.crew-stop').first().click()
+  await page.waitForSelector('[role=tab], .crew-tabs')
+  await settled(page)
+  await shot(page, `${tag}-stop`)
+  const tabs = page.locator('.crew-tabs button, [role=tab]')
+  for (let i = 0; i < await tabs.count(); i++) { await tabs.nth(i).click(); await settled(page); await shot(page, `${tag}-tab-${i + 1}`) }
+  await page.goto(`${SITE}/crew/wrong`)
+  await settled(page)
+  await shot(page, `${tag}-wrong`)
 }
 await browser.close()
