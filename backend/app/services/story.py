@@ -11,11 +11,8 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from heapq import heappop, heappush
 from itertools import count
-from math import cos, pi, sin
-from pathlib import Path
 from random import Random
-from typing import Any, ClassVar
-from uuid import NAMESPACE_URL, UUID, uuid5
+from typing import ClassVar
 
 from sqlalchemy import func, select
 
@@ -33,14 +30,13 @@ from app.domain.reading.evidence import check
 from app.domain.reading.hide import Hidden
 from app.domain.reading.reply import quote_words
 from app.jobs.queue import run_all
-from app.models import Customer, Member, Order, OrderState, Plan, StockDay, Stop, StopKind, StopState, Trip, Truck
+from app.models import Customer, Member, Order, OrderState, Plan, StockDay, StopKind, StopState, Trip, Truck
 from app.schemas.plans import Answers, Ground, PlanDocument
 from app.services import office_orders as office
 from app.services.booking import Details, book_plan, book_quote, cancel, save_details
 from app.services.catalog import load_catalog
 from app.services.context import SYSTEM, Actor, CompanyFacts, Context, work_in
 from app.services.contracts import sign
-from app.services.crew import Report, add_photo, take_report
 from app.services.drafts import SAMPLE, draft_of, known, save_draft, shop_of, text_of
 from app.services.inbox import close, get_inquiry, receive, send_reply
 from app.services.ledger import money_of
@@ -60,14 +56,14 @@ from app.services.returns import (
     save_counts,
     sent_pieces,
 )
+from app.services.stand_in import Phone, Scene, drive, scribble
 from app.services.stock_changes import add_partner_pieces, send_to_repair, set_owned
 from app.services.stops import stops_of
-from app.services.trucks import crew_of, fits, put_stop, set_trip, stop_facts, trip_plan
+from app.services.trucks import StopFacts, crew_of, fits, put_stop, set_trip, stop_facts
 from app.services.upkeep import look_after
 from app.services.workspaces import move_clock
 
 VISITOR, CUSTOMER = Actor("Visitor"), Actor("Customer")
-PHOTOS = Path(__file__).parent.parent / "data" / "photos"
 FIRST_DAY = -215
 PAIRS: dict[str, tuple[str, ...]] = {"Crease": ("Dele Okoro", "Marisol Vega"), "Pleat": ("Kai Nakamura", "Jonah Whitfield")}
 GROUNDS = {"la-jolla": "concrete", "carlsbad": "asphalt", "ramona": "gravel", "chula-vista": "concrete"}
@@ -353,16 +349,14 @@ class Story:
                         set_trip(ctx, self.trucks[name], day, [self.people[person].id for person in pair], None)
 
     def drive(self, day: date) -> None:
-        """The day of every truck, with the reports that the phones of the crew have sent."""
         with self.work() as ctx:
-            for trip, truck in ctx.db.execute(select(Trip, Truck).join(Truck, Truck.id == Trip.truck_id).where(Trip.day == day).order_by(Trip.id)):
-                crew = [Actor(member.name, member.id, member.role) for member in crew_of(ctx, [trip.id]).get(trip.id, [])]
-                on_it = select(Stop).where(Stop.trip_id == trip.id, Stop.state != StopState.CANCELLED).order_by(Stop.position, Stop.id)
-                stops = stop_facts(ctx, ctx.db.scalars(on_it))
-                plan = trip_plan(ctx, truck, trip, stops, len(crew))
-                for facts, arrival in zip(stops, plan.arrivals, strict=True):
-                    phone = Phone(ctx, facts.stop, facts.order, crew, day)
-                    phone.work(self.courses[facts.order.id].case, facts.counts, plan.leaves_at, (arrival.start, arrival.leave, arrival.drive))
+            drive(ctx, day, self.scene)
+
+    def scene(self, facts: StopFacts) -> Scene:
+        case = self.courses[facts.order.id].case
+        code, missing, damaged, _ = case.returned or ("", 0, 0, "")
+        problems = tuple((turn.facts["kind"], turn.text) for turn in case.turns if turn.do == "problem")
+        return Scene(case.person.name, case.key != "usual", {code: (missing, damaged)} if code else {}, problems)
 
     def load(self, course: Course) -> None:
         """The evening before: everything for tomorrow is on the truck."""
@@ -520,68 +514,6 @@ class Story:
             if fullest:
                 days = self.today + timedelta(days=10), fullest[0] + timedelta(days=1)
                 send_to_repair(ctx, item.id, fullest[1] + 20, *days, "At the painter, the gold comes off", LATER)
-
-
-class Phone:
-    """What the phone of the crew reports at one stop."""
-
-    def __init__(self, ctx: Context, stop: Stop, order: Order, crew: list[Actor], day: date) -> None:
-        self.ctx, self.stop, self.order, self.crew, self.day = ctx, stop, order, crew, day
-
-    def tell(self, minute: int, what: str, by: int = 0, **data: Any) -> None:
-        """One report, saved at the moment when it happened."""
-        moment = at_local(self.day, minute)
-        then = Context(self.ctx.db, self.ctx.company, self.crew[by % len(self.crew)], moment)
-        then.terms = self.ctx.terms
-        take_report(then, Report(self.number(what), self.stop.id, what, moment, self.stop.revision, data))
-
-    def number(self, what: str) -> UUID:
-        return uuid5(NAMESPACE_URL, f"foldwell {self.order.number} {self.stop.kind} {what}")
-
-    def load(self, counts: dict[str, int], minute: int) -> None:
-        self.tell(minute - 25, "check", by=1, items=counts)
-        self.tell(minute, "loaded")
-
-    def work(self, case: Case, counts: dict[str, int], start: int, times: tuple[int, int, int]) -> None:
-        arrive, leave, drive = times
-        is_pickup = self.stop.kind == StopKind.PICKUP
-        if not is_pickup:
-            self.load(counts, start - 10)
-        self.tell(arrive - drive, "leave")
-        self.tell(arrive, "arrive")
-        if is_pickup:
-            code, missing, damaged, _ = case.returned or ("", 0, 0, "")
-            back = {item: {"back": count - (missing if item == code else 0), "damaged": damaged if item == code else 0} for item, count in counts.items()}
-            self.tell(leave - 14, "count", by=1, items=back)
-        self.tell(leave - 9, "work_done")
-        for turn in case.turns:
-            if turn.do == "problem" and not is_pickup:
-                self.tell(leave - 7, "problem", kind=turn.facts["kind"], text=turn.text)
-        if case.key != "usual" and not is_pickup:
-            self.photo(leave - 5)
-        name = case.person.name
-        self.tell(leave - 3, "sign", name=name, lines=scribble(name))
-
-    def photo(self, minute: int) -> None:
-        picture = PHOTOS / "setup.webp"
-        if picture.exists():
-            then = Context(self.ctx.db, self.ctx.company, self.crew[0], at_local(self.day, minute))
-            add_photo(then, self.number("setup"), self.order.id, self.stop.id, "setup", picture.read_bytes(), "Everything stands")
-
-
-def scribble(name: str) -> list[list[list[float]]]:
-    """A signature that nobody has ever written. The same name always gives the same lines."""
-    dice = Random(name)  # noqa: S311
-    loops = 5 + len(name.split()[-1]) % 4
-    sizes = [0.3] + [dice.choice((0.07, 0.09, 0.12, 0.24)) for _ in range(loops)]
-    line = []
-    for i in range(loops * 14 + 1):
-        turn, part = divmod(i / 14, 1)
-        size = sizes[int(turn)] * (1 - part) + sizes[min(int(turn) + 1, loops)] * part
-        along = 0.1 + 0.74 * i / (loops * 14)
-        line.append([round(along + 0.035 * sin(2 * pi * part), 4), round(0.62 - size * (1 - cos(2 * pi * part)), 4)])
-    end = [[round(0.2 + 0.6 * i / 8, 4), round(0.78 - 0.05 * sin(pi * i / 8), 4)] for i in range(9)]
-    return [line, end] if dice.random() < 0.6 else [line]
 
 
 def play_story(company: CompanyFacts, today: date) -> CompanyFacts:
