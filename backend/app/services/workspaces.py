@@ -19,6 +19,7 @@ from app.services.context import CompanyFacts
 COPIES = (WorkspaceKind.VISITOR, WorkspaceKind.PROOF)
 # Rows of these tables have no company wall, but belong to a company all the same.
 LOOSE_TABLES = ("payment_message", "job")
+LONGEST_BUILD = timedelta(hours=1)
 
 
 def shared_company() -> CompanyFacts | None:
@@ -29,6 +30,8 @@ def shared_company() -> CompanyFacts | None:
 
 
 def create_company(kind: WorkspaceKind, built_for: date, ends_at: datetime | None = None, visitor: str = "", clock_shift: int = 0) -> CompanyFacts:
+    """An empty company. A demo company has one hour to become the current one. If its build fails, the cleaner removes the rest."""
+    ends_at = ends_at or (utc_now() + LONGEST_BUILD if kind == WorkspaceKind.DEMO else None)
     with open_session(Role.APP) as db, db.begin():
         row = Workspace(id=uuid4(), kind=kind, built_for=built_for, created_at=utc_now(), ends_at=ends_at, visitor=visitor, clock_shift=clock_shift)
         db.add(row)
@@ -73,9 +76,10 @@ def move_clock(company: CompanyFacts, seconds: int) -> CompanyFacts:
 def make_current(workspace_id: UUID) -> None:
     """Switches to a new demo company in one moment. Visitors with their own copy do not notice it."""
     with open_session(Role.APP) as db, db.begin():
-        db.execute(update(Workspace).where(Workspace.is_current).values(is_current=False))
+        # Answers that are on their way still read the old one, so it stays for a few minutes.
+        db.execute(update(Workspace).where(Workspace.is_current).values(is_current=False, ends_at=utc_now() + timedelta(minutes=5)))
         db.flush()
-        db.execute(update(Workspace).where(Workspace.id == workspace_id).values(is_current=True))
+        db.execute(update(Workspace).where(Workspace.id == workspace_id).values(is_current=True, ends_at=None))
 
 
 def is_too_old(company: CompanyFacts | None) -> bool:

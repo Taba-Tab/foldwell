@@ -24,8 +24,7 @@ def send_file(data: bytes, name: str, content_type: str = "application/pdf", cac
 
 # An email brings its own styles, may load nothing else, and stands in a frame of our own pages only.
 LETTER_POLICY = (
-    "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; "
-    "sandbox allow-popups allow-top-navigation-by-user-activation"
+    "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; sandbox allow-popups allow-top-navigation-by-user-activation"
 )
 
 

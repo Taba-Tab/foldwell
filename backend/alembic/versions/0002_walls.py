@@ -28,7 +28,7 @@ PORTAL_TABLES = (
     "order_version", "order_line", "ledger_entry", "payment", "refund", "contract", "stop", "photo", "damage", "return_count", "thread_message", "change_request",
 )  # fmt: skip
 
-ENDED = "(kind IN ('visitor', 'proof') AND ends_at <= now()) OR (kind = 'demo' AND NOT is_current)"
+ENDED = "NOT is_current AND ends_at <= now()"
 
 
 def upgrade() -> None:

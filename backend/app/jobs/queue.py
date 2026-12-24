@@ -6,14 +6,14 @@ from threading import Event
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.clock import utc_now
 from app.core.database import Role, open_session
 from app.core.errors import CompanyGone
 from app.core.logs import log, request_number
-from app.models import Job, JobState
+from app.models import Job, JobState, Workspace, WorkspaceKind
 
 MOST_TRIES = 5
 # A job that has run for so long belongs to a process that was stopped. Another worker may take it.
@@ -49,6 +49,10 @@ def take(db: Session, workspace_id: UUID | None = None) -> Job | None:
     waiting = select(Job).where(Job.state == JobState.WAITING, Job.run_at <= now)
     if workspace_id:
         waiting = waiting.where(Job.workspace_id == workspace_id)
+    else:
+        # A demo company that is still being built runs its own jobs, because its clock jumps from day to day.
+        in_work = select(Workspace.id).where(Workspace.kind == WorkspaceKind.DEMO, Workspace.is_current.is_(False))
+        waiting = waiting.where(or_(Job.workspace_id.is_(None), Job.workspace_id.not_in(in_work)))
     job = db.scalar(waiting.order_by(Job.run_at, Job.id).limit(1).with_for_update(skip_locked=True))
     if job:
         job.state, job.tries, job.started_at = JobState.RUNNING, job.tries + 1, now

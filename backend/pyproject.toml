@@ -24,3 +24,4 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = ["story: builds whole demo companies, about a minute with eight processes"]

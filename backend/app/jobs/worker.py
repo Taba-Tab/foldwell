@@ -17,8 +17,10 @@ from app.core.logs import log
 from app.jobs import handlers as handlers  # tells the queue who does which job
 from app.jobs.queue import bell, rescue_lost, run_all
 from app.models import Job, JobState, SimulatorPage
+from app.services.demo import keep_fresh
 from app.services.sessions import forget_old_sessions
 from app.services.sign_in import forget_old_links
+from app.services.upkeep import look_after_all
 from app.services.workspaces import delete_ended
 
 ROUND = 2.0  # seconds between two looks when nobody rings the bell
@@ -50,7 +52,9 @@ def clean_up() -> None:
         db.execute(delete(SimulatorPage).where(SimulatorPage.created_at < now - timedelta(days=9)))
 
 
-CHORES = [Chore(15, close_old_pages), Chore(60, delete_ended), Chore(60, rescue_lost), Chore(600, clean_up)]
+CHORES = [
+    Chore(15, close_old_pages), Chore(60, keep_fresh), Chore(60, delete_ended), Chore(60, rescue_lost), Chore(600, clean_up), Chore(1800, look_after_all),
+]  # fmt: skip
 
 
 class Worker:

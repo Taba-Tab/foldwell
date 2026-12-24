@@ -1,11 +1,11 @@
 """The public pages. They read from the company of the visitor, so the own changes of a demo owner are visible at once."""
 
-from datetime import date, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Request, Response
 
 from app.api.deps import PublicRead
+from app.core.clock import first_saturday
 from app.domain.planning.rules import KIND_NAMES
 from app.schemas.plans import Answers
 from app.services.context import Context
@@ -23,12 +23,6 @@ SHAPES = [
     ("laptop", "(min-aspect-ratio: 29/20)"),
     ("square", "all"),
 ]
-
-
-def first_saturday(today: date) -> date:
-    """The day that is already filled in: a Saturday about six months ahead."""
-    later = today + timedelta(days=182)
-    return later + timedelta(days=(5 - later.weekday()) % 7)
 
 
 def first_plan(ctx: Context, **changes: Any) -> Answers:

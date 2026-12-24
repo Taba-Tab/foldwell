@@ -15,10 +15,12 @@ import pytest
 from psycopg import sql
 from sqlalchemy.engine import make_url
 
+# Two runs of pytest at the same time do not disturb each other. The processes of one run take the number over from the first one.
+RUN = os.environ.setdefault("FOLDWELL_TEST_RUN", str(os.getpid()))
 PROCESS = os.environ.get("PYTEST_XDIST_WORKER", "main")
-TEMPLATE = "foldwell_test_template"
-DATABASE = f"foldwell_test_{PROCESS}"
-FILES = Path(tempfile.gettempdir()) / f"foldwell-test-files-{PROCESS}"
+TEMPLATE = f"foldwell_test_{RUN}_template"
+DATABASE = f"foldwell_test_{RUN}_{PROCESS}"
+FILES = Path(tempfile.gettempdir()) / f"foldwell-test-files-{RUN}-{PROCESS}"
 
 os.environ |= {
     "DATABASE_NAME": DATABASE, "WORKER": "false", "FILES_FOLDER": str(FILES), "PAYMENT_PROVIDER": "simulator", "AI_PROVIDER": "rules",
@@ -36,16 +38,19 @@ from app.core.settings import get_settings
 from app.services.context import CompanyFacts, Context, work_in
 
 
-def owner_connection() -> psycopg.Connection:
+def owner_connection(name: str = "") -> psycopg.Connection:
     """The owner of the tables may also create and drop the databases of the tests."""
     url = make_url(address(Role.OWNER)).set(drivername="postgresql", database="postgres")
-    return psycopg.connect(url.render_as_string(hide_password=False), autocommit=True)
+    return psycopg.connect(url.render_as_string(hide_password=False), autocommit=True, application_name=name or "foldwell tests")
 
 
 def recreate(name: str, template: str = "template1") -> None:
     with owner_connection() as connection:
         connection.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
         connection.execute(sql.SQL("CREATE DATABASE {} TEMPLATE {}").format(sql.Identifier(name), sql.Identifier(template)))
+
+
+LIVING = pytest.StashKey[psycopg.Connection]()
 
 
 def build_template() -> None:
@@ -73,10 +78,27 @@ def build_template() -> None:
     get_settings.cache_clear()
 
 
+def drop_lost_databases() -> None:
+    """A run that was stopped leaves its databases behind. Every living run keeps one connection that carries its number."""
+    with owner_connection() as connection:
+        living = {name for (name,) in connection.execute("SELECT application_name FROM pg_stat_activity WHERE application_name LIKE 'foldwell run %'")}
+        for (name,) in connection.execute("SELECT datname FROM pg_database WHERE datname LIKE 'foldwell\\_test\\_%'").fetchall():
+            if f"foldwell run {name.split('_')[2]}" not in living:
+                connection.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
 def pytest_configure(config: pytest.Config) -> None:
     """Runs once, before the processes start."""
     if not hasattr(config, "workerinput") and not config.option.collectonly:
+        config.stash[LIVING] = owner_connection(f"foldwell run {RUN}")
+        drop_lost_databases()
         build_template()
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    if LIVING in config.stash:
+        config.stash[LIVING].close()
+        drop_lost_databases()
 
 
 @pytest.fixture(scope="session", autouse=True)

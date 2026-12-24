@@ -6,17 +6,15 @@ from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
 from starlette.concurrency import run_in_threadpool
 
 from app.api import bookings, crew, demo, errors, files, office, payments, plans, portal, session
 from app.core.database import Role, open_session
 from app.core.errors import not_found
 from app.core.gate import Gate
-from app.core.logs import log, set_up_logs
+from app.core.logs import set_up_logs
 from app.core.settings import get_settings
 from app.jobs.worker import Worker
-from app.services.demo import rebuild_if_old
 from app.website import pages, shells
 from app.website.files import deliver
 
@@ -24,14 +22,8 @@ from app.website.files import deliver
 @asynccontextmanager
 async def life(app: FastAPI) -> AsyncIterator[None]:
     set_up_logs()
-    settings = get_settings()
     app.state.worker = None
-    if settings.demo_mode:
-        try:
-            await run_in_threadpool(rebuild_if_old)
-        except DBAPIError:
-            log.exception("The demo company could not be checked. The worker tries again.")
-    if settings.worker:
+    if get_settings().worker:
         app.state.worker = Worker()
         app.state.worker.start()
     yield

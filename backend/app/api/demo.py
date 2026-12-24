@@ -13,7 +13,8 @@ from app.api.session import Strict, session_out
 from app.core.clock import at_local, utc_now
 from app.core.errors import AppError, not_found
 from app.core.settings import get_settings
-from app.models import Customer, Member, MemberRole, Order, OrderState, Stop, StopState, Trip, TripCrew, Workspace
+from app.data.people import ANA
+from app.models import Customer, Member, MemberRole, Order, Stop, StopState, Trip, TripCrew, Workspace
 from app.services.context import Context, moment_of, work_in
 from app.services.outbox import letter_html, letters
 from app.services.sessions import Browser, move_session, start_session
@@ -52,11 +53,10 @@ def find_person(browser: Browser, role: str) -> tuple[int | None, int | None]:
         return None, None
     with work_in(browser.company) as ctx:
         if role == "customer":
-            # The customer of the order that was booked in this browser, otherwise somebody with a booked event soon
+            # The customer of the order that was booked in this browser, otherwise Ana, whose wedding has a story
             wanted = select(Order.customer_id).where(Order.customer_id.is_not(None))
             own = ctx.db.scalar(wanted.where(Order.code.in_(browser.bookings)).order_by(Order.id.desc()).limit(1)) if browser.bookings else None
-            soon = wanted.where(Order.state == OrderState.BOOKED, Order.event_date > ctx.today).order_by(Order.event_date, Order.id).limit(1)
-            customer = own or ctx.db.scalar(soon) or ctx.db.scalar(select(Customer.id).order_by(Customer.id).limit(1))
+            customer = own or ctx.db.scalar(select(Customer.id).order_by(Customer.email != ANA.email, Customer.id).limit(1))
             if customer is None:
                 raise not_found("customer")
             return None, customer

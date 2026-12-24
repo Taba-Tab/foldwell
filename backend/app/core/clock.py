@@ -24,6 +24,12 @@ def at_local(day: date, minute: int) -> datetime:
     return wall.replace(tzinfo=LOCAL).astimezone(UTC)
 
 
+def first_saturday(today: date) -> date:
+    """The day that is already filled in on the first page: a Saturday about six months ahead."""
+    later = today + timedelta(days=182)
+    return later + timedelta(days=(5 - later.weekday()) % 7)
+
+
 def clock_text(minute: int) -> str:
     """450 is "7:30 am"."""
     hour, rest = divmod(minute % 1440, 60)
