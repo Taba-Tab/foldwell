@@ -40,7 +40,7 @@ export function Shell({ session, children }: { session: Session; children: React
     location.assign(session.demo ? '/' : '/office')
   }
   return (
-    <div className="office">
+    <div className="office-frame">
       <header className={`rail${isOpen ? ' is-open' : ''}`}>
         <Link className="wordmark" to="/office" aria-label="Foldwell office, today">Foldwell</Link>
         <button type="button" className="small-button rail-toggle" aria-expanded={isOpen} aria-controls="office-menu" onClick={() => setOpen(!isOpen)}>Menu</button>

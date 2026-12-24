@@ -1,6 +1,6 @@
 /* The office: calm, dense, quick to read. Blue leads on, tomato only marks what needs a person. */
 
-.office { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); min-height: calc(100svh - 2rem); font-size: 1rem; }
+.office-frame { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); min-height: calc(100svh - 2rem); font-size: 1rem; }
 
 /* -------------------------------------------------------------- where to go */
 .rail { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 1.5rem; height: 100svh; padding: 1.35rem 0 1.2rem; background: var(--paper-2); border-right: var(--rule) solid var(--ink); overflow: auto; }
@@ -192,7 +192,7 @@
 .stock-table thead tr:first-child th { padding: 0.3rem 0.5rem 0; text-align: left; border-left: 1px solid var(--ink); }
 .stock-table thead tr:last-child > * { border-bottom: var(--rule) solid var(--ink); }
 .stock-table thead th span { display: block; color: var(--ink-soft); font-size: 0.8125rem; font-weight: 500; }
-.stock-table :is(tbody th, thead tr :first-child) { position: sticky; left: 0; z-index: 2; min-width: 13.5rem; background: var(--paper); text-align: left; }
+.stock-table :is(tbody th, thead tr > :first-child) { position: sticky; left: 0; z-index: 2; min-width: 13.5rem; background: var(--paper); text-align: left; }
 .stock-table tbody th { padding: 0.12rem 0.6rem 0.12rem 0; border-bottom: 1px solid var(--ink-line); font-weight: 560; line-height: 1.25; }
 .stock-table tbody th .numbers { float: right; color: var(--ink-soft); font-weight: 450; }
 .stock-group th { padding: 0.7rem 0 0.2rem !important; font: 800 1.12rem/1 var(--head) !important; font-stretch: 75% !important; }
@@ -224,10 +224,10 @@
 .quote-form textarea { min-height: 3.6rem; }
 .narrow-first { grid-template-columns: 1fr 2fr; }
 .desk:has(> .change-page) { padding: 0; }
-.office .workbench { height: max(40rem, calc(100svh - 2rem)); }
-.office .bench-top { padding-left: 1.4rem; padding-top: 0.8rem; }
-.office .sheet-keys, .office .problems li { left: 1.4rem; padding-left: 1.4rem; }
-.office .sheet-keys { padding-left: 0.4rem; }
+.office-frame .workbench { height: max(40rem, calc(100svh - 2rem)); }
+.office-frame .bench-top { padding-left: 1.4rem; padding-top: 0.8rem; }
+.office-frame .sheet-keys, .office-frame .problems li { left: 1.4rem; padding-left: 1.4rem; }
+.office-frame .sheet-keys { padding-left: 0.4rem; }
 
 /* -------------------------------------------------------------- smaller screens */
 @media (max-width: 1180px) {
@@ -238,7 +238,7 @@
   .dossier-contact { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
 }
 @media (max-width: 900px) {
-  .office { grid-template-columns: minmax(0, 1fr); }
+  .office-frame { grid-template-columns: minmax(0, 1fr); }
   .rail { position: static; height: auto; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.7rem var(--edge); border-right: 0; border-bottom: var(--rule) solid var(--ink); }
   .rail .wordmark { padding: 0; }
   .rail-toggle { display: inline-flex; min-height: 2.6rem; }
@@ -252,7 +252,7 @@
   .needs li > div { justify-content: flex-start; }
   .truck-board { grid-template-columns: 6rem minmax(0, 1fr); }
   .stop-card { font-size: 0.9375rem; }
-  .stock-table :is(tbody th, thead tr :first-child) { min-width: 9.5rem; max-width: 9.5rem; }
+  .stock-table :is(tbody th, thead tr > :first-child) { min-width: 9.5rem; max-width: 9.5rem; }
   .stock-day, .old-version { grid-template-columns: minmax(0, 1fr); }
   .stepper { margin-left: 0; }
   .damage-card { grid-template-columns: minmax(0, 1fr); }
