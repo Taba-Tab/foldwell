@@ -1,0 +1,78 @@
+"""Turns every error into one form: JSON for the API, a friendly page for everything else."""
+
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
+from sqlalchemy.exc import DBAPIError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
+from starlette.exceptions import HTTPException
+
+from app.core.database import Role, open_session
+from app.core.errors import AppError, body
+from app.core.logs import log, request_number
+from app.models import ErrorNote
+from app.website.view import error_page
+
+AWAY = "Our database is taking a short break. Nothing is lost. Please try again in a moment."
+BROKEN = "Something went wrong on our side. Please try again."
+
+
+def wants_json(request: Request) -> bool:
+    return request.url.path.startswith("/api/")
+
+
+def respond(request: Request, status: int, code: str, message: str, fields: dict[str, str] | None = None, **details: object) -> Response:
+    number = request_number.get()
+    if wants_json(request):
+        return JSONResponse(body(code, message, fields, number, **details), status)
+    return HTMLResponse(error_page(request, status, message, number), status)
+
+
+def field_words(error: dict[str, object]) -> tuple[str, str]:
+    """The place of the mistake and a sentence without technical words."""
+    places = [str(part) for part in error["loc"] if part not in ("body", "query", "path")]  # type: ignore[attr-defined]
+    message = str(error["msg"]).removeprefix("Value error, ")
+    if error["type"] == "missing":
+        message = "This is missing."
+    elif error["type"] in ("string_pattern_mismatch", "string_too_short", "string_too_long"):
+        message = "This does not look right."
+    return ".".join(places) or "form", message
+
+
+def note_error(request: Request, error: Exception) -> None:
+    """For the system page. Contains the route as a pattern and the kind of error, never the values."""
+    route = getattr(request.scope.get("route"), "path", "-")
+    try:
+        with open_session(Role.APP) as db, db.begin():
+            db.add(ErrorNote(number=request_number.get(), method=request.method, route=route, kind=type(error).__name__))
+    except DBAPIError:
+        log.warning("The error could not be noted")
+
+
+def install(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    def known(request: Request, error: AppError) -> Response:
+        return respond(request, error.status, error.code, error.message, error.fields, **error.details)
+
+    @app.exception_handler(RequestValidationError)
+    def not_valid(request: Request, error: RequestValidationError) -> Response:
+        fields = dict(field_words(problem) for problem in reversed(error.errors()))
+        first = next(iter(reversed(fields.values())), "")
+        return respond(request, 422, "not_valid", f"Something is not right yet. {first}".strip(), fields)
+
+    @app.exception_handler(HTTPException)
+    def by_framework(request: Request, error: HTTPException) -> Response:
+        message = "There is nothing at this address." if error.status_code == 404 else "This does not work here."
+        return respond(request, error.status_code, f"http_{error.status_code}", message)
+
+    @app.exception_handler(OperationalError)
+    @app.exception_handler(PoolTimeout)
+    def database_away(request: Request, error: Exception) -> Response:
+        log.error("The database cannot be reached: %s", type(error).__name__)
+        return respond(request, 503, "database_away", AWAY)
+
+    @app.exception_handler(Exception)
+    def unexpected(request: Request, error: Exception) -> Response:
+        log.exception("Unexpected error", exc_info=error)
+        note_error(request, error)
+        return respond(request, 500, "broken", BROKEN)
