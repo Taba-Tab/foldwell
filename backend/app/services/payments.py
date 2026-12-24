@@ -174,11 +174,10 @@ class Told:
     intent: str
 
 
-def told_about(payment: Payment) -> Told:
+def told_about(ctx: Context, payment: Payment) -> Told:
     """Reads every stored message again. So the order of their arrival has no influence."""
-    with open_session(Role.APP) as db:
-        rows = select(PaymentMessage.body).where(PaymentMessage.workspace_id == payment.workspace_id, PaymentMessage.payment_id == payment.id)
-        messages = [parse_message(body.encode()) for body in db.scalars(rows.order_by(PaymentMessage.id))]
+    rows = select(PaymentMessage.body).where(PaymentMessage.workspace_id == ctx.workspace_id, PaymentMessage.payment_id == payment.id)
+    messages = [parse_message(body.encode()) for body in ctx.db.scalars(rows.order_by(PaymentMessage.id))]
     pages = [message for message in messages if message.kind in PAGE_MESSAGES]
     paid = next((message for message in pages if says_paid(message.kind, message.payment_status)), None)
     state = state_from([(message.kind, message.payment_status) for message in pages])
@@ -196,7 +195,7 @@ def settle(workspace_id: UUID, payment_id: int) -> str:
             return "ignored, this payment does not exist"
         order = lock_order(ctx, known.order_id)
         payment = ctx.db.get_one(Payment, (ctx.workspace_id, payment_id), with_for_update=True, populate_existing=True)
-        told = told_about(payment)
+        told = told_about(ctx, payment)
         if told.state != "paid":
             if payment.state == PaymentState.OPEN and told.state != "open":
                 payment.state, payment.settled_at = PaymentState(told.state), ctx.now
