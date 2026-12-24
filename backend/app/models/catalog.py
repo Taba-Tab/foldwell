@@ -32,7 +32,7 @@ class Item(CompanyRow, Base):
         link("picture_id", "stored_file"),
         UniqueConstraint("workspace_id", "code"),
         UniqueConstraint("workspace_id", "slug"),
-        CheckConstraint("price >= 0 AND setup_price >= 0", name="prices"),
+        CheckConstraint("price >= 0 AND setup_price >= 0 AND replace_price >= 0", name="prices"),
         CheckConstraint("owned >= 0 AND cleaning_days >= 0 AND setup_minutes >= 0", name="numbers"),
         CheckConstraint("weight_lb >= 0 AND volume_cuft >= 0", name="load"),
     )
@@ -53,6 +53,8 @@ class Item(CompanyRow, Base):
     setup_included: Mapped[bool] = mapped_column(default=False)
     setup_price: Mapped[Decimal] = mapped_column(default=Decimal(0))
     setup_minutes: Mapped[Size]
+    # What a new one costs. Suggested to the office when a piece does not come back.
+    replace_price: Mapped[Decimal] = mapped_column(default=Decimal(0))
     cleaning_days: Mapped[int] = mapped_column(default=1)
     owned: Mapped[int]
     guests_per_piece: Mapped[Size | None]

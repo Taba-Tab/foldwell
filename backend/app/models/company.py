@@ -80,6 +80,9 @@ class LoginSession(Base):
     workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspace.id", ondelete="CASCADE"))
     member_id: Mapped[int | None]
     customer_id: Mapped[int | None]
+    # False as long as the customer has only typed an email address. As soon as somebody else books with the same
+    # address, such a session loses the customer, because nobody knows who of them is the real one.
+    is_proven: Mapped[bool] = mapped_column(default=True)
     # Bookings that were started in this browser and may be finished here without a sign-in.
     bookings: Mapped[list[Any]] = mapped_column(JSONB, default=list)
     csrf_token: Mapped[str]

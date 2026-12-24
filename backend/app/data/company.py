@@ -57,6 +57,7 @@ def write_items(ctx: Context) -> None:
                 included=item.included, size_text=item.size, width_ft=Decimal(str(item.box[0])), depth_ft=Decimal(str(item.box[1])),
                 height_ft=Decimal(str(item.box[2])), weight_lb=Decimal(str(item.weight)), volume_cuft=Decimal(str(item.volume)), price=Decimal(item.price),
                 setup_included=always, setup_price=Decimal(item.setup), setup_minutes=Decimal(str(item.minutes)), cleaning_days=item.cleaning, owned=item.owned,
+                replace_price=Decimal(item.replace),
                 guests_per_piece=Decimal(str(item.guests)) if item.guests else None, need_text=item.need, substitutes=list(item.instead),
                 paper_model=item.code, position=position,
             )

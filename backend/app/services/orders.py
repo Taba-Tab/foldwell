@@ -13,13 +13,14 @@ from app.core.errors import AppError, not_found
 from app.core.security import new_code
 from app.domain.orders import STATE_WORDS, may_become
 from app.domain.prices import dollars
-from app.models import Activity, Customer, EntryKind, Order, OrderLine, OrderState, OrderVersion, Plan, ReservationState
+from app.models import Activity, Contract, Customer, EntryKind, Order, OrderLine, OrderState, OrderVersion, Plan, ReservationState
 from app.schemas.plans import PlanDocument
 from app.services.catalog import load_catalog
 from app.services.context import Context
 from app.services.ledger import add_entry, first_charge
 from app.services.pricing import Quote, quote_for, stored_price
 from app.services.stock import Shortage, reserve, shortages, uses_of
+from app.services.stops import plan_stops
 
 NEXT_NUMBER = text("""
     INSERT INTO counter (workspace_id, name, value) VALUES (:workspace, :name, :start)
@@ -184,7 +185,8 @@ def change_order(ctx: Context, order: Order, document: PlanDocument, reason: str
         if missing:
             raise NotFree(missing, document.answers.event_date)
     old_day, answers = order.event_date, document.answers
-    if keep_old:
+    # A signed version stays as it was signed, also while the customer is still booking.
+    if keep_old or ctx.db.scalar(select(Contract.id).where(Contract.order_id == order.id, Contract.version == order.version)):
         order.version += 1
     else:
         ctx.db.execute(delete(OrderLine).where(OrderLine.order_id == order.id, OrderLine.version == order.version))
@@ -199,6 +201,7 @@ def change_order(ctx: Context, order: Order, document: PlanDocument, reason: str
     write_version(ctx, order, document, change.quote, reason)
     if order.state == OrderState.BOOKED:
         write_difference(ctx, order, change.more)
+        plan_stops(ctx, order)
     ctx.record("order", order.id, "plan changed", dollars(change.old_total), f"{dollars(change.new_total)}, version {order.version}. {reason}")
     if old_day != order.event_date:
         ctx.record("order", order.id, "date changed", day_text(old_day, year=True), day_text(order.event_date, year=True))

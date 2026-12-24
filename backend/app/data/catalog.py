@@ -35,6 +35,11 @@ class ItemFact:
     instead: list[str] = field(default_factory=list)
 
     @property
+    def replace(self) -> int:
+        """Price of a new one, in whole dollars. Small things pay for themselves after ten rentals, tents after four."""
+        return round(float(self.price) * (4 if self.group == "tents" and self.code != "side-wall" else 6 if float(self.price) > 60 else 10))
+
+    @property
     def slug(self) -> str:
         return self.name.lower().replace(" by ", "-by-").replace(",", "").replace(" ", "-").replace("--", "-")
 

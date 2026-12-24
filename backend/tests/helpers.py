@@ -13,6 +13,7 @@ from app.models import Order, Payment, Plan, Reservation, StockDay
 from app.schemas.plans import Answers, Ground, PieceModel, PlanDocument
 from app.services.booking import Details, book_plan, save_details
 from app.services.context import SYSTEM, CompanyFacts, Context, work_in
+from app.services.contracts import sign
 from app.services.orders import order_by_code
 from app.services.payments import start_payment
 
@@ -51,13 +52,15 @@ def save_plan(ctx: Context, plan: PlanDocument) -> str:
 
 
 def book(company: CompanyFacts, plan: PlanDocument, email: str = "maya@example.com") -> str:
-    """Holds a plan and fills in the details. Returns the code of the order."""
+    """Holds a plan, fills in the details and signs. Returns the code of the order."""
     with work_in(company) as ctx:
         code = save_plan(ctx, plan)
     order_code = book_plan(company, SYSTEM, code)
     with work_in(company) as ctx:
         details = Details("Maya Lindqvist", email, "(619) 555-0111", "12 Paper Lane, Encinitas", Ground(plan.answers.ground))
-        save_details(ctx, order_by_code(ctx, order_code, lock=True), details)
+        order = order_by_code(ctx, order_code, lock=True)
+        save_details(ctx, order, details)
+        sign(ctx, order, "Maya Lindqvist", [])
     return order_code
 
 

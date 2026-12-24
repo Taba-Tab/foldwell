@@ -30,7 +30,7 @@ from app.services.orders import (
 from app.services.payments import request_refund
 from app.services.pricing import date_problem, quote_for
 from app.services.stock import lock_and_check, note_refusals, release, reserve
-from app.services.stops import remove_stops
+from app.services.stops import cancel_stops
 
 
 def book_plan(company: CompanyFacts, actor: Actor, plan_code: str) -> str:
@@ -78,10 +78,11 @@ def _hold_plan(ctx: Context, plan: Plan) -> str:
 
 def _continue(ctx: Context, order: Order, document: PlanDocument) -> str:
     """The order that belongs to this plan already. If the drawing has changed since, the order follows it."""
-    if order.state == OrderState.QUOTE:
+    is_quote = order.state == OrderState.QUOTE
+    if document_of(version_of(ctx, order)) != document:
+        change_order(ctx, order, document, "Changed by the customer before booking", keep_old=is_quote)
+    if is_quote:
         accept_quote(ctx, order)
-    elif document_of(version_of(ctx, order)) != document:
-        change_order(ctx, order, document, "Changed before booking", keep_old=False)
     hold_for_checkout(ctx, order)
     return order.code
 
@@ -179,7 +180,7 @@ def cancel(ctx: Context, order: Order, reason: str = "", refund: Decimal | None 
         add_entry(ctx, order.id, EntryKind.FEE, terms.kept, "Kept after the cancellation", f"kept:{order.id}")
     if terms.refund > 0:
         request_refund(ctx, order, terms.refund, reason or "Order cancelled")
-    remove_stops(ctx, order.id)
+    cancel_stops(ctx, order.id)
     set_state(ctx, order, OrderState.CANCELLED)
     order.needs_person, order.closed_at = "", ctx.now
     if reason:

@@ -51,6 +51,7 @@ class StopState(StrEnum):
     ARRIVED = "arrived"
     WORK_DONE = "work_done"  # set up, or counted at the pickup
     DONE = "done"  # signed, or nobody was there
+    CANCELLED = "cancelled"  # the row stays, so work that a phone reports later still finds its stop
 
 
 class Stop(CompanyRow, Base):
@@ -80,6 +81,8 @@ class Stop(CompanyRow, Base):
     # Which list the crew saw. The office raises it when plan, address or window change.
     revision: Mapped[int] = mapped_column(default=1)
     checked: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    # Members who had this stop before the office moved it. Their phones may still report finished work.
+    earlier_crew: Mapped[list[Any]] = mapped_column(JSONB, default=list)
     signed_by: Mapped[str] = mapped_column(default="")
     signature: Mapped[list[Any]] = mapped_column(JSONB, default=list)
     done_at: Mapped[datetime | None]
@@ -200,5 +203,7 @@ class Damage(CompanyRow, Base):
     photo_id: Mapped[int | None]
     state: Mapped[DamageState]
     customer_note: Mapped[str] = mapped_column(default="")
+    customer_agrees: Mapped[bool | None]
+    asked_at: Mapped[datetime | None]
     member_id: Mapped[int | None]
     created_at: Mapped[datetime]

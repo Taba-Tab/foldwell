@@ -27,6 +27,7 @@ from app.models import Customer, EntryKind, Job, Order, OrderState, Payment, Pay
 from app.services import letters
 from app.services.confirm import book, first_payment
 from app.services.context import Actor, CompanyFacts, Context, work_for, work_in
+from app.services.contracts import contract_of
 from app.services.emails import write
 from app.services.holds import hold_for_checkout, release_expired
 from app.services.ledger import add_entry, money_of
@@ -46,6 +47,8 @@ def start_payment(company: CompanyFacts, actor: Actor, order_code: str) -> str:
         order = order_by_code(ctx, order_code, lock=True)
         amount, purpose = due_now(ctx, order)
         if order.state == OrderState.HELD:
+            if contract_of(ctx, order) is None:
+                raise AppError(409, "not_signed", "Please read and sign the contract first. It is one page back.")
             hold_for_checkout(ctx, order)
         payment = _open_payment(ctx, order, amount, purpose)
         customer = customer_of(ctx, order)

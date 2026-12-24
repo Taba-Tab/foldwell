@@ -33,6 +33,8 @@ class Inquiry(CompanyRow, Base):
     # Answers from the planner, when the visitor came from there.
     answers: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     state: Mapped[InquiryState]
+    # "waiting" while a job reads the message, then "ready" or "failed". Empty when nobody has asked for a draft.
+    draft_state: Mapped[str] = mapped_column(default="")
     order_id: Mapped[int | None]
     received_at: Mapped[datetime]
     answered_at: Mapped[datetime | None]

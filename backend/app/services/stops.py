@@ -56,8 +56,9 @@ def plan_stops(ctx: Context, order: Order) -> None:
     ctx.db.flush()
 
 
-def remove_stops(ctx: Context, order_id: int) -> None:
+def cancel_stops(ctx: Context, order_id: int) -> None:
+    """The rows stay. A phone without a signal may still have this stop on its list, and it should learn that it is off."""
     for stop in stops_of(ctx, order_id).values():
-        if stop.state == StopState.PLANNED:
-            ctx.db.delete(stop)
+        if stop.state != StopState.DONE:
+            stop.state, stop.revision = StopState.CANCELLED, stop.revision + 1
     ctx.db.flush()
