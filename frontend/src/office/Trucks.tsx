@@ -220,6 +220,12 @@ function TripHead({ truck, trip, onCrew }: { truck: Truck; trip: Trip; onCrew: (
   )
 }
 
+/** The card already shows the name of the event, so its warning starts with what is wrong. */
+function inside(warning: string, title: string): string {
+  const text = warning.startsWith(`${title}: `) ? warning.slice(title.length + 2) : warning
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 interface CardProps { stop: StopCard; isHeld: boolean; warning?: string; onKeys: (event: KeyboardEvent) => void; onDown: (event: PointerEvent) => void; onOpen: () => void; onBlur: () => void }
 
 function Card({ stop, isHeld, warning, onKeys, onDown, onOpen, onBlur }: CardProps) {
@@ -233,7 +239,7 @@ function Card({ stop, isHeld, warning, onKeys, onDown, onOpen, onBlur }: CardPro
       <span className="numbers">{stop.arrive === null ? windowText(stop.window) : `about ${minuteText(stop.arrive)}`}</span>
       <span>{stop.place}</span>
       {stop.state !== 'planned' && <State tone={stopTone(stop)}>{stop.state_words}</State>}
-      {warning && <span className="warning">{warning}</span>}
+      {warning && <span className="warning">{inside(warning, stop.title)}</span>}
     </li>
   )
 }

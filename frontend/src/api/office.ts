@@ -51,7 +51,8 @@ export interface StockDay {
 /** 385 minutes become "6 h 25 min". */
 export function hoursText(minutes: number): string {
   const [hours, rest] = [Math.floor(minutes / 60), Math.round(minutes % 60)]
-  return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ') || '0 min'
+  // The spaces hold together, so "10 h 55 min" never breaks in the middle.
+  return [hours && `${hours}\u00a0h`, rest && `${rest}\u00a0min`].filter(Boolean).join('\u00a0') || '0\u00a0min'
 }
 
 /** "2027-06-12" and 3 become "2027-06-15". Days have no time, so no clock change can move them. */

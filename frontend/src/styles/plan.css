@@ -1,5 +1,7 @@
 /* A plan from above. Always white lines on the blue sheet, large in the planner and small everywhere else. */
+@layer base, shared, paper;
 
+@layer shared {
 .plan-sheet { width: 100%; height: auto; background: var(--sheet); color: #fff; }
 .plan-sheet :is(path, polyline, polygon, circle, line, rect):not(pattern *) { vector-effect: non-scaling-stroke; }
 .plan-sheet .main { fill: none; stroke: #fff; stroke-width: 1.3px; stroke-linejoin: round; }
@@ -9,3 +11,4 @@
 .plan-sheet .yard { fill: none; stroke: var(--butter); stroke-width: 2px; stroke-dasharray: 12 5 2 5; }
 .plan-sheet .measure line { stroke: #fff; stroke-width: 1px; opacity: 0.8; }
 .plan-sheet .measure text { fill: #fff; font: 650 2px var(--text); text-anchor: middle; dominant-baseline: central; }
+}

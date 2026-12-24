@@ -1,5 +1,7 @@
 /* What all pages share: the bar of the demo, header, footer, the sentence with four gaps, and messages */
+@layer base, shared, paper;
 
+@layer shared {
 .demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.6rem; padding: 0.22rem var(--edge); background: var(--ink); color: #fff; font-size: 0.875rem; line-height: 1.55; }
 .demo-bar p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; }
 .demo-bar a { font-weight: 650; }
@@ -139,4 +141,5 @@
   .title-block .cell-price dd { font-size: 2.5rem; }
   .title-block .cell-plan dd { font-size: 1.65rem; }
   .footer-top { grid-template-columns: 1fr; }
+}
 }

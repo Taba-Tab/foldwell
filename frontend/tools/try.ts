@@ -321,4 +321,68 @@ if (what === 'proof') {
   for (const [i, section] of (await page.locator('[data-attack]').all()).entries()) await section.screenshot({ path: `../.shots/${tag}-a${i + 1}.png` })
   await shot(page, `${tag}-full`, true)
 }
+if (what === 'last') {
+  const [, width = '1440', height = '900', tag = 'last'] = process.argv.slice(2)
+  const small = Number(width) < 600
+  const more = small ? { deviceScaleFactor: 2, hasTouch: true, isMobile: true } : {}
+  const as = async (page: Page, role: string) => {
+    const token = await page.getAttribute('meta[name=csrf]', 'content')
+    await page.request.post(`${SITE}/api/demo/role`, { data: { role }, headers: { 'X-CSRF-Token': token!, Origin: SITE } })
+  }
+  const trucks = async () => {
+    const page = await open('/', Number(width), Number(height), more)
+    await as(page, 'office')
+    const next = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
+    for (const [name, day] of [['now', ''], ['next', `?day=${next}`]] as const) {
+      await page.goto(`${SITE}/office/trucks${day}`)
+      await page.waitForSelector('.truck-board')
+      await settled(page)
+      await shot(page, `${tag}-trucks-${name}`, true)
+    }
+    const card = page.locator('.truck-board .stop-card, .truck-cell button').first()
+    if (await card.count()) { await card.click(); await page.waitForTimeout(400); await shot(page, `${tag}-trucks-card`) }
+  }
+  const portal = async () => {
+    const page = await open('/', Number(width), Number(height), more)
+    await as(page, 'customer')
+    await page.goto(`${SITE}/portal`)
+    await page.waitForSelector('main a[href*="/portal/events/"]')
+    const links = await page.locator('main a[href*="/portal/events/"]').evaluateAll((all) => [...new Set(all.map((a) => (a as HTMLAnchorElement).href))])
+    for (const link of links) {
+      await page.goto(link)
+      await page.waitForSelector('.event-sheet')
+      if (!(await page.locator('a[href$="/change"]').count())) continue
+      await page.getByRole('button', { name: 'Cancel this event' }).click()
+      await page.waitForTimeout(400)
+      await shot(page, `${tag}-cancel`)
+      await page.keyboard.press('Escape')
+      await page.locator('a[href$="/change"]').click()
+      await page.waitForSelector('.workbench')
+      await settled(page)
+      await shot(page, `${tag}-change`, true)
+      break
+    }
+  }
+  const signIn = async () => {
+    const page = await open('/portal', Number(width), Number(height), more)
+    await page.getByRole('button', { name: 'ana.solis@example.com' }).click()
+    await page.getByRole('button', { name: 'Send me the link' }).click()
+    await page.waitForSelector('.notice-ok')
+    await shot(page, `${tag}-signin`, true)
+    await page.getByRole('link', { name: 'your demo mailbox' }).click()
+    await page.waitForSelector('.letters')
+    await page.waitForTimeout(600)
+    await shot(page, `${tag}-mailbox`, true)
+    const href = await page.frameLocator('iframe').locator('a[href*="/portal/open"]').first().getAttribute('href')
+    await page.goto(href!)
+    await page.waitForSelector('text=Open my events')
+    await shot(page, `${tag}-open`, true)
+    await page.click('text=Open my events')
+    await page.waitForSelector('main a[href*="/portal/events/"]')
+    await settled(page)
+    await shot(page, `${tag}-events`, true)
+  }
+  const done = await Promise.allSettled([trucks(), portal(), signIn()])
+  for (const one of done) if (one.status === 'rejected') console.log(String(one.reason).slice(0, 600))
+}
 await browser.close()

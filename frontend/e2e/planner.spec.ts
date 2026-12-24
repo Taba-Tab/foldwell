@@ -211,3 +211,12 @@ test('more than 300 guests lead to a person', async ({ page }) => {
   await expect(note.getByRole('link')).toHaveAttribute('href', /^\/contact\?.*guests=420/)
   await expect(block(page)).toContainText('280')
 })
+
+test('the whole plan is visible, however large the event is', async ({ page }) => {
+  for (const [guests, kind] of [[120, 'garden-wedding'], [180, 'evening-gala'], [300, 'school-festival']] as const) {
+    await draw(page, `/plan?guests=${guests}&kind=${kind}`)
+    const [sheet, room] = await page.evaluate(() => ['.work-sheet', '.bench-view'].map((name) => document.querySelector(name)!.getBoundingClientRect().toJSON() as DOMRect))
+    expect(Math.abs(sheet!.height - room!.height)).toBeLessThan(3)
+    expect(Math.abs(sheet!.width - room!.width)).toBeLessThan(3)
+  }
+})

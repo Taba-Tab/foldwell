@@ -88,3 +88,67 @@ underlines of the sentence now have one height, and trees that would stand behin
 | Dead area between tent and dance floor | The dance floor stands directly beside the tent, with a way of 5 ft |
 | The title block touches a cocktail table | The camera keeps every piece away from every text |
 | In the evening the grid disappears and the truck turns gray | The grid stays visible, and work lamps light the truck |
+
+# Second look check: the planner
+
+Shorter, with questions for a tool: is the drawing readable, are price and state always in sight, do you find the next step in
+three seconds, does it stay calm with 180 guests, and what is the first impression?
+
+## Round 1
+
+![An evening gala for 180, cut off at the bottom](planner-round-1.webp)
+
+| Point | Score | Honest sentence |
+| --- | --- | --- |
+| Drawing | 2 | The second tent is cut off, and the button claims that this is the whole plan. |
+| Price and state | 5 | The title block stands still in its corner, whatever you do. |
+| Next step | 4 | One red button. The tabs above it are clear, too. |
+| Calm with many pieces | 3 | Two tents do not fit into their cell of the title block. |
+| First impression | 3 | It looks like a real drawing board, until you notice that something is missing. |
+
+The reason was not the drawing. Two style files had changed their order after a new page was added, and the wrong one won.
+Changed: the shared styles now lie in layers, so their order does not matter any more, and a browser test compares the size of
+the drawing with the room it has. Two tents stand below each other in the title block. No two wheelchairs share a round table.
+
+## Round 2: passed
+
+![The same event](planner-round-2-plan.webp)
+![The paper model of a garden wedding with one chosen table](planner-round-2-model.webp)
+
+| Point | Score | Honest sentence |
+| --- | --- | --- |
+| Drawing | 5 | Everything is there, to scale, with air around it. |
+| Price and state | 5 | Unchanged, and that is the point of a title block. |
+| Next step | 4 | "Book this plan" is clear. "Save and share" could be found a second faster. |
+| Calm with many pieces | 4 | 23 tables, a stage and two tents, and you still see the ways between them. |
+| First impression | 5 | You want to move a table. |
+
+# Third look check: the office
+
+## Round 1
+
+![Today](office-round-1-today.webp)
+![Trucks of next week](office-round-1-trucks.webp)
+
+| Point | Score | Honest sentence |
+| --- | --- | --- |
+| What needs a person now? | 5 | Nine red marks, nine sentences, nine buttons. |
+| Could you use it for eight hours? | 4 | Light paper, dark ink, no decoration. Small type on the truck board. |
+| Next step in three seconds | 5 | Every line ends with the button that solves it. |
+| Dense, but in order | 3 | On the truck board, "10 h 55 min" breaks in the middle, and a warning repeats the name it stands below. |
+| Same company as the website | 4 | Same ink, same ruled lines, same title block. Only the blue sheets are smaller. |
+
+Changed: durations hold together, and a warning on a card starts with what is wrong.
+
+## Round 2: passed
+
+![Trucks of this week](office-round-2-trucks.webp)
+
+| Point | Score | Honest sentence |
+| --- | --- | --- |
+| What needs a person now? | 5 | Unchanged. |
+| Could you use it for eight hours? | 4 | Yes. On a large screen the board could use more of the width. |
+| Next step in three seconds | 5 | The red mark on Saturday is the first thing you see. |
+| Dense, but in order | 4 | Seven days, three trucks and twelve stops, and it still reads like a calendar. |
+| Same company as the website | 4 | Unchanged. |
+
