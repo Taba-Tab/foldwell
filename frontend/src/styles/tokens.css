@@ -1,0 +1,113 @@
+/* Colors, type and sizes. The paper model uses the same blue, see src/paper/light.ts. */
+@import '@fontsource-variable/bricolage-grotesque/standard.css';
+@import '@fontsource-variable/hanken-grotesk/index.css';
+
+:root {
+  --sheet: #1a35b8;
+  --sheet-deep: #14299a;
+  --sheet-line: rgb(255 255 255 / 0.16);
+  --on-sheet: #ffffff;
+  --on-sheet-soft: #d5defc;
+  --paper: #fffaf0;
+  --paper-2: #f5eedd;
+  --paper-3: #e9dfc8;
+  --ink: #14205c;
+  --ink-soft: #4a5488;
+  --ink-line: #c9c3b4;
+  --butter: #ffcf4d;
+  --butter-soft: #fff0c4;
+  --tomato: #f2482e;
+  --tomato-dark: #d2331a;
+  --tomato-soft: #ffe3da;
+  --leaf: #7fb5ff;
+  --ok: #17774a;
+  --ok-dot: #1f9d61;
+  --ok-soft: #dcf1e3;
+  --focus: #ffcf4d;
+
+  --head: 'Bricolage Grotesque Variable', 'Arial Narrow', sans-serif;
+  --text: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --edge: clamp(1.1rem, 4.4vw, 4.75rem);
+  --rule: 2px;
+  color-scheme: light;
+}
+
+:root[data-light='evening'] {
+  --sheet: #0d1650;
+  --sheet-deep: #0a1040;
+  --sheet-line: rgb(170 190 255 / 0.2);
+  --on-sheet: #fff7e6;
+  --on-sheet-soft: #c3cdf5;
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+body { margin: 0; font: 400 1.0625rem/1.5 var(--text); color: var(--ink); background: var(--paper); font-synthesis: none; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--head); font-weight: 800; font-stretch: 75%; line-height: 0.98; letter-spacing: -0.012em; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img, svg, canvas, video { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+::selection { background: var(--butter); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--tomato-dark); outline-offset: 3px; }
+.on-blue :focus-visible, .on-sheet .hero :focus-visible, .on-sheet .site-header :focus-visible { outline-color: var(--focus); }
+[hidden] { display: none !important; }
+
+.hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 50; padding: 0.6rem 1rem; background: var(--butter); color: var(--ink); font-weight: 650; }
+.skip:focus { top: 0.6rem; }
+.fine { font-size: 0.875rem; }
+.numbers { font-variant-numeric: tabular-nums; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.6rem 1.35rem; border: 0; border-radius: 0; background: var(--tomato-dark); color: #fff;
+  font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; transition: background-color 0.12s;
+}
+.button:hover { background: #b22812; }
+.button:active { translate: 0 1px; }
+.button[disabled], .button[aria-disabled='true'] { background: var(--ink-line); color: var(--ink); cursor: default; }
+.button-second { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 var(--rule) var(--ink); }
+.button-second:hover { background: var(--butter-soft); }
+.plain-link { font-weight: 600; }
+
+/* The ruled box in the corner of a plan */
+.title-block { display: grid; grid-template-columns: repeat(20, 1fr); background: var(--paper); color: var(--ink); border: 3px solid var(--ink); font-variant-numeric: tabular-nums; }
+.title-block .cell { min-width: 0; padding: 0.7rem 1.05rem 0.75rem; border: solid var(--ink); border-width: 0 var(--rule) var(--rule) 0; display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; }
+.title-block dt { font-size: 0.875rem; line-height: 1.25; color: var(--ink-soft); }
+.title-block dd { font-size: 1.2rem; font-weight: 650; line-height: 1.2; }
+.cell-plan { grid-column: span 14; }
+.cell-scale { grid-column: span 6; }
+.cell-date { grid-column: span 7; }
+.cell-guests { grid-column: span 7; }
+.cell-tent { grid-column: span 6; }
+.cell-price { grid-column: span 14; }
+.cell-deposit { grid-column: span 6; }
+.cell-free { grid-column: span 11; }
+.cell-action { grid-column: span 9; }
+.title-block .cell-plan dd { font: 800 1.95rem/1 var(--head); font-stretch: 75%; letter-spacing: -0.01em; }
+.title-block .cell-price dd { font: 800 2.85rem/0.95 var(--head); font-stretch: 75%; letter-spacing: -0.015em; }
+.title-block .cell-price small { font-size: 0.42em; letter-spacing: 0; vertical-align: 0.86em; margin-left: 0.1em; }
+.title-block .cell-scale, .title-block .cell-tent, .title-block .cell-deposit, .title-block .cell-action { border-right: 0; }
+.title-block .cell-free, .title-block .cell-action { border-bottom: 0; }
+.title-block .cell-action { padding: 0; }
+.title-block .cell-deposit { justify-content: flex-end; }
+.title-block .cell-guests dd { display: flex; align-items: center; gap: 0.35rem; }
+.button-block { width: 100%; height: 100%; min-height: 3.6rem; font-size: 1.15rem; }
+.step { width: 1.9rem; height: 1.9rem; padding: 0; border: var(--rule) solid var(--ink); background: transparent; font-weight: 700; line-height: 1; }
+.step:hover { background: var(--butter); }
+.step + span { min-width: 1.85em; text-align: center; }
+
+/* A state is always a mark and a word, never only a color. */
+.state { display: inline-flex; align-items: center; gap: 0.55em; }
+.state::before { content: ''; flex: none; width: 0.78em; height: 0.78em; border-radius: 50%; background: var(--ok-dot); }
+.state-wait::before { background: var(--butter); border-radius: 0; box-shadow: 0 0 0 1.5px var(--ink); }
+.state-act::before { background: var(--tomato); border-radius: 0; rotate: 45deg; scale: 0.88; }
+.state-off::before { background: transparent; box-shadow: inset 0 0 0 2px var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
