@@ -19,6 +19,7 @@ from app.services.orders import lock_order
 from app.services.payments import start_payment
 from app.services.returns import answer_damage, lock_damage
 from app.services.sessions import Browser
+from app.website.view import on_this_site
 
 router = APIRouter(prefix="/portal/events", tags=["Portal"])
 writing = limited("message", lambda: get_settings().limit_messages * 3)
@@ -87,7 +88,7 @@ def ask_for_change(order_id: int, wish: ChangeIn, browser: SavingCustomer) -> di
 
 @router.post("/{order_id}/pay", dependencies=[limited("booking", lambda: get_settings().limit_bookings * 6)])
 def pay(order_id: int, browser: SavingCustomer) -> dict[str, str]:
-    return {"url": start_payment(browser.company, browser.actor, visible(browser, order_id))}
+    return {"url": on_this_site(start_payment(browser.company, browser.actor, visible(browser, order_id)))}
 
 
 @router.post("/{order_id}/cancel")

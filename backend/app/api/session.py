@@ -5,7 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from app.api.deps import Visitor, limited
+from app.api.deps import SavingVisitor, Visitor, limited
 from app.core.settings import get_settings
 from app.models import LinkPurpose
 from app.services.sessions import Browser, end_session
@@ -78,8 +78,8 @@ def invitation(wish: InvitationIn, browser: Visitor, request: Request) -> dict[s
 
 
 @router.post("/portal/link", status_code=202, dependencies=[limited("link", lambda: get_settings().limit_links)])
-def ask_for_link(wish: LinkIn, browser: Visitor) -> dict[str, str]:
-    """The answer is always the same, whether the address is known or not."""
+def ask_for_link(wish: LinkIn, browser: SavingVisitor) -> dict[str, str]:
+    """The answer is always the same, whether the address is known or not. In the demo, the email lands in the visitor's own copy."""
     send_portal_link(browser.company, wish.email)
     return {"message": "If this address belongs to an event, the link is on its way. It works for 15 minutes."}
 

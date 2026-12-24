@@ -383,9 +383,7 @@ def _tell(ctx: Context, order: Order, kind: str, letter: letters.Letter) -> None
 
 
 def write_to_customer(ctx: Context, order: Order, text: str) -> None:
-    ctx.db.add(
-        ThreadMessage(workspace_id=ctx.workspace_id, order_id=order.id, author="office", member_id=ctx.actor.member_id, text=text, created_at=ctx.now)
-    )
+    ctx.db.add(ThreadMessage(workspace_id=ctx.workspace_id, order_id=order.id, author="office", member_id=ctx.actor.member_id, text=text, created_at=ctx.now))
     mark_seen(ctx, order.id)
     _tell(ctx, order, "message", letters.new_message(order))
 

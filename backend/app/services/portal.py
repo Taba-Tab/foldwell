@@ -34,7 +34,7 @@ def own_order(ctx: Context, order_id: int) -> Order:
 def events(ctx: Context) -> list[dict[str, Any]]:
     orders = ctx.db.scalars(select(Order).where(Order.customer_id == ctx.actor.customer_id).order_by(Order.event_date, Order.id)).all()
     ordered = sorted(orders, key=lambda order: LAST_FIRST.get(order.state, 0))
-    return [view.order_facts(order) | {"next": view.next_step(view.situation_of(ctx, order))} for order in ordered]
+    return [view.order_facts(order) | {"next": view.next_step(view.situation_of(ctx, order)), "plan": view.plan_facts(ctx, order)} for order in ordered]
 
 
 def event(ctx: Context, order_id: int) -> dict[str, Any]:
