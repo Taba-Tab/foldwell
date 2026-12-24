@@ -670,6 +670,8 @@ def upgrade() -> None:
         sa.Column("order_id", sa.BigInteger(), nullable=True),
         sa.Column("received_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("answered_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("answer", sa.Text(), nullable=False),
+        sa.Column("answered_by", sa.Text(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("id", sa.BigInteger(), server_default=sa.text("nextval('entity_ids')"), autoincrement=False, nullable=False),
         sa.CheckConstraint("state IN ('new', 'quoted', 'answered', 'closed')", name=op.f("ck_inquiry_state_known")),

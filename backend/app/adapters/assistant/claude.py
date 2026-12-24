@@ -11,6 +11,7 @@ Facts about the service, read in its documentation on 24 December 2026:
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
+from functools import cached_property
 from typing import Any, Literal
 
 import anthropic
@@ -128,9 +129,16 @@ class Claude:
         self.model = model or settings.ai_model
         if self.model not in PRICES:
             raise ValueError(f"AI_MODEL is {self.model}, and its price is unknown. Add it to PRICES in {__name__} first.")
-        # The package finds ANTHROPIC_API_KEY or the login of "ant auth login" by itself. It tries once more after a problem.
-        self.client = client or anthropic.Anthropic()
-        self.client = self.client.with_options(timeout=settings.ai_timeout_seconds, max_retries=TRIES - 1)
+        self._given = client
+
+    @cached_property
+    def client(self) -> anthropic.Anthropic:
+        """Opened by the first call. So a missing key is a problem of that call and never stops the app.
+
+        The package finds ANTHROPIC_API_KEY or the login of "ant auth login" by itself.
+        """
+        client = self._given or anthropic.Anthropic()
+        return client.with_options(timeout=get_settings().ai_timeout_seconds, max_retries=TRIES - 1)
 
     # ---------------------------------------------------------------- money
 
@@ -161,8 +169,15 @@ class Claude:
             raise NoAnswer("rate_limit", Usage()) from problem
         except anthropic.APIStatusError as problem:
             raise NoAnswer(f"error_{problem.status_code}", Usage()) from problem
-        except anthropic.AnthropicError as problem:  # no connection, no key, no login
+        except anthropic.CredentialsError as problem:
+            raise NoAnswer("no_key", Usage()) from problem
+        except anthropic.AnthropicError as problem:
             raise NoAnswer("no_connection", Usage()) from problem
+        except TypeError as problem:
+            # Without a key and without a login, the package raises this plain error and sends nothing.
+            if "authentication" not in str(problem):
+                raise
+            raise NoAnswer("no_key", Usage()) from problem
         usage = self.usage(response)
         if response.stop_reason != "end_turn":
             raise NoAnswer(str(response.stop_reason), usage)

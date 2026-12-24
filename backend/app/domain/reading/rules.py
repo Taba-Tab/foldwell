@@ -81,9 +81,11 @@ def find_guests(text: str, original: str) -> Fact | None:
         low, high = sorted(number(part) for part in span.groups())
         if 1 < low < high:
             return Fact(high, _cut(original, span), Why.RANGE, (str(low), str(high)))
-    found = [(number(match[1]), match) for pattern in say.COUNTS for match in pattern.finditer(text) if not say.HELPERS.search(text[match.end() :])]
-    # The same words can match twice, once with "guests" and once without. The longer match shows more.
-    return _decide(sorted(((count, match) for count, match in found if count > 1), key=lambda pair: -len(pair[1][0])), original)
+    people, *others = say.COUNTS
+    named = [match for match in people.finditer(text) if not say.HELPERS.search(text[match.end() :])]
+    # The same number can be found twice. Words with "guests" prove the most, and after them the longest words.
+    rest = sorted((match for pattern in others for match in pattern.finditer(text)), key=lambda match: -len(match[0]))
+    return _decide(((number(match[1]), match) for match in [*named, *rest] if number(match[1]) > 1), original)
 
 
 _ZIP = re.compile(r"(?<![\d$#-])(9\d{4})(?:-\d{4})?(?!\d)(?!\s*(?:sq|people|dollars))")

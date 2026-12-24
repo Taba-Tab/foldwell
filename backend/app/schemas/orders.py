@@ -7,7 +7,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.schemas.plans import Code, Ground, PlanDocument
+from app.domain.planning.rules import Cover, EventKind
+from app.schemas.plans import Code, Ground, PlanDocument, Zip
 
 
 class Strict(BaseModel):
@@ -272,3 +273,44 @@ class ReportIn(Strict):
 
 class ReportsIn(Strict):
     reports: Annotated[list[ReportIn], Field(min_length=1, max_length=200)]
+
+
+# ---------------------------------------------------------------- messages
+
+
+class WiderAnswers(Strict):
+    """The answers of the planner. The number of guests may be larger than the planner can draw."""
+
+    kind: EventKind | None = None
+    guests: Annotated[int, Field(ge=1, le=20_000)] | None = None
+    event_date: date | None = None
+    zip: Zip | None = None
+    ground: Ground | None = None
+    cover: Cover | None = None
+
+
+class InquiryIn(Strict):
+    """A message from the website. `answers` comes along when somebody was sent here by the planner."""
+
+    name: Name
+    email: Email
+    phone: Phone | Literal[""] = ""
+    subject: Annotated[str, words(120)] = ""
+    text: Annotated[str, words(6000, 5)]
+    answers: WiderAnswers | None = None
+
+
+class PasteIn(Strict):
+    text: Annotated[str, words(10_000, 5)]
+
+
+class FactIn(Strict):
+    """A corrected value. Nothing means that the message does not say it."""
+
+    value: Annotated[str, words(60)] | int | None = None
+
+
+class ReplyIn(Strict):
+    text: Annotated[str, words(6000, 10)]
+    name: Annotated[str, words(120)] = ""
+    email: Email | Literal[""] = ""

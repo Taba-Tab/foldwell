@@ -7,6 +7,7 @@ from decimal import Decimal
 from app.core.clock import clock_text, day_text
 from app.core.settings import get_settings
 from app.domain.prices import dollars
+from app.domain.reading.reply import day_words
 from app.models import Order, Stop
 from app.services.ledger import Money
 
@@ -18,6 +19,7 @@ class Letter:
     facts: list[tuple[str, str]] = field(default_factory=list)
     button: tuple[str, str] | None = None
     closing: str = "Until then"
+    language: str = "en"
 
 
 def link(path: str) -> str:
@@ -54,8 +56,16 @@ def invitation(name: str, token: str) -> Letter:
     )
 
 
-def quote(order: Order, total: Decimal, words: str = "") -> Letter:
+def reply(subject: str, words: str, language: str) -> Letter:
+    """An answer from the inbox. All of its words were read by a person."""
+    first = "Re: " if not subject.lower().startswith("re:") else ""
+    return Letter(f"{first}{subject}", _paragraphs(words), closing="Saludos cordiales" if language == "es" else "Best regards", language=language)
+
+
+def quote(order: Order, total: Decimal, words: str = "", language: str = "en") -> Letter:
     """`words` is the reply that somebody in the office has written or checked. It comes first."""
+    if language == "es":
+        return _quote_in_spanish(order, total, words)
     until = day_text(order.quote_ends_on, year=True) if order.quote_ends_on else ""
     return Letter(
         f"Your plan for {day_text(order.event_date)}: {dollars(total)}",
@@ -67,6 +77,24 @@ def quote(order: Order, total: Decimal, words: str = "") -> Letter:
         order_facts(order, total),
         ("Open my plan", link(f"/quote/{order.code}")),
         "Tell us what you would like to change",
+    )
+
+
+def _quote_in_spanish(order: Order, total: Decimal, words: str) -> Letter:
+    """Somebody who writes in Spanish gets the quote in Spanish. The pages behind the button are in English, and the email says so."""
+    until = day_words(order.quote_ends_on.isoformat(), "es") if order.quote_ends_on else ""
+    event_day = day_words(order.event_date.isoformat(), "es")
+    return Letter(
+        f"Su plano para el {event_day}: {dollars(total)}",
+        [
+            *_paragraphs(words),
+            "Hemos dibujado su evento a escala. Abra el plano, mírelo con calma y vea cuánto cuesta cada cosa. La página está en inglés.",
+            f"El precio vale hasta el {until}. Todavía no hay nada reservado, así que otra persona puede tomar la fecha.",
+        ],
+        [("Pedido", f"F-{order.number}"), ("Evento", order.title), ("Fecha", event_day), ("Personas", str(order.guests)), ("Total", dollars(total))],
+        ("Abrir mi plano", link(f"/quote/{order.code}")),
+        "Díganos qué le gustaría cambiar",
+        language="es",
     )
 
 

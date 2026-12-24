@@ -38,6 +38,9 @@ class Inquiry(CompanyRow, Base):
     order_id: Mapped[int | None]
     received_at: Mapped[datetime]
     answered_at: Mapped[datetime | None]
+    # What was really sent, and by whom
+    answer: Mapped[str] = mapped_column(default="")
+    answered_by: Mapped[str] = mapped_column(default="")
 
 
 class Draft(CompanyRow, Base):

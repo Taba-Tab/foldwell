@@ -23,8 +23,7 @@ def write(ctx: Context, kind: str, letter: Letter, name: str, address: str, orde
     """Puts an email into the outbox. Without an address there is nothing to send, for example before the customer has typed it."""
     if not address:
         return None
-    greeting = f"Hello {name.split()[0]}," if name.strip() else "Hello,"
-    values = {"letter": letter, "greeting": greeting, "business": ctx.terms.business}
+    values = {"letter": letter, "greeting": greeting(name, letter.language), "business": ctx.terms.business}
     email = Email(
         workspace_id=ctx.workspace_id,
         kind=kind,
@@ -41,6 +40,11 @@ def write(ctx: Context, kind: str, letter: Letter, name: str, address: str, orde
     ctx.db.flush()
     enqueue(ctx.db, "send_email", ctx.workspace_id, email_id=email.id)
     return email
+
+
+def greeting(name: str, language: str) -> str:
+    first = f" {name.split()[0]}" if name.strip() else ""
+    return f"Hola{first}:" if language == "es" else f"Hello{first},"
 
 
 @handles("send_email")

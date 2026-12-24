@@ -40,6 +40,7 @@ from app.services.context import Context
 from app.services.contracts import contract_of
 from app.services.emails import write
 from app.services.holds import hold_by_office, open_hold
+from app.services.inbox import mark_answered
 from app.services.ledger import money_of, money_of_many
 from app.services.orders import (
     CHANGEABLE,
@@ -248,7 +249,7 @@ def make_quote(
     ctx: Context, document: PlanDocument, person: Mapping[str, str], discount: Decimal = ZERO, discount_reason: str = "", words: str = "",
     inquiry: Inquiry | None = None,
 ) -> Order:  # fmt: skip
-    """A quote with its own page and email. It holds nothing, and it says so."""
+    """A quote with its own page and email. It holds nothing, and it says so. The answer to a message comes in the language of the message."""
     check_discount(ctx, discount, discount_reason)
     problem = date_problem(ctx, document)
     if problem:
@@ -263,9 +264,12 @@ def make_quote(
     ctx.record("order", order.id, "quote sent", "", f"{dollars(quote.total)}, good until {day_text(order.quote_ends_on, year=True)}")
     if discount > 0:
         ctx.record("order", order.id, "discount", "", f"{discount.normalize():f}%. {discount_reason}")
+    language = inquiry.language if inquiry else "en"
     if inquiry:
-        inquiry.state, inquiry.order_id, inquiry.answered_at = InquiryState.QUOTED, order.id, ctx.now
-    write(ctx, "quote", letters.quote(order, quote.total, words), customer.name, customer.email, order)
+        inquiry.order_id = order.id
+        mark_answered(ctx, inquiry, InquiryState.QUOTED, words)
+        customer.language = customer.language if customer.language != "en" else language
+    write(ctx, "quote", letters.quote(order, quote.total, words, language), customer.name, customer.email, order)
     return order
 
 
