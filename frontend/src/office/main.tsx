@@ -1,0 +1,59 @@
+import '@/styles/tokens.css'
+import '@/styles/frame.css'
+import '@/styles/plan.css'
+import '@/styles/parts.css'
+import '@/styles/paper.css'
+import './office.css'
+
+import { Suspense, lazy } from 'react'
+import { BrowserRouter, Link, Route, Routes } from 'react-router'
+
+import type { Session } from '@/api/orders'
+import { Loaded, mount, useRead } from '@/components/data'
+import { startFrame } from '@/site/frame'
+
+import { OrderPage } from './OrderPage'
+import { Orders } from './Orders'
+import { PageHead, Shell } from './Shell'
+import { Invitation, SignIn } from './SignIn'
+import { Stock } from './Stock'
+import { Today } from './Today'
+import { Trucks } from './Trucks'
+
+// These two bring the planner with them.
+const ChangeOrder = lazy(() => import('./ChangeOrder'))
+const NewQuote = lazy(() => import('./NewQuote'))
+
+function Office() {
+  const session = useRead<Session>('/session')
+  return (
+    <Loaded from={session}>
+      {(facts) => (facts.role !== 'office' && facts.role !== 'owner' ? <SignIn isDemo={facts.demo} signedInAs={facts.role === 'visitor' ? '' : facts.name} /> : (
+        <Shell session={facts}>
+          <Suspense fallback={<p className="app-wait">One moment.</p>}>
+            <Routes>
+              <Route index element={<Today />} />
+              <Route path="orders" element={<Orders />} />
+              <Route path="orders/:id" element={<OrderPage />} />
+              <Route path="orders/:id/change" element={<ChangeOrder />} />
+              <Route path="quote" element={<NewQuote />} />
+              <Route path="trucks" element={<Trucks />} />
+              <Route path="stock" element={<Stock />} />
+              <Route path="*" element={<PageHead title="This page does not exist." lead={<Link to="/office">Go to today</Link>} />} />
+            </Routes>
+          </Suspense>
+        </Shell>
+      ))}
+    </Loaded>
+  )
+}
+
+startFrame()
+mount('office', (
+  <BrowserRouter>
+    <Routes>
+      <Route path="/office/invitation" element={<Invitation />} />
+      <Route path="/office/*" element={<Office />} />
+    </Routes>
+  </BrowserRouter>
+))
