@@ -60,16 +60,19 @@ def measures(pieces: Iterable[Piece]) -> list[Measure]:
         near, middle, beside, _ = next((option for option in options if option[3]), options[0])
         return Measure(start, near, end, near, text, middle, beside) if along else Measure(near, start, near, end, text, beside, middle)
 
-    lines = []
+    lines, known = [], set()
     for piece in pieces:
         if piece.kind not in ("tent", "dance-floor"):
             continue
         left, top, right, bottom = bounds(body(piece))
         # The posts of the light frame stand 2 ft beside the dance floor.
         gap = 2.6 if piece.kind == "tent" else 3.6
-        lines.append(measure(left, right, [(bottom + gap, 1), (top - gap, -1)], along=True))
-        if piece.kind == "tent":
+        # Two tents in one line need one number, as on every architect's plan.
+        if (left, right, "along") not in known:
+            lines.append(measure(left, right, [(bottom + gap, 1), (top - gap, -1)], along=True))
+        if piece.kind == "tent" and (top, bottom, "across") not in known:
             lines.append(measure(top, bottom, [(left - gap, -1), (right + gap, 1)], along=False))
+        known |= {(left, right, "along"), (top, bottom, "across")}
     return lines
 
 

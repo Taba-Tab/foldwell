@@ -52,7 +52,9 @@ def add_entry(
 
 
 def entries(ctx: Context, order_id: int) -> list[LedgerEntry]:
-    return list(ctx.db.scalars(select(LedgerEntry).where(LedgerEntry.order_id == order_id).order_by(LedgerEntry.created_at, LedgerEntry.id)))
+    """In the order of time. When a deposit books an order, both are written at the same moment, and the price comes first."""
+    price_first = LedgerEntry.kind != EntryKind.CHARGE
+    return list(ctx.db.scalars(select(LedgerEntry).where(LedgerEntry.order_id == order_id).order_by(LedgerEntry.created_at, price_first, LedgerEntry.id)))
 
 
 def money_of(ctx: Context, order_id: int) -> Money:

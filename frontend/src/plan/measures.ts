@@ -36,12 +36,18 @@ export function measuresOf(pieces: Piece[], blocked: Rect[] = [], hides = 0): Me
     return along ? { from: [a, near], to: [b, near], text, at } : { from: [near, a], to: [near, b], text, at: [at[1], at[0]] }
   }
 
+  const known = new Set<string>()
   return pieces.flatMap((piece) => {
     if (piece.kind !== 'tent' && piece.kind !== 'dance-floor') return []
     const [left, top, right, bottom] = extent([piece])
     // The posts of the light frame stand 2 ft beside the dance floor.
     const gap = piece.kind === 'tent' ? 2.6 : 3.6
-    const length = measure(left, right, [[bottom + gap, 1], [top - gap, -1]], true)
-    return piece.kind === 'tent' ? [length, measure(top, bottom, [[left - gap, -1], [right + gap, 1]], false)] : [length]
+    // Two tents in one line need one number, as on every architect's plan.
+    const lines: Measure[] = []
+    const [along, across] = [`along ${left} ${right}`, `across ${top} ${bottom}`]
+    if (!known.has(along)) lines.push(measure(left, right, [[bottom + gap, 1], [top - gap, -1]], true))
+    if (piece.kind === 'tent' && !known.has(across)) lines.push(measure(top, bottom, [[left - gap, -1], [right + gap, 1]], false))
+    known.add(along).add(across)
+    return lines
   })
 }
