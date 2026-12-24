@@ -128,6 +128,35 @@ if (what === 'office') {
     }
   }))
 }
+if (what === 'inbox') {
+  const [, width = '1440', height = '900', tag = 'inbox'] = process.argv.slice(2)
+  const small = Number(width) < 600
+  const page = await open('/', Number(width), Number(height), small ? { deviceScaleFactor: 2, hasTouch: true, isMobile: true } : {})
+  const token = await page.getAttribute('meta[name=csrf]', 'content')
+  await page.request.post(`${SITE}/api/demo/role`, { data: { role: 'office' }, headers: { 'X-CSRF-Token': token!, Origin: SITE } })
+  await page.goto(`${SITE}/office/inbox`)
+  await page.waitForSelector('.inbox-list')
+  await settled(page)
+  await shot(page, `${tag}-list`, true)
+  const links = await page.locator('.inbox-list h2 a').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href))
+  await page.goto(`${SITE}/office/inbox?tab=answered`)
+  await page.waitForSelector('.inbox-list')
+  await settled(page)
+  await shot(page, `${tag}-answered`, true)
+  const old = await page.locator('.inbox-list h2 a').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href))
+  await page.goto(`${SITE}/office/inbox?tab=closed`)
+  await page.waitForSelector('.inbox-list')
+  const closed = await page.locator('.inbox-list h2 a').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href))
+  const pages: [string, string][] = [...links.map((link, i): [string, string] => [link, `new-${i + 1}`]), [old[0]!, 'old-1'], [old[2]!, 'old-3'], [closed[0]!, 'closed-1']]
+  await Promise.all(pages.map(async ([link, name]) => {
+    const own = await page.context().newPage()
+    own.on('console', (message) => { if (message.type() !== 'log') console.log('console', message.type(), message.text()) })
+    await own.goto(link)
+    await own.waitForSelector('.inquiry')
+    await settled(own)
+    await shot(own, `${tag}-${name}`, true)
+  }))
+}
 if (what === 'portal') {
   const [, width = '1440', height = '900', tag = 'portal'] = process.argv.slice(2)
   const small = Number(width) < 600
@@ -166,5 +195,23 @@ if (what === 'crew') {
   await page.goto(`${SITE}/crew/wrong`)
   await settled(page)
   await shot(page, `${tag}-wrong`)
+}
+if (what === 'quote') {
+  const [, width = '1440', height = '900', tag = 'quote'] = process.argv.slice(2)
+  const small = Number(width) < 600
+  const page = await open('/', Number(width), Number(height), small ? { deviceScaleFactor: 2, hasTouch: true, isMobile: true } : {})
+  const token = await page.getAttribute('meta[name=csrf]', 'content')
+  await page.request.post(`${SITE}/api/demo/role`, { data: { role: 'office' }, headers: { 'X-CSRF-Token': token!, Origin: SITE } })
+  await page.goto(`${SITE}/office/inbox`)
+  await page.locator('.inbox-list h2 a').first().click()
+  await page.getByRole('link', { name: 'Make the quote' }).click()
+  await page.waitForSelector('.quote-form')
+  await settled(page)
+  await shot(page, `${tag}-1`, true)
+  await page.goto(`${SITE}/office/inbox`)
+  await page.waitForSelector('.inbox-list')
+  await page.getByRole('button', { name: 'Paste an email' }).click()
+  await settled(page)
+  await shot(page, `${tag}-2`)
 }
 await browser.close()

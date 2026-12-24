@@ -18,6 +18,8 @@ interface Props {
   title: string
   scale: string
   date: string
+  /** Instead of the date, for example when nobody has named it yet */
+  dateText?: string | undefined
   guests: number
   tent: string
   total: string
@@ -29,12 +31,12 @@ interface Props {
   children?: ReactNode
 }
 
-export function TitleBlock({ name, title, scale, date, guests, tent, total, totalName = 'Everything, with tax', second, state, onGuests, children }: Props) {
+export function TitleBlock({ name, title, scale, date, dateText, guests, tent, total, totalName = 'Everything, with tax', second, state, onGuests, children }: Props) {
   return (
     <dl className={`title-block${children ? '' : ' without-action'}`}>
       <div className="cell cell-plan"><dt>{name ?? `Plan ${date.slice(5).replace('-', '')}`}</dt><dd>{title}</dd></div>
       <div className="cell cell-scale"><dt>Scale</dt><dd>{scale}</dd></div>
-      <div className="cell cell-date"><dt>Date</dt><dd>{cellDay(date)}</dd></div>
+      <div className="cell cell-date"><dt>Date</dt><dd>{dateText ?? cellDay(date)}</dd></div>
       <div className="cell cell-guests">
         <dt>Guests</dt>
         <dd>

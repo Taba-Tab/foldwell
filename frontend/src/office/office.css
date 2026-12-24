@@ -222,6 +222,78 @@ body:has(.demo-bar) { --bar: 2.04rem; }
 .stock-form > :is(.notice, .is-wide) { grid-column: 1 / -1; }
 .stock-form .small-button { justify-self: start; min-height: 2.4rem; }
 
+/* -------------------------------------------------------------- inbox */
+.inbox-list { border-top: var(--rule) solid var(--ink); }
+.inbox-list li { position: relative; display: grid; grid-template-columns: 8.2rem minmax(0, 1fr) minmax(15rem, 21rem); gap: 0.3rem 1.6rem; padding: 1rem 0 1.1rem; border-bottom: 1px solid var(--ink-line); line-height: 1.4; }
+.inbox-list li:hover { background: var(--butter-soft); }
+.inbox-list li > p:first-child { color: var(--ink-soft); font-size: 0.9375rem; }
+.inbox-list h2 { font: 680 1.125rem/1.3 var(--text); letter-spacing: 0; }
+/* The whole row leads to the message, and the link in it is the only stop for the keyboard. */
+.inbox-list h2 a::after { content: ''; position: absolute; inset: 0; }
+.letter-from { font-weight: 560; }
+.letter-start { color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.letter-summary { font-weight: 560; }
+
+.inquiry { display: grid; grid-template: auto 1fr / minmax(20rem, 1.12fr) minmax(18.5rem, 0.82fr) minmax(21rem, 1fr); gap: 1.7rem clamp(1.4rem, 2.4vw, 2.6rem); align-items: start; }
+.inquiry > :is(.letter, .inquiry-facts) { grid-row: 1 / span 2; }
+.inquiry.is-over { grid-template-columns: minmax(20rem, 1.3fr) minmax(18.5rem, 1fr); max-width: 72rem; }
+.inquiry.is-over > .letter { grid-row: 1; }
+.inquiry.is-over > .reply { grid-area: 2 / 1; }
+.inquiry h2 { font-size: 1.5rem; }
+.letter { position: relative; padding: 1.15rem 1.35rem 1.5rem; background: #fff; border: 1.5px solid var(--ink); }
+/* One corner is folded over, like every paper in this company. */
+.letter::after { content: ''; position: absolute; top: -1.5px; right: -1.5px; width: 1.75rem; height: 1.75rem; background: var(--paper-3); border: 1.5px solid var(--ink); clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.letter::before { content: ''; position: absolute; top: -2px; right: -2px; width: 1.8rem; height: 1.8rem; background: var(--paper); clip-path: polygon(0 0, 100% 0, 100% 100%); z-index: 1; }
+.letter dl { display: grid; gap: 0.1rem; padding: 0 0 0.75rem; margin-bottom: 0.9rem; border-bottom: 1px solid var(--ink-line); font-size: 0.9688rem; line-height: 1.6; }
+.letter dl > div { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); }
+.letter dl > div:first-child { padding-right: 1.6rem; }
+.letter dt { color: var(--ink-soft); }
+.letter dd { font-weight: 560; overflow-wrap: anywhere; }
+.letter-body { white-space: pre-line; font-size: 1.0625rem; line-height: 1.82; overflow-wrap: break-word; }
+.letter mark { padding: 0.1em 0.12em 0.12em; background: var(--butter-soft); color: inherit; box-shadow: inset 0 -2px 0 var(--butter); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.letter .tail { white-space: nowrap; }
+.letter mark.is-wish { background: #e6ecff; box-shadow: inset 0 -2px 0 var(--sheet); }
+.letter mark.is-unknown { background: var(--tomato-soft); box-shadow: inset 0 -2px 0 var(--tomato); }
+/* The same signs stand in the message and beside the fields, like the numbers on a building plan. */
+.callout { display: inline-grid; place-content: center; flex: none; width: 1.32rem; height: 1.32rem; border: 1.5px solid var(--ink); border-radius: 50%; background: #fff; color: var(--ink); font: 720 0.7813rem/1 var(--text); font-variant-numeric: tabular-nums; }
+.callout.is-wish { border-color: var(--sheet); color: var(--sheet); }
+.callout.is-unknown { border-color: var(--tomato-dark); color: var(--tomato-dark); border-style: dashed; }
+.callout.is-off { border-color: transparent; font-size: 1.05rem; }
+mark .callout { margin-left: 0.24em; vertical-align: 0.14em; width: 1.2rem; height: 1.2rem; font-size: 0.7188rem; }
+
+.inquiry-facts header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding-bottom: 0.45rem; border-bottom: var(--rule) solid var(--ink); }
+.fact { display: grid; grid-template-columns: 1.75rem 4.7rem minmax(0, 1fr); align-items: center; gap: 0 0.3rem; padding: 0.4rem 0; border-bottom: 1px solid var(--ink-line); }
+.fact label { font-weight: 620; }
+.fact-value { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.fact-value > p { padding: 0.2rem 0; font-weight: 560; }
+.is-missing .fact-value > p { color: var(--ink-soft); font-weight: 400; }
+.fact-value :is(input, select) { flex: 1 1 7rem; min-width: 0; min-height: 2.15rem; padding: 0.15rem 0.5rem; border: 1.5px solid var(--ink-line); border-radius: 0; background: #fff; }
+.fact-value :is(input, select):hover, .fact-value :is(input, select):focus { border-color: var(--ink); }
+.fact-value [aria-invalid='true'] { border-color: var(--tomato-dark); }
+.fact-value .state { flex: none; font-size: 0.9375rem; font-weight: 620; }
+.fact-more { flex: none; color: var(--ink-soft); }
+.times { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; min-width: 0; }
+.fact :is(.fact-note, .field-problem) { grid-column: 3; padding-top: 0.2rem; font-size: 0.875rem; line-height: 1.35; }
+.fact-note { color: var(--ink-soft); }
+.wishes { padding-top: 1.1rem; }
+.wishes h3 { margin-bottom: 0.35rem; font-size: 1.15rem; }
+.wishes li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: 0 0.3rem; align-items: start; padding: 0.22rem 0; line-height: 1.4; }
+.wishes small { display: block; color: var(--ink-soft); font-size: 0.875rem; }
+
+.inquiry-event > .plan-sheet { max-height: 21rem; border: 3px solid var(--ink); border-bottom: 0; }
+.inquiry-event .title-block .cell { padding: 0.5rem 0.8rem 0.55rem; }
+.inquiry-event .title-block dd { font-size: 1.0625rem; }
+.inquiry-event .title-block .cell-plan dd { font-size: 1.5rem; }
+.inquiry-event .title-block .cell-price dd { font-size: 2.3rem; }
+.inquiry-event .title-block .cell-action { padding: 0; }
+.inquiry-event > .fine { margin-top: 0.7rem; }
+.inquiry-event > .empty { padding: 1.4rem 1.2rem; border: 1.5px dashed var(--ink); }
+.reply h2 { margin-bottom: 0.5rem; }
+.reply > .fine { margin-bottom: 0.7rem; }
+.reply textarea { min-height: 9rem; font-size: 1rem; line-height: 1.5; }
+.reply .dialog-buttons .fine { flex: 1 1 12rem; color: var(--ink-soft); }
+.reply blockquote { margin: 0.7rem 0 0; padding: 0.2rem 0 0.2rem 1.1rem; border-left: 5px solid var(--sheet); white-space: pre-line; }
+
 /* -------------------------------------------------------------- a new quote */
 .quote-form { display: grid; gap: 0.8rem; padding: 0.9rem 1.15rem 1.1rem; }
 .quote-form .two-fields { gap: 0.6rem 0.8rem; }
@@ -234,6 +306,10 @@ body:has(.demo-bar) { --bar: 2.04rem; }
 .office-frame .sheet-keys { padding-left: 0.4rem; }
 
 /* -------------------------------------------------------------- smaller screens */
+@media (max-width: 1320px) {
+  .inquiry { grid-template: auto / minmax(0, 1.2fr) minmax(18.5rem, 1fr); }
+  .inquiry:not(.is-over) > * { grid-row: auto; }
+}
 @media (max-width: 1180px) {
   .today, .dossier { grid-template-columns: minmax(0, 1fr); }
   .dossier-side { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; align-items: start; }
@@ -259,6 +335,10 @@ body:has(.demo-bar) { --bar: 2.04rem; }
   .stock-table :is(tbody th, thead tr > :first-child) { min-width: 9.5rem; max-width: 9.5rem; }
   .stock-day, .old-version { grid-template-columns: minmax(0, 1fr); }
   .stepper { margin-left: 0; }
+  .inquiry, .inquiry.is-over { grid-template: auto / minmax(0, 1fr); }
+  .inquiry.is-over > * { grid-area: auto; }
+  .inbox-list li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .inbox-list li > p:first-child { grid-column: 1 / -1; }
   .damage-card { grid-template-columns: minmax(0, 1fr); }
   .damage-card > a { order: 0; }
   .damage-fields { grid-template-columns: 1fr 1fr; }
@@ -284,5 +364,5 @@ body:has(.demo-bar) { --bar: 2.04rem; }
   .dossier-side .title-block :is(.cell-date, .cell-scale, .cell-tent) dd { font-size: 0.9688rem; }
   .list-table td[data-name='Open']:not(:empty)::after { content: ' open'; }
   .count-table thead { position: absolute; clip-path: inset(50%); }
-  .history li { grid-template-columns: minmax(0, 1fr); }
+  .history li, .inbox-list li { grid-template-columns: minmax(0, 1fr); }
 }

@@ -12,6 +12,8 @@ import type { Session } from '@/api/orders'
 import { Loaded, mount, useRead } from '@/components/data'
 import { startFrame } from '@/site/frame'
 
+import { Inbox } from './Inbox'
+import { Inquiry } from './Inquiry'
 import { OrderPage } from './OrderPage'
 import { Orders } from './Orders'
 import { PageHead, Shell } from './Shell'
@@ -20,9 +22,10 @@ import { Stock } from './Stock'
 import { Today } from './Today'
 import { Trucks } from './Trucks'
 
-// These two bring the planner with them.
+// These bring the planner with them.
 const ChangeOrder = lazy(() => import('./ChangeOrder'))
 const NewQuote = lazy(() => import('./NewQuote'))
+const QuoteFromMessage = lazy(() => import('./QuoteFromMessage'))
 
 function Office() {
   const session = useRead<Session>('/session')
@@ -33,6 +36,9 @@ function Office() {
           <Suspense fallback={<p className="app-wait">One moment.</p>}>
             <Routes>
               <Route index element={<Today />} />
+              <Route path="inbox" element={<Inbox />} />
+              <Route path="inbox/:id" element={<Inquiry />} />
+              <Route path="inbox/:id/quote" element={<QuoteFromMessage />} />
               <Route path="orders" element={<Orders />} />
               <Route path="orders/:id" element={<OrderPage />} />
               <Route path="orders/:id/change" element={<ChangeOrder />} />

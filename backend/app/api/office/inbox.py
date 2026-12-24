@@ -10,7 +10,6 @@ from app.models import Inquiry
 from app.schemas.orders import FactIn, PasteIn, ReplyIn
 from app.services import inbox
 from app.services.context import Context
-from app.services.drafts import ask_for_draft
 from app.services.inbox_view import detail, listing
 
 router = APIRouter(prefix="/inbox")
@@ -39,9 +38,8 @@ def read_message(inquiry_id: int, ctx: OfficeRead) -> dict[str, Any]:
 
 @router.post("/{inquiry_id}/read")
 def read_again(inquiry_id: int, ctx: OfficeWrite) -> dict[str, Any]:
-    """A new draft from the reader that is set up now. Corrections of the old one are not taken over."""
     inquiry = inbox.get_inquiry(ctx, inquiry_id, lock=True)
-    ask_for_draft(ctx, inquiry)
+    inbox.read_again(ctx, inquiry)
     return message_out(ctx, inquiry)
 
 

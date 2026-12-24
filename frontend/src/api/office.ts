@@ -1,5 +1,6 @@
 /** What the server tells the office. The same names as in backend/app/services. */
 
+import type { PlanView } from './plans'
 import type { ChangeFacts, CountFacts, DamageFacts, DocumentFacts, Message, Money, OrderFacts, PhotoFacts, Place, PlanFacts, Refund, StepFacts } from './orders'
 
 export interface Person { id: number; name: string }
@@ -64,3 +65,26 @@ export const shortDay = (day: string) => {
 }
 /** "Jun 12, 2027" */
 export const plainDay = (day: string) => NUMERIC.format(new Date(`${day}T00:00:00Z`))
+
+// ------------------------------------------------ messages
+
+export interface Segment { text: string; mark: string }
+export interface MessageFacts {
+  id: number; source: string; name: string; email: string; phone: string; title: string; start: string; language: 'en' | 'es'
+  state: 'new' | 'quoted' | 'answered' | 'closed'; state_words: string; draft_state: '' | 'waiting' | 'ready' | 'failed'
+  received_at: string; answered_at: string | null; answered_by: string
+}
+export interface InboxPage { counts: Record<'new' | 'answered' | 'closed', number>; page: number; pages: number; messages: (MessageFacts & { summary: string })[] }
+/** One fact of a message: its value, the words that prove it, and what to know about it */
+export interface FactField {
+  name: string; label: string; value: string | number | null; text: string; words: string; note: string; origin: '' | 'message' | 'planner' | 'person'; read: string
+}
+export interface MessageDetail extends MessageFacts {
+  subject: Segment[]; body: Segment[]; notices: string[]; answer: string; order: { id: number; number: string; title: string } | null; fields: FactField[]
+  draft: {
+    provider: string; label: string; wishes: { words: string; code: string; name: string; quantity: number; wanted: boolean }[]; unknown: string[]; questions: string[]
+    thrown: { name: string; label: string; value: string | number; words: string; reason: string }[]; reply: string; quote_words: string
+  } | null
+  event: { look: PlanView; usual: string[]; left_out: string[]; budget_words: string } | null
+  no_event: string
+}

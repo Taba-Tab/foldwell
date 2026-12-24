@@ -20,14 +20,18 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from sqlalchemy import func, select
 
 from app.adapters.payments.simulator import Button, press
-from app.core.clock import at_local, local, local_day, utc_now
+from app.core.clock import at_local, first_saturday, local, local_day, utc_now
 from app.core.security import new_code
+from app.data.messages import MESSAGES, Written
 from app.data.people import PLANNER, Person
 from app.data.places import PLACES
 from app.data.story import AROUND_TODAY, FULL_SATURDAY, VENUES, Case, Turn
 from app.data.usual import QUIET, all_cases, event_day
 from app.domain.orders import balance_due_on
 from app.domain.planning.pieces import walls_for
+from app.domain.reading.evidence import check
+from app.domain.reading.hide import Hidden
+from app.domain.reading.reply import quote_words
 from app.jobs.queue import run_all
 from app.models import Customer, Member, Order, OrderState, Plan, StockDay, Stop, StopKind, StopState, Trip, Truck
 from app.schemas.plans import Answers, Ground, PlanDocument
@@ -37,6 +41,8 @@ from app.services.catalog import load_catalog
 from app.services.context import SYSTEM, Actor, CompanyFacts, Context, work_in
 from app.services.contracts import sign
 from app.services.crew import Report, add_photo, take_report
+from app.services.drafts import SAMPLE, draft_of, known, save_draft, shop_of, text_of
+from app.services.inbox import close, get_inquiry, receive, send_reply
 from app.services.ledger import money_of
 from app.services.orders import NotFree, document_of, lock_order, order_by_code, version_of
 from app.services.payments import start_payment
@@ -77,6 +83,7 @@ class Course:
     code: str = ""
     order_id: int = 0
     tries: int = 0
+    inquiry_id: int = 0
 
 
 class Story:
@@ -123,6 +130,7 @@ class Story:
         """Everything until last midnight, one step after the other. What is planned for later has not happened yet."""
         for case in all_cases(self.today, self.dice):
             self.begin_later(case)
+        self.plan_messages()
         self.plan_stock_changes()
         self.plan_refusals()
         for day in range(FIRST_DAY, 0):
@@ -143,6 +151,8 @@ class Story:
     def begin_later(self, case: Case) -> None:
         course = Course(case, event_day(case, self.today))
         minute = case.minute or 520 + sum(map(ord, case.key)) % 700
+        if message := next((message for message in MESSAGES if message.case == case.key), None):
+            self.at(-case.booked, minute - 95, lambda: self.receive(message, course))
         self.at(-case.booked, minute, lambda: self.quote(course) if case.by_office else self.book(course))
 
     def clerk(self, course: Course) -> Actor:
@@ -163,7 +173,9 @@ class Story:
         contact = {"name": person.name, "email": person.email, "phone": person.phone, "company_name": person.company}
         with self.work(self.clerk(course)) as ctx:
             percent, reason = case.discount
-            order = office.make_quote(ctx, draw_event(ctx, self.answers(course)), contact, Decimal(percent), reason, WORDS)
+            inquiry = get_inquiry(ctx, course.inquiry_id, lock=True) if course.inquiry_id else None
+            words = quote_words(known(inquiry, draft_of(ctx, inquiry)), shop_of(ctx)) if inquiry else WORDS
+            order = office.make_quote(ctx, draw_event(ctx, self.answers(course)), contact, Decimal(percent), reason, words, inquiry)
             order.title = case.title
             course.code, course.order_id = order.code, order.id
             self.know(ctx, order, person)
@@ -172,6 +184,41 @@ class Story:
             self.on(self.now_day + timedelta(days=min(case.booked - 1, 1 + len(case.title) % 5)), 1130, lambda: self.accept(course))
         else:
             self.plan_turns(course)
+
+    # ------------------------------------------------------------ messages
+
+    def plan_messages(self) -> None:
+        for message in MESSAGES:
+            if not message.case:
+                self.at(message.day, message.minute, lambda message=message: self.receive(message))  # type: ignore[misc]
+
+    def receive(self, message: Written, course: Course | None = None) -> None:
+        """A message comes in, together with the reading that was written for it."""
+        event = course.event if course else self.today + timedelta(days=message.event) if message.event else first_saturday(self.today)
+        subject, text, reading, answers = message.for_day(event)
+        sender = course.case.person if course else message
+        with self.work(VISITOR) as ctx:
+            inquiry = receive(ctx, message.source, text, sender.name, sender.email, sender.phone, subject, answers, is_read=False)
+            hidden = Hidden(text_of(inquiry))
+            checked = check(reading, hidden.text, ctx.today, shop_of(ctx))
+            if checked.thrown:
+                raise RuntimeError(f"A written sample says more than its message: {checked.thrown}")
+            save_draft(ctx, inquiry, checked, hidden, "sample", SAMPLE)
+            number = inquiry.id
+        if course:
+            course.inquiry_id = number
+        elif message.after:
+            self.at(message.day, message.minute + message.after, lambda: self.settle_message(message, number))
+
+    def settle_message(self, message: Written, inquiry_id: int) -> None:
+        with self.work(self.clerks[len(message.name) % 2]) as ctx:
+            inquiry = get_inquiry(ctx, inquiry_id, lock=True)
+            if message.is_closed:
+                close(ctx, inquiry)
+            else:
+                send_reply(ctx, inquiry, message.reply)
+
+    # ------------------------------------------------------------ from the quote to the payment
 
     def accept(self, course: Course) -> None:
         try:

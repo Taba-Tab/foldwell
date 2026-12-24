@@ -34,9 +34,10 @@ def get_inquiry(ctx: Context, inquiry_id: int, lock: bool = False) -> Inquiry:
 
 
 def receive(
-    ctx: Context, source: str, body: str, name: str = "", email: str = "", phone: str = "", subject: str = "", answers: dict[str, Any] | None = None
+    ctx: Context, source: str, body: str, name: str = "", email: str = "", phone: str = "", subject: str = "", answers: dict[str, Any] | None = None,
+    is_read: bool = True,
 ) -> Inquiry:  # fmt: skip
-    """Saves the message and lets it be read in the background."""
+    """Saves the message and lets it be read in the background. The messages of the demo company bring their reading along."""
     inquiry = Inquiry(
         workspace_id=ctx.workspace_id,
         source=source,
@@ -51,7 +52,8 @@ def receive(
     )
     ctx.db.add(inquiry)
     ctx.db.flush()
-    ask_for_draft(ctx, inquiry)
+    if is_read:
+        ask_for_draft(ctx, inquiry)
     return inquiry
 
 
@@ -68,6 +70,7 @@ def paste(ctx: Context, text: str) -> Inquiry:
 
 def correct(ctx: Context, inquiry: Inquiry, name: Name, value: str | int | None) -> None:
     """The value of a person replaces the value that was read, and the reply and the drawing follow. The read value stays on record."""
+    must_be_open(inquiry)
     shop = shop_of(ctx)
     draft = draft_of(ctx, inquiry) or _empty_draft(ctx, inquiry)
     old, new = known(inquiry, draft).value(name), right_value(name, value, shop)
@@ -79,6 +82,19 @@ def correct(ctx: Context, inquiry: Inquiry, name: Name, value: str | int | None)
     inquiry.draft_state = READY
     if old != new:
         ctx.record("inquiry", inquiry.id, f"{name} corrected", "missing" if old is None else old, "missing" if new is None else new)
+
+
+def read_again(ctx: Context, inquiry: Inquiry) -> None:
+    """A new draft from the reader that is set up now. Corrections of the old one are not taken over."""
+    must_be_open(inquiry)
+    ask_for_draft(ctx, inquiry)
+
+
+def must_be_open(inquiry: Inquiry) -> None:
+    """Only one person answers a message. A second one learns who was quicker."""
+    if inquiry.state != InquiryState.NEW:
+        who = inquiry.answered_by or "Somebody"
+        raise AppError(409, "already_answered", f"{who} has already dealt with this message. Nothing was changed or sent.")
 
 
 def _empty_draft(ctx: Context, inquiry: Inquiry) -> Draft:
@@ -154,10 +170,7 @@ _HOW = {
 
 
 def mark_answered(ctx: Context, inquiry: Inquiry, state: InquiryState, words: str) -> None:
-    """Only one person answers a message. A second one learns who was quicker."""
-    if inquiry.state != InquiryState.NEW:
-        who = inquiry.answered_by or "Somebody"
-        raise AppError(409, "already_answered", f"{who} has already dealt with this message. Nothing was sent a second time.")
+    must_be_open(inquiry)
     inquiry.state, inquiry.answered_at, inquiry.answer, inquiry.answered_by = state, ctx.now, words, ctx.actor.name
 
 

@@ -12,13 +12,15 @@ import { useSend } from '@/components/data'
 import { useLight, useMedia } from '@/components/hooks'
 import { ProblemNote, problemOf } from '@/components/Notice'
 import { TitleBlock } from '@/components/TitleBlock'
-import { LEAST, MOST, Sentence } from '@/planner/Sentence'
+import type { PlanDocument } from '@/plan/types'
+import { LEAST, MOST, NO_ZIP, Sentence } from '@/planner/Sentence'
 import { Workbench } from '@/planner/Workbench'
 import type { CatalogGroup } from '@/planner/kits'
 import { type Look, usePlan } from '@/planner/usePlan'
 
 export interface QuoteStart {
-  answers?: Partial<Answers>
+  /** A finished drawing, for example the one of a message */
+  document?: PlanDocument
   inquiry?: number
   name?: string
   email?: string
@@ -37,8 +39,9 @@ export function QuoteBench({ start }: { start: QuoteStart }) {
   const [error, setError] = useState<unknown>(null)
   useEffect(() => {
     const stop = new AbortController()
-    const answers = { kind: 'garden-wedding', guests: 100, event_date: usualDay(), zip: '92024', ...start.answers }
-    post<PlanView>('/plans/draw', answers, stop.signal).then(setFirst).catch((problem: unknown) => { if (!stop.signal.aborted) setError(problem) })
+    const usual = { kind: 'garden-wedding', guests: 100, event_date: usualDay(), zip: '92024' }
+    const drawing = start.document ? post<PlanView>('/office/orders/look?versions=true', { document: start.document }, stop.signal) : post<PlanView>('/plans/draw', usual, stop.signal)
+    drawing.then(setFirst).catch((problem: unknown) => { if (!stop.signal.aborted) setError(problem) })
     return () => stop.abort()
   }, [])
   if (error) return <ProblemNote problem={problemOf(error)} />
@@ -55,6 +58,7 @@ function Bench({ first, start }: { first: PlanView; start: QuoteStart }) {
   const isNarrow = useMedia('(max-width: 960px)')
   const mode = useLight()
   const { view, answers } = plan
+  const hasZip = answers.zip !== NO_ZIP
   useEffect(() => { plan.again() }, [look])
   useEffect(() => { void get<{ groups: CatalogGroup[] }>('/catalog').then((found) => setGroups(found.groups)).catch(() => undefined) }, [])
   const change = useCallback((changes: Partial<Answers>) => plan.answer(changes, plan.document.touched), [plan])
@@ -74,6 +78,7 @@ function Bench({ first, start }: { first: PlanView; start: QuoteStart }) {
             {plan.problem && <ProblemNote problem={plan.problem} />}
             {!view.availability.free && <p className="notice notice-act">{view.availability.message}</p>}
             {view.day_problem && <p className="notice notice-act">{view.day_problem}</p>}
+            {!view.price.delivery_known && <p className="notice">{hasZip ? `Our trucks do not drive to ${answers.zip}, so this quote cannot be sent.` : 'The ZIP code of the place is missing. Without it there is no delivery price, and the quote cannot be sent.'}</p>}
             <form className="quote-form" id="quote-form" onSubmit={send}>
               <h2>Who gets this quote?</h2>
               {problem && <ProblemNote problem={problem}>{Object.values(problem.fields).map((text) => <p key={text}>{text}</p>)}</ProblemNote>}
@@ -89,7 +94,7 @@ function Bench({ first, start }: { first: PlanView; start: QuoteStart }) {
             </form>
           </>
         )}
-        under={<div className="under-block"><Link to={start.inquiry ? `/office/inbox/${start.inquiry}` : '/office/orders'}>Back without saving</Link></div>}
+        under={<div className="under-block"><Link to={start.inquiry ? `/office/inbox/${start.inquiry}` : '/office/orders'}>{start.inquiry ? 'Back to the message' : 'Back without saving'}</Link></div>}
         block={(
           <TitleBlock
             name="New quote" title={view.title} scale={view.scale} date={answers.event_date} guests={answers.guests} tent={view.tent} total={view.price.total}

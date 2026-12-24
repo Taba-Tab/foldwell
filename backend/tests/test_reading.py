@@ -1,11 +1,12 @@
 """Reading a customer's message with the simple rules, and the check that no value passes without its words."""
 
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 from app.data.catalog import ITEMS
+from app.data.messages import MESSAGES, Written
 from app.data.places import PLACES
 from app.domain.planning.rules import EventKind
 from app.domain.reading.evidence import DOES_NOT_FIT, NO_WORDS, NOT_THERE, check
@@ -375,3 +376,18 @@ def test_no_reply_ever_names_money() -> None:
             assert "$" not in words
             assert "%" not in words
             assert "discount" not in words
+
+
+# ---------------------------------------------------------------- the written samples of the demo company
+
+
+@pytest.mark.parametrize("message", MESSAGES, ids=lambda message: message.subject or message.text[:24])
+def test_a_written_sample_says_nothing_that_its_message_does_not_say(message: Written) -> None:
+    """On every weekday, because the dates in the text move with the day of the demo."""
+    for add in range(7):
+        now = TODAY + timedelta(days=add)
+        subject, text, reading, _ = message.for_day(now + timedelta(days=message.event or 170))
+        checked = check(reading, f"{subject}\n{text}", now, SHOP)
+        assert checked.thrown == []
+        assert [wish.code for wish in checked.reading.wishes] == [wish.code for wish in reading.wishes]
+        assert checked.reading.questions == list(message.questions)

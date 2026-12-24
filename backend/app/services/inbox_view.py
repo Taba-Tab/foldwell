@@ -3,12 +3,15 @@
 import re
 from collections.abc import Iterable
 from datetime import date
+from decimal import Decimal
+from textwrap import shorten
 from typing import Any
 
 from sqlalchemy import func, select
 
 from app.core.clock import DAYS, day_text
 from app.domain.planning.rules import FEWEST_GUESTS, KIND_NAMES, MOST_GUESTS, Cover, EventKind
+from app.domain.prices import dollars
 from app.domain.reading.facts import Fact, Name, Reading, Shop, Why
 from app.domain.reading.reply import join, quote_words, time_words
 from app.domain.reading.rules import warnings
@@ -59,7 +62,7 @@ def facts_of(inquiry: Inquiry) -> dict[str, Any]:
         "email": inquiry.email,
         "phone": inquiry.phone,
         "title": inquiry.subject or " ".join(inquiry.body.split()[:8]),
-        "start": " ".join(inquiry.body.split())[:160],
+        "start": shorten(inquiry.body, 170, placeholder=" …"),
         "language": inquiry.language,
         "state": inquiry.state,
         "state_words": STATE_WORDS[inquiry.state],
@@ -85,7 +88,9 @@ LABELS_IN_LINE = (Name.KIND, Name.GUESTS, Name.DATE, Name.PLACE)
 def detail(ctx: Context, inquiry: Inquiry) -> dict[str, Any]:
     draft, shop = draft_of(ctx, inquiry), shop_of(ctx)
     reading = known(inquiry, draft)
-    drawn = draw_message(ctx, reading, shop)
+    is_open = inquiry.state == InquiryState.NEW
+    # An answered message leads to its order, and the order has its own drawing.
+    drawn = draw_message(ctx, reading, shop) if is_open else None
     order = ctx.db.get(Order, (ctx.workspace_id, inquiry.order_id)) if inquiry.order_id else None
     marks = _marks(draft)
     return facts_of(inquiry) | {
@@ -96,8 +101,8 @@ def detail(ctx: Context, inquiry: Inquiry) -> dict[str, Any]:
         "order": {"id": order.id, "number": f"F-{order.number}", "title": order.title} if order else None,
         "fields": [field(name, reading, inquiry, draft, shop) for name in Name],
         "draft": _draft(draft, reading, shop) if draft else None,
-        "event": _event(ctx, drawn) if drawn else None,
-        "no_event": "" if drawn else why_not_drawn(reading),
+        "event": _event(ctx, drawn, reading.value(Name.BUDGET)) if drawn else None,
+        "no_event": why_not_drawn(reading) if is_open and not drawn else "",
     }
 
 
@@ -131,9 +136,16 @@ def _draft(draft: Draft, reading: Reading, shop: Shop) -> dict[str, Any]:
     }
 
 
-def _event(ctx: Context, drawn: DrawnEvent) -> dict[str, Any]:
+def _event(ctx: Context, drawn: DrawnEvent, budget: str | int | None) -> dict[str, Any]:
     look = look_at(ctx, drawn.document, ways=False)
-    return {"look": look.model_dump(mode="json"), "usual": drawn.usual, "left_out": drawn.left_out}
+    return {"look": look.model_dump(mode="json"), "usual": drawn.usual, "left_out": drawn.left_out, "budget_words": budget_words(look.price.total, budget)}
+
+
+def budget_words(total: Decimal, budget: str | int | None) -> str:
+    if not budget:
+        return ""
+    left = Decimal(budget) - total
+    return f"The budget is {dollars(Decimal(budget))}. This plan is {dollars(abs(left))} {'below' if left >= 0 else 'above'} it."
 
 
 def why_not_drawn(reading: Reading) -> str:
@@ -201,8 +213,9 @@ def _typed(name: Name, option: str) -> str | int:
 def _marks(draft: Draft | None) -> list[tuple[str, str]]:
     if draft is None:
         return []
-    found = [(name, fact["words"]) for name, fact in draft.facts.items()]
-    return [*found, *(("wish", wish["words"]) for wish in draft.wishes), *(("unknown", words) for words in draft.unknown_wishes)]
+    facts = [(name, fact["words"]) for name, fact in draft.facts.items()]
+    wishes = [(f"wish-{index}", wish["words"]) for index, wish in enumerate(draft.wishes)]
+    return [*facts, *wishes, *((f"unknown-{index}", words) for index, words in enumerate(draft.unknown_wishes))]
 
 
 def segments(text: str, marks: Iterable[tuple[str, str]]) -> list[dict[str, str]]:

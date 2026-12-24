@@ -70,13 +70,14 @@ def test_a_pasted_email_becomes_fields_marks_and_a_drawing(office: Someone, day:
     }  # fmt: skip
     assert field(message, "guests")["words"] == "120 people"
     marks = {part["mark"]: part["text"] for part in message["body"] if part["mark"]}
-    assert marks["guests"] == "120 people" and marks["ground"] == "lawn" and marks["unknown"] == "photo booth"
+    assert marks["guests"] == "120 people" and marks["ground"] == "lawn" and marks["unknown-0"] == "photo booth"
     assert "".join(part["text"] for part in message["body"]) == email(day).split("\n\n", 1)[1]
     assert message["draft"]["unknown"] == ["photo booth"]
     assert message["draft"]["questions"] == ["Do you also rent a photo booth?"]
     counts = message["event"]["look"]["counts"]
     assert (counts["heater"], counts["table-round-60"], "chair-chiavari" in counts, "chair-resin" in counts) == (4, 15, True, False)
     assert message["event"]["usual"] == [] and message["event"]["left_out"] == []
+    assert message["event"]["budget_words"] == ""  # nobody has named one
 
 
 def test_missing_facts_stay_empty_and_the_reply_asks_for_them(office: Someone) -> None:
@@ -182,7 +183,11 @@ def test_only_the_reply_is_sent_word_for_word(office: Someone, company: CompanyF
         assert (sent.to_address, sent.order_id) == ("noor@example.com", None)
         assert "Hello Noor,\n\nWhich day is it?\n\nThe ground matters too." in sent.text_body
         assert ctx.db.scalars(select(Order)).all() == []
-    assert office.post(path, {"text": "Once more, please."}, status=409)["error"]["code"] == "already_answered"
+    # A second person is told who was quicker.
+    problem = office.post(path, {"text": "Once more, please."}, status=409)["error"]
+    assert problem["code"] == "already_answered" and problem["message"].startswith("Tomás Beltrán has already")
+    office.ask("PUT", f"/api/office/inbox/{message['id']}/facts/guests", {"value": 50}, 409)
+    office.post(f"/api/office/inbox/{message['id']}/read", status=409)
 
 
 def test_closing_by_mistake_can_be_undone(office: Someone) -> None:
@@ -325,3 +330,13 @@ def test_many_calls_at_once_never_pass_the_limit(use: Callable[[Fake], Fake], se
         results = list(pool.map(lambda _: assistant.ask("message", "Hi", lambda reader: reader.read("Hi", date.today(), None)), range(40)))
     assert spent() <= 1 and spent() == Decimal("0.09") * len(fake.seen)
     assert {called.outcome for called in results} == {"ok", "limit"}
+
+
+def test_the_plan_is_compared_with_the_budget(office: Someone, day: date) -> None:
+    message = paste(office, email(day, more="Our budget is $5,000."))
+    total = message["event"]["look"]["price"]["total"]
+    difference = Decimal(total) - 5000
+    assert difference > 0
+    assert message["event"]["budget_words"] == f"The budget is $5,000.00. This plan is ${difference:,.2f} above it."
+    richer = office.put(f"/api/office/inbox/{message['id']}/facts/budget", {"value": 9000})
+    assert richer["event"]["budget_words"] == f"The budget is $9,000.00. This plan is ${9000 - Decimal(total):,.2f} below it."

@@ -72,7 +72,13 @@ SYMBOLS: dict[str, list[Shape2D]] = {
     "chair-resin": [rect(0, 0, 1.4, 1.35, "main", 0.3), line(-0.7, 0.72, 0.7, 0.72)],
     "chair-chiavari": [rect(0, 0, 1.3, 1.25), line(-0.65, 0.72, 0.65, 0.72), line(-0.65, 0.4, 0.65, 0.4, "thin")],
     "chair-folding": [rect(0, 0, 1.4, 1.35), line(-0.7, 0.72, 0.7, 0.72), line(-0.7, 0, 0.7, 0, "thin")],
-    "wheelchair-place": [rect(0, 0, 2.5, 4, "dash"), circle(0, 0.3, 1.05), circle(0, 0.3, 0.3, "fill"), path([-0.75, -0.6, 0.75, -0.6, 0.75, -1.5])],
+    # Somebody between two wheels, and the ground that stays free. The part below the table is not drawn.
+    "wheelchair-place": [
+        path([-1.25, -0.2, -1.25, 2, 1.25, 2, 1.25, -0.2], "dash"),
+        line(-0.8, -0.2, -0.8, 1.3),
+        line(0.8, -0.2, 0.8, 1.3),
+        circle(0, 0.55, 0.5, "fill"),
+    ],
     "stool-bar": [circle(0, 0, 0.6)],
     "sofa": [rect(0, 0, 6, 2.9, "main", 0.4), path([-3, -1.45, -2.3, -0.4 + -1.05, -2.3, 0.7, 2.3, 0.7, 2.3, -1.45], "thin")],
     "armchair": [rect(0, 0, 2.9, 2.8, "main", 0.4), path([-0.9, -1.4, -0.9, 0.6, 0.9, 0.6, 0.9, -1.4], "thin")],

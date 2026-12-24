@@ -15,6 +15,7 @@ from app.models import (
     CrewAction,
     Customer,
     Email,
+    Inquiry,
     Item,
     Job,
     JobState,
@@ -34,6 +35,7 @@ from app.schemas.plans import Answers
 from app.services import checks, upkeep
 from app.services.context import CompanyFacts, Context, work_in
 from app.services.demo import build_company
+from app.services.inbox_view import detail
 from app.services.ledger import money_of
 from app.services.plans import draw_event, look_at
 from app.services.today import today
@@ -63,11 +65,12 @@ def test_every_weekday_has_a_day_full_of_work(day: date, thin_papers: None) -> N
         assert sorted(stop.kind for stop in stops) == [StopKind.DELIVERY, StopKind.DELIVERY, StopKind.PICKUP]
         assert all(stop.trip_id for stop in stops)
         kinds = [task["kind"] for task in page["now"]]
-        assert kinds == ["payment", "stock", "crew", "truck", "contract", "money"]
+        assert kinds == ["payment", "stock", "crew", "truck", "contract", "money", "inquiry", "inquiry", "inquiry"]
         assert ctx.db.scalar(select(func.count()).select_from(Order).where(Order.needs_person != "")) == 1
         assert {task["kind"] for task in page["soon"]} == {"change", "damage", "message", "returns"}
         assert not [trip["warnings"] for trip in page["board"]["trips"] if trip["warnings"]]
         look_at_the_whole(ctx)
+        look_at_the_inbox(ctx)
         the_tour_has_everything(ctx)
     assert before is not None
     again = shared_company()
@@ -94,6 +97,26 @@ def look_at_the_whole(ctx: Context) -> None:
     assert len(changed) >= 1
     of_ana = select(func.count()).select_from(Order).join(Customer, Customer.id == Order.customer_id).where(Customer.email == ANA.email)
     assert ctx.db.scalar(of_ana) == 2
+
+
+def look_at_the_inbox(ctx: Context) -> None:
+    """Twelve messages: three wait, five became a quote, two got a reply, and two needed no answer."""
+    inquiries = list(ctx.db.scalars(select(Inquiry).order_by(Inquiry.received_at)))
+    states = [inquiry.state for inquiry in inquiries]
+    assert {state: states.count(state) for state in set(states)} == {"new": 3, "quoted": 5, "answered": 2, "closed": 2}
+    assert sum(inquiry.language == "es" for inquiry in inquiries) == 2
+    assert all(local_day(inquiry.answered_at or inquiry.received_at) < ctx.today for inquiry in inquiries)
+    for inquiry in inquiries:
+        message = detail(ctx, inquiry)
+        assert message["draft"]["label"] == "Written sample" and not message["draft"]["thrown"]
+        assert bool(message["order"]) == (inquiry.state == "quoted")
+        if message["order"]:
+            order = ctx.db.get_one(Order, (ctx.workspace_id, inquiry.order_id))
+            said = {field["name"]: field["value"] for field in message["fields"]}
+            assert (said["date"], said["kind"]) == (order.event_date.isoformat(), order.event_kind)
+    waiting = [detail(ctx, inquiry)["event"] for inquiry in inquiries if inquiry.state == "new"]
+    assert [event["usual"] for event in waiting] == [[], ["date"], ["date"]]
+    assert waiting[0]["look"]["availability"]["free"] and "below it" in waiting[0]["budget_words"]
 
 
 def the_tour_has_everything(ctx: Context) -> None:

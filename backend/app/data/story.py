@@ -200,6 +200,7 @@ QUOTES = [
     Case("quote 4", who("Vikram Desai"), "evening-gala", 180, 72, 8, "Bluejay switch-on party", on=FRIDAY, by_office=True, ends="quote"),
     Case("quote 5", who("Harriet Lowe"), "garden-wedding", 60, 95, 11, "Wedding of Ivy and George", on=SUNDAY, by_office=True, ends="quote",
          discount=(5, "Planner price")),
+    Case("quote 6", who("Carmen Ibarra"), "backyard-birthday", 60, 47, 4, "Don Ernesto turns 70", on=SATURDAY, by_office=True, ends="quote"),
     Case("old quote", who("Hector Zamora"), "company-picnic", 70, 36, 23, "Lindero customer day", by_office=True, ends="quote"),
     Case("older quote", who("Howard Lindgren"), "school-festival", 200, 58, 31, "Manzanita Hill science fair", on=FRIDAY, by_office=True, ends="quote",
          discount=(10, "School")),

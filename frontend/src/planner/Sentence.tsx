@@ -7,10 +7,13 @@ import { KIND_NAMES } from '@/plan/parts'
 
 export const LEAST = 10
 export const MOST = 300
+/** The office draws messages before somebody has said where the event is. The same value stands in backend/app/services/drafts.py. */
+export const NO_ZIP = '00000'
+const draftOf = (answers: Answers) => ({ guests: String(answers.guests), zip: answers.zip === NO_ZIP ? '' : answers.zip, event_date: answers.event_date })
 
 export function Sentence({ answers, onAnswer }: { answers: Answers; onAnswer: (changes: Partial<Answers>) => void }) {
-  const [draft, setDraft] = useState({ guests: String(answers.guests), zip: answers.zip, event_date: answers.event_date })
-  useEffect(() => { setDraft({ guests: String(answers.guests), zip: answers.zip, event_date: answers.event_date }) }, [answers])
+  const [draft, setDraft] = useState(() => draftOf(answers))
+  useEffect(() => setDraft(draftOf(answers)), [answers])
   const guests = Number(draft.guests)
   const tooMany = guests > MOST
 
@@ -38,7 +41,7 @@ export function Sentence({ answers, onAnswer }: { answers: Answers; onAnswer: (c
           <input name="date" type="date" value={draft.event_date} onChange={(event) => { setDraft({ ...draft, event_date: event.target.value }) }} onBlur={() => send()} onClick={(event) => event.currentTarget.showPicker?.()} />
         </label></span>{' '}
         <span className="together">in <label><span className="hidden">ZIP code of the event</span>
-          <input name="zip" inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={draft.zip} onChange={(event) => setDraft({ ...draft, zip: event.target.value })} onBlur={() => send()} />
+          <input name="zip" inputMode="numeric" pattern="[0-9]{5}" maxLength={5} placeholder="ZIP" value={draft.zip} onChange={(event) => setDraft({ ...draft, zip: event.target.value })} onBlur={() => send()} />
         </label>.</span>
         <button className="hidden">Draw it</button>
       </p>
