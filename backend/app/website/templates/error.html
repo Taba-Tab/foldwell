@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body_class %}on-sheet{% endblock %}
+{% block content %}
+<section class="error-page">
+  <h1>{{ title }}</h1>
+  <p class="lead">{{ message }}</p>
+  <p><a class="button" href="/">Back to the first page</a> <a class="plain-link" href="/contact">Tell us what you were looking for</a></p>
+  <p class="fine">Request {{ number }}</p>
+</section>
+{% endblock %}

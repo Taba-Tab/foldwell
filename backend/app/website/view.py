@@ -1,0 +1,123 @@
+"""Turns templates into pages. Every public page is complete HTML from the server."""
+
+import json
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from fastapi import Request
+from fastapi.responses import HTMLResponse
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from markupsafe import Markup
+
+from app.core.clock import MONTHS, day_text
+from app.core.settings import get_settings
+from app.domain.prices import dollars
+from app.services.company_settings import Business
+from app.services.context import Context
+
+FOLDER = Path(__file__).parent / "templates"
+TEMPLATES = Environment(loader=FileSystemLoader(FOLDER), autoescape=True, undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
+
+
+def safe_json(value: Any) -> Markup:
+    """JSON inside of a page. No sign in it can end the attribute or the script around it."""
+    text = json.dumps(value, default=str)
+    for sign in "<>&'":
+        text = text.replace(sign, f"\\u{ord(sign):04x}")
+    return Markup(text)  # noqa: S704
+
+
+def big_price(amount: Any) -> Markup:
+    """The large price of the title block: the cents are smaller, like on a price tag."""
+    whole, _, cents = dollars(amount).partition(".")
+    return Markup("{}<small>.{}</small>").format(whole, cents) if cents else Markup("{}").format(whole)
+
+
+TEMPLATES.filters |= {
+    "big_price": big_price,
+    "dollars": dollars,
+    "day": day_text,
+    "long_day": lambda day: day_text(day, year=True),
+    "month_day": lambda day: f"{MONTHS[day.month - 1]} {day.day}",
+    "json": safe_json,
+}
+
+
+@lru_cache(maxsize=2)
+def read_manifest(path: Path, _changed: float) -> dict[str, Any]:
+    files: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return files
+
+
+def manifest() -> dict[str, Any]:
+    """The list of built files that Vite writes. A new build is noticed without a restart."""
+    path = get_settings().frontend_dist / ".vite" / "manifest.json"
+    return read_manifest(path, path.stat().st_mtime) if path.exists() else {}
+
+
+def assets(entry: str) -> dict[str, list[str]]:
+    """Scripts and styles of one entry, for example "src/site/site.ts"."""
+    dev = get_settings().vite_dev_url
+    if dev:
+        return {"scripts": [f"{dev}/@vite/client", f"{dev}/{entry}"], "styles": [], "preload": []}
+    files = manifest()
+    if entry not in files:
+        return {"scripts": [], "styles": [], "preload": []}
+    styles: dict[str, None] = {}
+    preload: list[str] = []
+
+    def follow(name: str) -> None:
+        for css in files[name].get("css", []):
+            styles[f"/{css}"] = None
+        for other in files[name].get("imports", []):
+            if f"/{files[other]['file']}" not in preload:
+                preload.append(f"/{files[other]['file']}")
+                follow(other)
+
+    follow(entry)
+    return {"scripts": [f"/{files[entry]['file']}"], "styles": list(styles), "preload": preload}
+
+
+NAVIGATION = [
+    ("/rentals", "Rentals"),
+    ("/event-ideas", "Event ideas"),
+    ("/areas", "Service area"),
+    ("/prices-and-terms", "Prices"),
+    ("/how-it-works", "How it works"),
+    ("/questions", "Questions"),
+]
+
+
+def base(request: Request, business: Business, entry: str) -> dict[str, Any]:
+    settings, browser = get_settings(), getattr(request.state, "browser", None)
+    return {
+        "path": request.url.path,
+        "site_url": settings.site_url.rstrip("/"),
+        "business": business,
+        "phone_link": "tel:+1" + "".join(filter(str.isdigit, business.phone)),
+        "navigation": NAVIGATION,
+        "assets": assets(entry),
+        "demo": settings.demo_mode,
+        "listed": settings.list_in_search,
+        "csrf": browser.csrf_token if browser else "",
+        "is_copy": bool(browser and browser.company.is_copy),
+        "mode": "evening" if request.cookies.get("light") == "evening" else "day",
+        "year": date.today().year,
+    }
+
+
+def page(request: Request, ctx: Context, template: str, *, entry: str = "src/site/site.ts", status: int = 200, **values: Any) -> HTMLResponse:
+    facts = base(request, ctx.terms.business, entry) | {"title": "", "description": "", "picture": "", "crumbs": [], "data": []} | values
+    return HTMLResponse(TEMPLATES.get_template(template).render(facts), status)
+
+
+def error_page(request: Request, status: int, message: str, number: str) -> str:
+    """Works without the database, because the database may be the problem."""
+    titles = {404: "This page is not on the plan.", 503: "Back in a moment."}
+    facts = base(request, Business(), "src/site/site.ts") | {
+        "title": titles.get(status, "That did not work."), "description": "", "picture": "", "crumbs": [], "data": [],
+        "status": status, "message": message, "number": number,
+    }  # fmt: skip
+    return TEMPLATES.get_template("error.html").render(facts)

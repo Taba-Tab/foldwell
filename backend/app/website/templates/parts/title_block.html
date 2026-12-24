@@ -1,0 +1,15 @@
+{# The ruled box of an architect's plan. The same cells in the same order as in src/components/TitleBlock.tsx. #}
+{% macro title_block(plan, answers, guests_can_change=False) %}
+<dl class="title-block" data-title-block>
+  <div class="cell cell-plan"><dt>Plan {{ answers.event_date.strftime('%m%d') }}</dt><dd data-field="title">{{ plan.title }}</dd></div>
+  <div class="cell cell-scale"><dt>Scale</dt><dd data-field="scale">{{ plan.scale }}</dd></div>
+  <div class="cell cell-date"><dt>Date</dt><dd data-field="date">{{ answers.event_date | day }}</dd></div>
+  <div class="cell cell-guests"><dt>Guests</dt>
+    <dd>{% if guests_can_change %}<button type="button" class="step" data-step="-10" aria-label="10 guests fewer" hidden>−</button>{% endif %}<span data-field="guests">{{ answers.guests }}</span>{% if guests_can_change %}<button type="button" class="step" data-step="10" aria-label="10 guests more" hidden>+</button>{% endif %}</dd></div>
+  <div class="cell cell-tent"><dt>Tent</dt><dd data-field="tent">{{ plan.tent }}</dd></div>
+  <div class="cell cell-price"><dt>Everything, with tax</dt><dd data-field="total">{{ plan.price.total | big_price }}</dd></div>
+  <div class="cell cell-deposit"><dt data-field="deposit-name">{{ 'Due now' if plan.price.pay_all_now else 'Deposit' }}</dt><dd data-field="deposit">{{ plan.price.deposit | dollars }}</dd></div>
+  <div class="cell cell-free"><dt class="hidden">Availability</dt><dd class="state {{ 'state-ok' if plan.availability.free else 'state-act' }}" data-field="free">{{ 'Free that day' if plan.availability.free else 'Not free that day' }}</dd></div>
+  <div class="cell cell-action">{{ caller() }}</div>
+</dl>
+{% endmacro %}
