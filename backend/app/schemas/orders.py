@@ -172,6 +172,12 @@ class NoteIn(Strict):
     text: Annotated[str, words(1000, 1)]
 
 
+class SolvedIn(Strict):
+    """How a problem of the crew was solved, if there is something to say about it."""
+
+    text: Annotated[str, words(1000)] = ""
+
+
 class MoveStopIn(Strict):
     truck_id: int | None = None
     day: date | None = None

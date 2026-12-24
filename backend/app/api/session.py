@@ -5,9 +5,9 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from app.api.deps import SavingVisitor, Visitor, limited
+from app.api.deps import SavingVisitor, Visitor, limited, portal_work
 from app.core.settings import get_settings
-from app.models import LinkPurpose
+from app.models import Customer, LinkPurpose
 from app.services.sessions import Browser, end_session
 from app.services.sign_in import accept_invitation, link_works, send_portal_link, sign_in_with_link, sign_in_with_password
 
@@ -37,11 +37,19 @@ class InvitationIn(TokenIn):
     password: Annotated[str, StringConstraints(max_length=200)]
 
 
+def name_of(browser: Browser) -> str:
+    if browser.customer_id is None:
+        return browser.actor.name if browser.role else ""
+    with portal_work(browser) as ctx:
+        customer = ctx.db.get(Customer, (ctx.workspace_id, browser.customer_id))
+        return customer.name if customer else ""
+
+
 def session_out(browser: Browser) -> dict[str, Any]:
     ends = browser.company.ends_at
     return {
         "role": browser.role or ("customer" if browser.customer_id else "visitor"),
-        "name": browser.actor.name,
+        "name": name_of(browser),
         "customer_id": browser.customer_id,
         "csrf": browser.csrf_token,
         "is_copy": browser.company.is_copy,

@@ -1,5 +1,6 @@
 """One booking on its way from the plan to the payment, as the booking pages show it."""
 
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -61,6 +62,7 @@ def booking_out(ctx: Context, order: Order, is_mine: bool) -> dict[str, Any]:
         "permit": {"text": permit_note(sqft), "link": PERMIT_PAGE} if permit_note(sqft) else None,
         "money": view.money_facts(ctx, order),
         "options": order.options,
+        "free_until": (order.event_date - timedelta(days=ctx.terms.cancel.full_refund_days)).isoformat(),
         "cancel": {"refund": str(terms.refund), "kept": str(terms.kept), "reason": terms.reason} if terms else None,
     }  # fmt: skip
 

@@ -3,6 +3,7 @@
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select, text
@@ -17,6 +18,7 @@ from app.domain.planning.pieces import bill
 from app.domain.planning.rules import TENTS, Cover, Style
 from app.domain.planning.sheet import print_scale
 from app.domain.planning.words import describe, tent_words, tents_line
+from app.domain.prices import ZERO
 from app.domain.stock_days import Use, changes
 from app.models import Plan
 from app.schemas.plans import (
@@ -66,9 +68,11 @@ def plan_words(document: PlanDocument) -> dict[str, Any]:
     }
 
 
-def look_at(ctx: Context, document: PlanDocument, versions: bool = False, own: Iterable[Use] = (), ways: bool = True) -> PlanOut:
-    """Price, availability, mistakes and words for one drawing. Nothing is saved or held."""
-    quote = quote_for(ctx, document)
+def look_at(
+    ctx: Context, document: PlanDocument, versions: bool = False, own: Iterable[Use] = (), ways: bool = True, discount: Decimal = ZERO
+) -> PlanOut:  # fmt: skip
+    """Price, availability, mistakes and words for one drawing. Nothing is saved or held. Only the office asks with a discount."""
+    quote = quote_for(ctx, document, discount)
     return PlanOut(
         document=document.stored(),
         **plan_words(document),
@@ -78,7 +82,7 @@ def look_at(ctx: Context, document: PlanDocument, versions: bool = False, own: I
         pickup_day=quote.pickup_day,
         day_problem=date_problem(ctx, document),
         problems=[ProblemOut(**{name: getattr(found, name) for name in ProblemOut.model_fields}) for found in problems(ctx, document)],
-        versions=three_versions(ctx, document.answers) if versions else [],
+        versions=three_versions(ctx, document.answers, discount) if versions else [],
         counts=quote.counts,
     )
 
@@ -89,12 +93,12 @@ def problems(ctx: Context, document: PlanDocument) -> list[Problem]:
     return with_fixes(found, pieces, document.yard(), ctx.terms.planning, catalog.sizes)
 
 
-def three_versions(ctx: Context, answers: Answers) -> list[VersionOut]:
+def three_versions(ctx: Context, answers: Answers, discount: Decimal = ZERO) -> list[VersionOut]:
     result = []
     for style in STYLES:
         document = draw_event(ctx, answers.model_copy(update={"style": style}))
         pieces = document.drawing()
-        total = quote_for(ctx, document).total
+        total = quote_for(ctx, document, discount).total
         result.append(VersionOut(style=style, words=describe(pieces), tent=tents_line(pieces), total=total, pieces=document.stored()["pieces"]))
     return result
 

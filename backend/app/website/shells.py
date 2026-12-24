@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.adapters.payments.simulator import Button, press
-from app.api.deps import PublicRead
+from app.api.deps import PlainForm, PublicRead
 from app.core.clock import utc_now
 from app.core.database import Role, open_session
 from app.core.errors import not_found
@@ -32,13 +32,13 @@ PLANNER, PORTAL, OFFICE, CREW = (f"src/{part}/main.tsx" for part in ("planner", 
 
 # ---------------------------------------------------------------- the planner
 
-
-names = {name: name for name in ("kind", "guests", "zip", "style", "cover", "seating", "ground")} | {"date": "event_date"}
+# The names in the address, and the answers they stand for
+ASKED = {name: name for name in ("kind", "guests", "zip", "style", "cover", "seating", "ground")} | {"date": "event_date"}
 
 
 def asked(ctx: Context, request: Request) -> Answers:
     """The answers in the address. Anything that makes no sense is replaced by the normal answer, so a link never breaks."""
-    given = {names[key]: value for key, value in request.query_params.items() if key in names and value}
+    given = {ASKED[key]: value for key, value in request.query_params.items() if key in ASKED and value}
     while True:
         try:
             answers = first_plan(ctx, **given)
@@ -165,7 +165,7 @@ def test_payment(reference: str, request: Request, ctx: PublicRead) -> Response:
 
 
 @router.post("/test-payment/{reference}")
-def press_button(reference: str, button: Annotated[Button, Form()], request: Request, ctx: PublicRead) -> Response:
+def press_button(reference: str, button: Annotated[Button, Form()], request: Request, ctx: PlainForm) -> Response:
     """Works without a script, like a real payment page of another company."""
     found = press(reference, button)
     if found is None:

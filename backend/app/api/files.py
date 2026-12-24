@@ -3,6 +3,7 @@
 from urllib.parse import quote
 
 from fastapi import APIRouter, Response
+from fastapi.responses import HTMLResponse
 
 from app.api.deps import CrewRead, OfficeRead, PortalRead, PublicRead
 from app.core.errors import not_found
@@ -19,6 +20,17 @@ def send_file(data: bytes, name: str, content_type: str = "application/pdf", cac
     """Opens in the browser under its own name. The type is fixed, so nothing can turn into a web page."""
     headers = {"Content-Disposition": f"inline; filename*=UTF-8''{quote(name)}", "Cache-Control": cache, "X-Content-Type-Options": "nosniff"}
     return Response(data, media_type=content_type, headers=headers)
+
+
+# An email brings its own styles, may load nothing else, and stands in a frame of our own pages only.
+LETTER_POLICY = (
+    "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; "
+    "sandbox allow-popups allow-top-navigation-by-user-activation"
+)
+
+
+def show_letter(html: str) -> Response:
+    return HTMLResponse(html, headers={"Content-Security-Policy": LETTER_POLICY})
 
 
 def stored(ctx: Context, file_id: int, *audiences: str) -> Response:

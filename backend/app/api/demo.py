@@ -1,17 +1,19 @@
 """The demo: private copies and the buttons that change the role."""
 
+from datetime import datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from sqlalchemy import select
 
 from app.api.deps import PublicRead, SavingVisitor, Visitor, limited
+from app.api.files import show_letter
 from app.api.session import Strict, session_out
 from app.core.errors import AppError, not_found
 from app.core.settings import get_settings
 from app.models import Customer, Member, MemberRole, Order, OrderState, Workspace
-from app.services.context import work_in
-from app.services.outbox import letters
+from app.services.context import Context, work_in
+from app.services.outbox import letter_html, letters
 from app.services.sessions import Browser, move_session, start_session
 from app.services.workspaces import end_copy, shared_company
 
@@ -66,8 +68,22 @@ def find_person(browser: Browser, role: str) -> tuple[int | None, int | None]:
 def mailbox(ctx: PublicRead) -> list[dict[str, Any]]:
     """What the app has written since this visitor works in an own copy. A real company shows its outbox to the office only."""
     demo_only()
+    since = copied_at(ctx)
+    return letters(ctx, since=since) if since else []
+
+
+@router.get("/letters/{letter_id}")
+def mailbox_letter(letter_id: int, ctx: PublicRead) -> Response:
+    demo_only()
+    since = copied_at(ctx)
+    if since is None:
+        raise not_found("email")
+    return show_letter(letter_html(ctx, letter_id, since=since))
+
+
+def copied_at(ctx: Context) -> datetime | None:
     copy = ctx.db.get(Workspace, ctx.workspace_id)
-    return letters(ctx, since=copy.created_at) if copy and ctx.company.is_copy else []
+    return copy.created_at if copy and ctx.company.is_copy else None
 
 
 @router.post("/reset")

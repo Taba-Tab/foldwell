@@ -1,5 +1,6 @@
 """Orders: finding, reading, changing, money, messages and documents."""
 
+from decimal import Decimal
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Response
@@ -9,12 +10,14 @@ from app.api.files import send_file
 from app.core.errors import not_found
 from app.models import Order
 from app.schemas.orders import AnswerIn, ContactIn, HoldIn, LookIn, MessageIn, NoteIn, OfficeCancelIn, PlanChangeIn, QuoteIn, RefundIn
+from app.schemas.plans import PlanOut
 from app.services import office_orders as office
 from app.services import order_view as view
 from app.services.booking import cancel
 from app.services.context import Context
 from app.services.inbox import get_inquiry
 from app.services.orders import check_revision, lock_order
+from app.services.plans import look_at
 from app.services.portal import compare, document
 
 router = APIRouter(prefix="/orders")
@@ -46,6 +49,12 @@ def make_quote(wish: QuoteIn, ctx: OfficeWrite) -> dict[str, Any]:
     order = office.make_quote(ctx, wish.document, person, wish.discount, wish.discount_reason, wish.reply, inquiry)
     order.title = wish.title or order.title
     return order_out(ctx, order)
+
+
+@router.post("/look")
+def look_at_quote(wish: LookIn, ctx: OfficeRead, versions: bool = False) -> PlanOut:
+    """The price of a new quote with its discount. Whether this person may give so much is checked when it is sent."""
+    return look_at(ctx, wish.document, versions=versions, ways=False, discount=wish.discount or Decimal(0))
 
 
 @router.get("/{order_id}")

@@ -77,15 +77,20 @@ def own_company(request: Request, browser: Browser) -> Browser:
 
 
 class Needs:
-    """The check in front of a route."""
+    """The check in front of a route.
 
-    def __init__(self, access: Access, saves: bool = False) -> None:
+    A form that works without a script cannot send our second secret. In front of it stand the origin check of the gate and
+    the cookie that browsers do not send along with changes from other websites.
+    """
+
+    def __init__(self, access: Access, saves: bool = False, by_form: bool = False) -> None:
         self.access = access
         self.saves = saves
+        self.by_form = by_form
 
     def __call__(self, request: Request) -> Browser:
         browser = browser_of(request)
-        if request.method not in SAFE:
+        if request.method not in SAFE and not self.by_form:
             check_csrf(request, browser)
         if self.access == Access.CUSTOMER and browser.customer_id is None:
             raise AppError(401, "sign_in", "Please sign in with the link that we send you by email.")
@@ -128,6 +133,8 @@ SavingCrew = Annotated[Browser, Depends(Needs(Access.CREW, saves=True))]
 
 PublicRead = Annotated[Context, _context(Needs(Access.PUBLIC))]
 PublicWrite = Annotated[Context, _context(Needs(Access.PUBLIC, saves=True))]
+PlainForm = Annotated[Context, _context(Needs(Access.PUBLIC, by_form=True))]
+SavingForm = Annotated[Context, _context(Needs(Access.PUBLIC, saves=True, by_form=True))]
 # The portal reads with its own database role, which sees one customer only.
 PortalRead = Annotated[Context, _context(Needs(Access.CUSTOMER), Role.PORTAL)]
 CrewRead = Annotated[Context, _context(Needs(Access.CREW))]
