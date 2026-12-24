@@ -8,9 +8,9 @@ from dataclasses import dataclass, field
 from math import ceil
 
 from app.domain.planning.layout import Yard, wheelchair_places
-from app.domain.planning.pieces import SEATED, Piece, body, is_cover, parts, places
+from app.domain.planning.pieces import SEATED, Piece, body, is_cover, places, wheelchair_ways
 from app.domain.planning.rules import DEFAULT_RULES, Rules
-from app.domain.planning.shapes import Box, Shape, bounds, gap, reach, sticks_out, turned
+from app.domain.planning.shapes import Box, Shape, bounds, gap, reach, sticks_out
 
 ERROR, WARNING = "error", "warning"
 TOUCH = 0.05  # rounding, not a real overlap
@@ -112,17 +112,9 @@ def tent_problem(piece: Piece, shape: Shape, tent: Piece, area: Box, rules: Rule
 
 
 def wheelchair_problem(piece: Piece, others: Iterable[tuple[Piece, Shape]]) -> Problem | None:
-    """Behind a wheelchair place 3 ft stay free, so that a person can roll in and out."""
     if not piece.open or piece.kind not in SEATED:
         return None
-    for part in parts(piece):
-        if part.code != "wheelchair-place":
-            continue
-        back = 3.4 if piece.kind != "chair-block" else 0
-        side = -2.0 if piece.kind == "chair-block" else 0
-        x, y = turned(0, back, part.turn)
-        x, y = turned(part.x + x + side, part.y + y, piece.turn)
-        way = Box(piece.x + x, piece.y + y, 2.5, 2.8, piece.turn + part.turn)
+    for way in wheelchair_ways(piece):
         for other, shape in others:
             if other.id != piece.id and gap(way, shape) < -TOUCH:
                 return Problem("wheelchair_way", WARNING, "A wheelchair place is blocked. Keep 3 ft free behind it.", [piece.id, other.id])

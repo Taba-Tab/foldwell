@@ -185,3 +185,20 @@ def test_a_stored_plan_is_read_back_exactly() -> None:
     document = PlanDocument.of(answers, drawing.pieces, drawing.yard)
     again = PlanDocument.model_validate(document.stored())
     assert again == document and again.drawing() == drawing.pieces
+
+
+def test_two_wheelchairs_never_share_a_round_table() -> None:
+    """Side by side they do not fit at a table of 60 inches."""
+    for guests in range(10, 301, 7):
+        for style in Style:
+            pieces = draw(Wishes(EventKind.GARDEN_WEDDING, guests, style)).pieces
+            tables = [piece for piece in pieces if piece.kind == "round-table"]
+            assert all(table.open <= 1 for table in tables), (guests, style)
+            assert sum(table.open for table in tables) >= wheelchair_places(guests, DEFAULT_RULES), (guests, style)
+
+
+def test_a_wheelchair_place_that_is_added_later_has_a_free_way_too() -> None:
+    before = draw(Wishes(EventKind.GARDEN_WEDDING, 80)).pieces
+    after = keep_and_fit(before, Wishes(EventKind.GARDEN_WEDDING, 120), None)
+    assert sum(piece.open for piece in after if piece.kind in SEATED) >= 6
+    assert "wheelchair_way" not in {problem.code for problem in check(after, 120)}

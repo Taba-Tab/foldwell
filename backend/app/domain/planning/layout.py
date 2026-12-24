@@ -4,16 +4,19 @@ The drawing is built from groups that are put beside or below each other with a 
 and the ways between the groups are wide enough by construction. The same answers always give the same drawing.
 """
 
+from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from itertools import combinations_with_replacement
 from math import ceil, sqrt
 
-from app.domain.planning.pieces import CHAIRS_PER_STACK, Piece, body, walls_for
+from app.domain.planning.pieces import CHAIRS_PER_STACK, Piece, body, walls_for, wheelchair_ways
 from app.domain.planning.programs import MUSIC_DJ, MUSIC_SPEECH, Program, program_for
 from app.domain.planning.rules import DEFAULT_RULES, TENTS, Cover, EventKind, Rules, Seating, Style
-from app.domain.planning.shapes import bounds, turned
+from app.domain.planning.shapes import bounds, gap, turned
+
+WHEELCHAIR_WAY = 3.0  # feet that a wheelchair needs between two tables with people
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,7 +232,9 @@ def numbered(name: str, *numbers: int) -> str:
 
 
 def with_wheelchairs(tables: list[Piece], wanted: int) -> list[Piece]:
-    """Puts wheelchair places where the way is free: first at the front tables, then a second one there, then at the sides."""
+    """Puts wheelchair places where a person can reach them. They face the front of the tent wherever that is possible."""
+    if tables[0].kind == "round-table":
+        return at_round_tables(tables, wanted)
 
     def stands(table: Piece, left: float, right: float, front: bool) -> bool:
         """Is there another table in front, or beside this one, between these distances?"""
@@ -241,17 +246,41 @@ def with_wheelchairs(tables: list[Piece], wanted: int) -> list[Piece]:
 
     order = sorted(range(len(tables)), key=lambda i: tables[i].x)
     front = [i for i in order if not stands(tables[i], -8, 8, True)]
-    left_free = [i for i in front if not stands(tables[i], -13, 0, True)]
-    right_free = [i for i in front if i not in left_free and not stands(tables[i], 0, 13, True)]
-    left_side = [i for i in order if i not in front and not stands(tables[i], -99, 0, False)]
-    right_side = [i for i in order if i not in front and i not in left_side and not stands(tables[i], 0, 99, False)]
-    # Turning a round table by one chair moves its second wheelchair place from the front left to the front right.
-    spots = [(i, 0) for i in front + left_free] + [(i, -1) for i in right_free] + [(i, 90) for i in left_side] + [(i, 270) for i in right_side]
-    opened, turns = [0] * len(tables), [0] * len(tables)
-    for i, turn in (spots + [(i, 0) for i in order])[:wanted]:
-        opened[i] += 1
-        turns[i] = turn if turn >= 0 else 360 - round(360 / tables[i].seats)
-    return [replace(table, open=min(opened[i], table.seats), turn=turns[i] if table.kind == "round-table" else 0) for i, table in enumerate(tables)]
+    second = [i for i in front if not stands(tables[i], -13, 0, True) or not stands(tables[i], 0, 13, True)]
+    sides = [i for i in order if i not in front and not (stands(tables[i], -99, 0, False) and stands(tables[i], 0, 99, False))]
+    opened = Counter((front + second + sides + order)[:wanted])
+    return [replace(table, open=min(opened[i], table.seats)) for i, table in enumerate(tables)]
+
+
+def at_round_tables(tables: list[Piece], wanted: int) -> list[Piece]:
+    """One place at a table, because two wheelchairs do not fit side by side there. A turned table lets them face another way."""
+    shapes = [body(table) for table in tables]
+    middle = sum(table.x for table in tables) / len(tables)
+
+    def is_edge(i: int, turn: int) -> bool:
+        """No other table stands on this side of the table."""
+        others = (turned(table.x - tables[i].x, table.y - tables[i].y, -turn) for j, table in enumerate(tables) if j != i)
+        return not any(ahead > 0 and abs(beside) < 8 for beside, ahead in others)
+
+    def is_free(i: int, turn: int) -> bool:
+        ways = wheelchair_ways(replace(tables[i], open=1, turn=turn))
+        return all(gap(way, shape) >= 0 for way in ways for j, shape in enumerate(shapes) if j != i)
+
+    def is_reached(i: int) -> bool:
+        return all(gap(shapes[i], shape) >= WHEELCHAIR_WAY for j, shape in enumerate(shapes) if j != i)
+
+    order = sorted(range(len(tables)), key=lambda i: tables[i].x)
+    front = [(i, 0) for i in order if is_edge(i, 0)]
+    inside = []
+    for i in sorted(filter(is_reached, order), key=lambda i: (-tables[i].y, -abs(tables[i].x - middle))):
+        chair = round(360 / tables[i].seats)
+        inside += [(i, turn) for turn in (0, chair, 360 - chair) if is_free(i, turn)][:1]
+    edges = [(i, turn) for turn in (90, 270, 180) for i in order if is_edge(i, turn)]
+    turns: dict[int, int] = {}
+    for i, turn in front + inside + edges + [(i, 0) for i in order]:
+        if len(turns) < wanted:
+            turns.setdefault(i, turn)
+    return [replace(table, open=1, turn=turns[i]) if i in turns else table for i, table in enumerate(tables)]
 
 
 def round_tables(room: Room, spacing: float, program: Program, rules: Rules) -> Group:

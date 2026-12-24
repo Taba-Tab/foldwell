@@ -266,6 +266,17 @@ def body(p: Piece, models: Mapping[str, tuple[float, float]] | None = None) -> S
     return Box(p.x, p.y, width, depth, p.turn)
 
 
+def wheelchair_ways(piece: Piece) -> list[Box]:
+    """The 3 ft behind every wheelchair place that stay free, so that a person can roll in and out."""
+    ways = []
+    for part in parts(piece):
+        if part.code == "wheelchair-place":
+            x, y = turned(-2.0, 0, part.turn) if piece.kind == "chair-block" else turned(0, 3.4, part.turn)
+            x, y = turned(part.x + x, part.y + y, piece.turn)
+            ways.append(Box(piece.x + x, piece.y + y, 2.5, 2.8, piece.turn + part.turn))
+    return ways
+
+
 def places(pieces: Iterable[Piece]) -> int:
     """How many people have a place: on a chair, in a wheelchair or at a high table."""
     return sum(piece.seats for piece in pieces if piece.kind != "chair-stack")

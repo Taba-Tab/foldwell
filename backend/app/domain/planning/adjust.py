@@ -4,10 +4,10 @@ from dataclasses import replace
 
 from app.domain.planning.check import find_place
 from app.domain.planning.layout import Wishes, Yard, draw, wheelchair_places
-from app.domain.planning.pieces import SEATED, Piece, body, places
+from app.domain.planning.pieces import SEATED, Piece, body, is_cover, places, wheelchair_ways
 from app.domain.planning.programs import program_for
 from app.domain.planning.rules import DEFAULT_RULES, Rules, Seating
-from app.domain.planning.shapes import bounds
+from app.domain.planning.shapes import bounds, gap
 
 SEATS = {"round-table": 8, "long-table": 8, "cocktail-table": 6}
 
@@ -95,8 +95,17 @@ def _beside(pieces: list[Piece], missing: int, wishes: Wishes, rules: Rules) -> 
 
 
 def _wheelchairs(pieces: list[Piece], guests: int, rules: Rules) -> list[Piece]:
-    """Missing wheelchair places go to tables that have none yet, the front ones first."""
+    """Missing wheelchair places go to tables that have none yet: first to those with a free way, the front ones before the others."""
     wanted = wheelchair_places(guests, rules) - sum(piece.open for piece in pieces if piece.kind in SEATED)
-    tables = sorted((piece for piece in pieces if piece.kind in SEATS and piece.seats > 1 and not piece.open), key=lambda piece: (-piece.y, piece.x))
+    if wanted <= 0:
+        return pieces
+    ground = [(piece.id, body(piece)) for piece in pieces if not is_cover(piece)]
+
+    def is_blocked(table: Piece) -> bool:
+        ways = wheelchair_ways(replace(table, open=1))
+        return any(gap(way, shape) < 0 for way in ways for name, shape in ground if name != table.id)
+
+    tables = [piece for piece in pieces if piece.kind in SEATS and piece.seats > 1 and not piece.open]
+    tables.sort(key=lambda piece: (is_blocked(piece), -piece.y, piece.x))
     chosen = {piece.id for piece in tables[: max(0, wanted)] if piece.kind != "cocktail-table"}
     return [replace(piece, open=1) if piece.id in chosen else piece for piece in pieces]
