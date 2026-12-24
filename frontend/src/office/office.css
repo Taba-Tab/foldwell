@@ -3,7 +3,8 @@
 .office-frame { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); min-height: calc(100svh - 2rem); font-size: 1rem; }
 
 /* -------------------------------------------------------------- where to go */
-.rail { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 1.5rem; height: 100svh; padding: 1.35rem 0 1.2rem; background: var(--paper-2); border-right: var(--rule) solid var(--ink); overflow: auto; }
+body:has(.demo-bar) { --bar: 2.04rem; }
+.rail { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 1.5rem; height: calc(100svh - var(--bar, 0px)); padding: 1.35rem 0 1.2rem; background: var(--paper-2); border-right: var(--rule) solid var(--ink); overflow: auto; }
 .rail .wordmark { padding: 0 1.25rem; }
 .rail nav { display: grid; gap: 1.1rem; }
 .rail ul + ul { padding-top: 1.05rem; border-top: 1px solid var(--ink-line); }
@@ -176,7 +177,7 @@
 .fits li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--ink-line); }
 .fits p { line-height: 1.35; }
 .day-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-bottom: 0.8rem; border: 1.5px solid var(--ink); }
-.day-tabs button { position: relative; min-height: 2.9rem; padding: 0.1rem; border: 0; background: none; font-size: 0.875rem; font-weight: 640; line-height: 1.15; }
+.day-tabs button { position: relative; min-height: 2.9rem; padding: 0.1rem; border: 0; background: none; font-size: clamp(0.75rem, 3.6vw, 0.875rem); white-space: nowrap; letter-spacing: -0.01em; font-weight: 640; line-height: 1.15; }
 .day-tabs button + button { border-left: 1px solid var(--ink-line); }
 .day-tabs button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 .day-tabs .dot { position: absolute; right: 0.25rem; top: 0.25rem; width: 0.5rem; height: 0.5rem; background: var(--tomato); rotate: 45deg; }
@@ -201,6 +202,9 @@
 .stock-table td button:hover { box-shadow: inset 0 0 0 2px var(--ink); }
 .stock-table td button:focus-visible { outline-offset: -3px; }
 .stock-table .is-weekend { background: rgb(20 32 92 / 0.045); }
+/* The darker, the more is out: the blue grows with the share that is used. */
+.stock-table .is-free button { background: rgb(26 53 184 / calc(var(--used, 0) * 0.34)); }
+.stock-table .is-free button[style] { color: var(--ink); }
 .stock-table .is-monday { border-left: 1px solid var(--ink-line); }
 .stock-table thead .is-today { background: var(--ink); color: #fff; }
 .stock-table thead .is-today span { color: #d5defc; }
@@ -268,10 +272,16 @@
   .dossier-contact { grid-column: 1; grid-row: auto; margin-top: 1.2rem; }
   .stock-form { grid-template-columns: minmax(0, 1fr); }
   .list-table thead { position: absolute; clip-path: inset(50%); }
-  .list-table tr { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--ink-line); }
+  .list-table tr { display: grid; grid-template-columns: auto auto 1fr auto; gap: 0.1rem 0.9rem; align-items: baseline; padding: 0.7rem 0; border-bottom: 1px solid var(--ink-line); }
   .list-table :is(th, td) { padding: 0; border: 0; }
   .list-table tbody th { grid-column: 1 / -1; order: -1; }
+  .list-table td[data-name='Guests'] { text-align: left; }
   .list-table td[data-name='Guests']::after { content: ' guests'; }
+  .list-table td[data-name='State'] { grid-row: 3; grid-column: 1 / span 3; }
+  .list-table :is(td[data-name='Open'], td[data-name='Too much']) { grid-row: 3; grid-column: 4; }
+  .list-table td[data-name='Day'] { white-space: nowrap; }
+  .dossier-side .title-block .cell { padding-inline: 0.65rem; }
+  .dossier-side .title-block :is(.cell-date, .cell-scale, .cell-tent) dd { font-size: 0.9688rem; }
   .list-table td[data-name='Open']:not(:empty)::after { content: ' open'; }
   .count-table thead { position: absolute; clip-path: inset(50%); }
   .history li { grid-template-columns: minmax(0, 1fr); }

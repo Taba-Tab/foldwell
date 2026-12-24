@@ -26,6 +26,7 @@ from app.models import (
     OrderVersion,
     Refund,
     ReservationState,
+    StopState,
     ThreadMessage,
     Trip,
     Truck,
@@ -59,6 +60,7 @@ from app.services.stops import plan_stops, stops_of
 from app.services.trucks import card, crew_of, place_notes, stop_facts
 
 PAGE = 25
+PLAN_AHEAD = 14  # days. Before that, nobody has to think about trucks.
 # The filters above the list. "open" is everything that still needs work.
 FILTERS: Mapping[str, tuple[OrderState, ...]] = {
     "open": (OrderState.QUOTE, OrderState.HELD, OrderState.BOOKED, OrderState.DELIVERED, OrderState.PICKED_UP),
@@ -190,6 +192,7 @@ def _stops(ctx: Context, order: Order) -> list[dict[str, Any]]:
         found.append(
             card(facts)
             | {
+                "needs_truck": trip is None and facts.stop.state == StopState.PLANNED and facts.stop.day <= ctx.today + timedelta(days=PLAN_AHEAD),
                 "truck": trip[1] if trip else "",
                 "crew": [member.name for member in crews.get(facts.stop.trip_id or 0, [])],
                 "signed_by": facts.stop.signed_by,

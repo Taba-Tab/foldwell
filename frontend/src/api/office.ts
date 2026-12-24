@@ -9,7 +9,7 @@ export interface StopCard {
   position: number; late_pickup: boolean; can_move: boolean; arrive: number | null; leave: number | null; is_late: boolean
 }
 export interface Warning { code: string; text: string; stop_id: number | null }
-export interface Trip { id: number; truck_id: number; day: string; start: number; ends_at: number; work: number; volume: number; weight: number; stops: StopCard[]; crew: Person[]; warnings: Warning[] }
+export interface Trip { id: number; truck_id: number; day: string; start: number; leaves_at: number; ends_at: number; work: number; volume: number; weight: number; stops: StopCard[]; crew: Person[]; warnings: Warning[] }
 export interface Truck { id: number; name: string; volume: number; weight: number }
 export interface Board { first: string; days: string[]; today: string; trucks: Truck[]; trips: Trip[]; waiting: StopCard[]; people: Person[] }
 export interface Fit { truck_id: number; name: string; stops: number; position: number; warnings: string[] }
@@ -21,7 +21,8 @@ export type Listed = OrderFacts & { customer: string; total: string; balance: st
 export interface OrderPage { count: number; page: number; pages: number; orders: Listed[] }
 
 export interface CustomerFacts { id: number; name: string; company_name: string; email: string; phone: string; note: string }
-export type OrderStop = StopCard & { truck: string; crew: string[]; signed_by: string; signature: [number, number][][]; done_at: string | null }
+/** needs_truck: planned for the next days, and no truck knows about it. */
+export type OrderStop = StopCard & { needs_truck: boolean; truck: string; crew: string[]; signed_by: string; signature: [number, number][][]; done_at: string | null }
 export interface HistoryLine { id: number; at: string; actor: string; action: string; old: string; new: string }
 export interface SentItem { item_id: number; code: string; name: string; count: number }
 export interface OfficeOrder extends OrderFacts {

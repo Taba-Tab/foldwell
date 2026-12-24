@@ -71,7 +71,9 @@ export function OrderTable({ orders }: { orders: Listed[] }) {
             <td data-name="Guests" className="is-number">{order.guests}</td>
             <td data-name="State"><State tone={orderTone(order.state, order.needs_person)}>{order.needs_person ? 'Needs a person' : order.state_words}</State></td>
             <td data-name="Total" className="is-number">{dollars(order.total)}</td>
-            <td data-name="Open" className="is-number">{Number(order.balance) === 0 ? '' : dollars(order.balance)}{order.is_overdue && <span className="overdue">overdue</span>}</td>
+            {Number(order.balance) < 0
+              ? <td data-name="Too much" className="is-number">{dollars(-Number(order.balance))}<span className="overdue">too much</span></td>
+              : <td data-name="Open" className="is-number">{Number(order.balance) === 0 ? '' : dollars(order.balance)}{order.is_overdue && <span className="overdue">overdue</span>}</td>}
           </tr>
         ))}
       </tbody>

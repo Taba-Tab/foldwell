@@ -1,6 +1,6 @@
 /** Items and days: what is free, tight and full at a glance. One click shows who uses an item. */
 
-import { type FormEvent, type KeyboardEvent, useMemo, useState } from 'react'
+import { type CSSProperties, type FormEvent, type KeyboardEvent, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { ApiError, post } from '@/api/client'
@@ -93,7 +93,7 @@ function Table({ timeline, onlyBusy, onOpen }: { timeline: Timeline; onlyBusy: b
                     const day = timeline.days[column]!
                     return (
                       <td key={day} className={`is-${cell.level} ${dayClass(day, timeline.today)}`}>
-                        <button type="button" data-row={row} data-column={column} tabIndex={row === 0 && column === 0 ? 0 : -1} aria-label={`${item.name}, ${dayText(day)}: ${cell.free} of ${cell.usable} free, ${LEVELS[cell.level]}`} onClick={() => onOpen(item.code, day)}>{cell.free < 0 ? `−${-cell.free}` : cell.free}</button>
+                        <button type="button" style={shade(cell)} data-row={row} data-column={column} tabIndex={row === 0 && column === 0 ? 0 : -1} aria-label={`${item.name}, ${dayText(day)}: ${cell.free} of ${cell.usable} free, ${LEVELS[cell.level]}`} onClick={() => onOpen(item.code, day)}>{cell.free < 0 ? `−${-cell.free}` : cell.free}</button>
                       </td>
                     )
                   })}
@@ -104,14 +104,17 @@ function Table({ timeline, onlyBusy, onOpen }: { timeline: Timeline; onlyBusy: b
         </table>
       </div>
       <ul className="stock-legend" aria-label="What the marks mean">
-        <li className="is-free"><i>84</i> free</li>
-        <li className="is-tight"><i>12</i> a fifth or less is left</li>
+        <li className="is-free"><i>84</i> free, and the darker the blue, the more is out</li>
+        <li className="is-tight"><i>1</i> the last one, or a fifth and less</li>
         <li className="is-full"><i>0</i> nothing left</li>
         <li className="is-short"><i>−3</i> more needed than there is</li>
       </ul>
     </>
   )
 }
+
+/** How much of an item is out, for the blue behind the number */
+const shade = ({ used, usable }: Timeline['items'][number]['cells'][number]) => (used > 0 && usable > 0 ? { '--used': (used / usable).toFixed(2) } as CSSProperties : undefined)
 
 const dayClass = (day: string, today: string) => {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()

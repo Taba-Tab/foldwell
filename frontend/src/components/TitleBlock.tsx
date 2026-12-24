@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 
-import { dayText, dollars } from '@/api/plans'
+import { cellDay, dollars } from '@/api/plans'
 
 import { State, type Tone } from './State'
 
@@ -34,7 +34,7 @@ export function TitleBlock({ name, title, scale, date, guests, tent, total, tota
     <dl className={`title-block${children ? '' : ' without-action'}`}>
       <div className="cell cell-plan"><dt>{name ?? `Plan ${date.slice(5).replace('-', '')}`}</dt><dd>{title}</dd></div>
       <div className="cell cell-scale"><dt>Scale</dt><dd>{scale}</dd></div>
-      <div className="cell cell-date"><dt>Date</dt><dd>{dayText(date)}</dd></div>
+      <div className="cell cell-date"><dt>Date</dt><dd>{cellDay(date)}</dd></div>
       <div className="cell cell-guests">
         <dt>Guests</dt>
         <dd>

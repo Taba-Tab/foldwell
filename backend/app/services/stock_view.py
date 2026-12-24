@@ -13,7 +13,7 @@ from app.services.context import Context
 from app.services.stock import stock_between
 from app.services.stock_changes import lacking, losing_orders
 
-TIGHT = 0.2  # A fifth or less of the pieces is left
+TIGHT = 0.2  # A fifth or less of the pieces is left, or only the last one
 
 
 def level(free: int, usable: int) -> str:
@@ -22,7 +22,7 @@ def level(free: int, usable: int) -> str:
         return "short"
     if free == 0:
         return "full"
-    return "tight" if free <= usable * TIGHT else "free"
+    return "tight" if free <= usable * TIGHT or (free == 1 and usable > 1) else "free"
 
 
 def timeline(ctx: Context, first: date, days: int, group: str = "", text: str = "") -> dict[str, Any]:

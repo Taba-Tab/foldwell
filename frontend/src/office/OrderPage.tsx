@@ -102,7 +102,7 @@ function needsOf(order: OfficeOrder): Need[] {
     const more = Number(wish.new_total) - Number(wish.old_total)
     need('change', 'The customer wants to change the plan', `${more === 0 ? 'The price stays.' : `${dollars(Math.abs(more))} ${more > 0 ? 'more' : 'less'}.`}${wish.note && ` “${wish.note}”`}`, (_, open) => <button type="button" className="small-button" onClick={() => open('change')}>Look and decide</button>)
   }
-  for (const stop of order.stops.filter((one) => one.trip_id === null && one.state === 'planned')) {
+  for (const stop of order.stops.filter((one) => one.needs_truck)) {
     need(`truck ${stop.id}`, `The ${stop.kind} has no truck`, `Agreed for ${monthDay(stop.day)}.`, () => <Link className="small-button" to={`/office/trucks?day=${stop.day}&stop=${stop.id}`}>Put it on a truck</Link>, false)
   }
   if (order.state === 'booked' && !order.is_signed) {

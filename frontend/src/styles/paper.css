@@ -44,6 +44,7 @@
 :is(.statement, .difference-table) thead th { padding-block: 0 0.35rem; border-bottom: var(--rule) solid var(--ink); font-size: 0.875rem; font-weight: 550; color: var(--ink-soft); }
 :is(.statement, .difference-table) :is(th, td):last-child { padding-right: 0; text-align: right; }
 .statement td:first-child { white-space: nowrap; color: var(--ink-soft); }
+.statement :is(th, td):last-child { white-space: nowrap; }
 .statement tfoot :is(th, td) { border: 0; padding-top: 0.6rem; font-weight: 750; font-size: 1.125rem; color: var(--ink); }
 .difference-table td { text-align: right !important; }
 .difference-table .is-more td:last-child { font-weight: 750; }

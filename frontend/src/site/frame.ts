@@ -42,6 +42,15 @@ export async function goAs(role: string, goal = HOMES[role] ?? '/'): Promise<voi
   location.assign(goal)
 }
 
+/** The lists and reports on the crew's phone belong to the old copy, so they go with it. */
+function clearPhone(): Promise<void> {
+  localStorage.removeItem('crew-seen')
+  return new Promise((done) => {
+    const wish = indexedDB.deleteDatabase('foldwell-crew')
+    wish.onsuccess = wish.onerror = wish.onblocked = () => done()
+  })
+}
+
 function demoBar(): void {
   const bar = document.querySelector<HTMLElement>('[data-demo]')
   if (!bar) return
@@ -63,6 +72,7 @@ function demoBar(): void {
     button.addEventListener('click', () => void work(async () => {
       if (role) return goAs(role)
       await post('/demo/reset')
+      await clearPhone()
       location.assign(HOMES[bar.dataset.role ?? ''] ?? '/')
     }))
   }

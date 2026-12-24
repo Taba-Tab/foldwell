@@ -54,5 +54,7 @@ const MONTH_DAY = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeri
 const LONG_DAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 /** "2027-06-12" becomes "Sat, June 12". Event days have no time and no time zone. */
 export const dayText = (day: string) => DAY.format(new Date(`${day}T00:00:00Z`))
+/** "Sat, June 12" and "Sat, Sep 12": long names of months do not fit into the title block. */
+export const cellDay = (day: string) => dayText(day).replace(/[A-Z][a-z]{5,}/, (month) => month.slice(0, 3))
 export const monthDay = (day: string) => MONTH_DAY.format(new Date(`${day}T00:00:00Z`))
 export const longDay = (day: string) => LONG_DAY.format(new Date(`${day}T00:00:00Z`))
