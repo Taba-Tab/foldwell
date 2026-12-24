@@ -30,17 +30,20 @@ interface Props {
   block: ReactNode
   under?: ReactNode
   messages?: ReactNode
+  /** One more list in front of the usual four. It stays in place while another one is open, so nothing that was typed is lost. */
+  first?: { name: string; content: ReactNode }
   children?: ReactNode
 }
 
-type Tab = 'pieces' | 'add' | 'price' | 'event'
+type Tab = 'first' | 'pieces' | 'add' | 'price' | 'event'
 const TABS: [Tab, string][] = [['pieces', 'Pieces'], ['add', 'Add'], ['price', 'Price'], ['event', 'Event']]
 
-export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, block, under, messages, children }: Props) {
+export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, block, under, messages, first, children }: Props) {
   const { pieces, view, document: sheet, change } = plan
   const [chosen, setChosen] = useState<string | null>(null)
   const [alone, setAlone] = useState(false)
-  const [tab, setTab] = useState<Tab>('pieces')
+  const [tab, setTab] = useState<Tab>(first ? 'first' : 'pieces')
+  const tabs: [Tab, string][] = first ? [['first', first.name], ...TABS] : TABS
   const [look, setLook] = useState<'plan' | 'model'>('plan')
   const [hasModel, setHasModel] = useState(true)
   const [said, setSaid] = useState('')
@@ -157,19 +160,20 @@ export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, blo
       </div>
       <div className="bench-side" ref={side}>
         {messages && <div className="bench-messages">{messages}</div>}
-        {view.versions.length + plan.versions.length > 0 && <Versions versions={plan.versions} chosen={plan.answers.style} touched={Boolean(sheet.touched)} onChoose={(style) => onAnswer({ style })} />}
+        {view.versions.length + plan.versions.length > 0 && <Versions versions={plan.versions} chosen={plan.answers.style} changed={sheet.touched ? { pieces, total } : null} onChoose={(style) => onAnswer({ style })} />}
         <div className="tabs" role="tablist" aria-label="Lists">
-          {TABS.map(([name, text]) => (
-            <button key={name} type="button" role="tab" id={`tab-${name}`} aria-selected={tab === name} aria-controls="tab-panel" tabIndex={tab === name ? 0 : -1} onClick={() => setTab(name)} onKeyDown={(event) => {
+          {tabs.map(([name, text]) => (
+            <button key={name} type="button" role="tab" id={`tab-${name}`} aria-selected={tab === name} aria-controls={name === 'first' ? 'first-panel' : 'tab-panel'} tabIndex={tab === name ? 0 : -1} onClick={() => setTab(name)} onKeyDown={(event) => {
               const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
               if (!by) return
-              const next = TABS[(TABS.findIndex(([one]) => one === name) + by + TABS.length) % TABS.length]![0]
+              const next = tabs[(tabs.findIndex(([one]) => one === name) + by + tabs.length) % tabs.length]![0]
               setTab(next)
               document.getElementById(`tab-${next}`)?.focus()
             }}>{text}</button>
           ))}
         </div>
-        <div className="tab-panel" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={-1}>
+        {first && <div className="tab-panel" id="first-panel" role="tabpanel" aria-labelledby="tab-first" tabIndex={-1} hidden={tab !== 'first'}>{first.content}</div>}
+        <div className="tab-panel" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={-1} hidden={tab === 'first'}>
           {tab === 'pieces' && (
             <>
               {showsPanel && piece && (

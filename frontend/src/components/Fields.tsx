@@ -20,8 +20,11 @@ function complaint(field: Control): string {
 }
 
 function lead(form: HTMLFormElement, errors: Errors): void {
-  const first = [...form.elements].find((element) => isControl(element) && errors[element.name])
-  if (first) (first as HTMLElement).focus()
+  const first = [...form.elements].find((element) => isControl(element) && errors[element.name]) as HTMLElement | undefined
+  const closed = first?.closest('[role=tabpanel][hidden]')
+  if (!closed) return first?.focus()
+  document.getElementById(closed.getAttribute('aria-labelledby')!)?.click()
+  requestAnimationFrame(() => first!.focus())
 }
 
 /** `send` gets the fields of the form. When it fails, the errors of the server land at their fields. */

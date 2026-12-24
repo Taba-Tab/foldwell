@@ -5,7 +5,7 @@ import { type FormEvent, useMemo, useState } from 'react'
 import { type Answers, type Version, roundDollars } from '@/api/plans'
 import { PlanDrawing } from '@/components/PlanDrawing'
 import { pieceName } from '@/plan/names'
-import type { Cover, Ground, Options, Piece, Seating, Style } from '@/plan/types'
+import type { Cover, Ground, Options, Piece, Seating, SentPiece, Style } from '@/plan/types'
 
 import { type CatalogGroup, type CatalogItem, type Knob, kitsFor, knobsOf } from './kits'
 
@@ -17,19 +17,21 @@ const STYLES: Record<Style, { name: string; text: string }> = {
   full: { name: 'Full', text: 'Stage, sofas, light' },
 }
 
-export function Versions({ versions, chosen, touched, onChoose }: { versions: Version[]; chosen: Style; touched: boolean; onChoose: (style: Style) => void }) {
+/** A version that was changed by hand shows the drawing and the price of now. */
+export function Versions({ versions, chosen, changed, onChoose }: { versions: Version[]; chosen: Style; changed: { pieces: SentPiece[]; total: string } | null; onChoose: (style: Style) => void }) {
   return (
     <fieldset className="versions">
       <legend className="hidden">Three versions of this event</legend>
       {versions.map((version) => {
         const isChosen = version.style === chosen
+        const now = isChosen ? changed : null
         return (
           <label key={version.style} className={isChosen ? 'is-chosen' : ''}>
-            <input type="radio" name="style" checked={isChosen} onChange={() => onChoose(version.style)} onClick={() => { if (isChosen && touched) onChoose(version.style) }} />
-            <span className="version-sheet"><PlanDrawing pieces={version.pieces} /></span>
+            <input type="radio" name="style" checked={isChosen} onChange={() => onChoose(version.style)} onClick={() => { if (now) onChoose(version.style) }} />
+            <span className="version-sheet"><PlanDrawing pieces={now?.pieces ?? version.pieces} /></span>
             <span className="version-name">{STYLES[version.style].name}</span>
-            <span className="numbers">{roundDollars(version.total)}</span>
-            <span className="fine">{isChosen && touched ? 'Changed by hand' : STYLES[version.style].text}</span>
+            <span className="numbers">{roundDollars(now?.total ?? version.total)}</span>
+            <span className="fine">{now ? 'Changed by hand' : STYLES[version.style].text}</span>
           </label>
         )
       })}

@@ -2,13 +2,14 @@
 
 import '@/planner/bench.css'
 
-import { type FormEvent, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { get, post } from '@/api/client'
 import { type OfficeOrder, addDays } from '@/api/office'
 import { type Answers, type PlanView, dollars } from '@/api/plans'
 import { useSend } from '@/components/data'
+import { Area, Input, useForm } from '@/components/Fields'
 import { useLight, useMedia } from '@/components/hooks'
 import { ProblemNote, problemOf } from '@/components/Notice'
 import { TitleBlock } from '@/components/TitleBlock'
@@ -63,12 +64,10 @@ function Bench({ first, start }: { first: PlanView; start: QuoteStart }) {
   useEffect(() => { void get<{ groups: CatalogGroup[] }>('/catalog').then((found) => setGroups(found.groups)).catch(() => undefined) }, [])
   const change = useCallback((changes: Partial<Answers>) => plan.answer(changes, plan.document.touched), [plan])
   const saving = useSend((body: unknown) => post<OfficeOrder>('/office/orders', body), (order) => { void go(`/office/orders/${order.id}`) })
-  const send = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const values = Object.fromEntries([...new FormData(event.currentTarget)].map(([name, value]) => [name, String(value).trim()]))
-    saving.mutate({ ...values, discount: percent, document: plan.document, ...(start.inquiry && { inquiry: start.inquiry }) })
-  }
-  const problem = saving.error ? problemOf(saving.error) : null
+  const { form, errors, problem, isBusy } = useForm(async (fields) => {
+    const values = Object.fromEntries([...fields].map(([name, value]) => [name, String(value).trim()]))
+    await saving.mutateAsync({ ...values, discount: percent, document: plan.document, ...(start.inquiry && { inquiry: start.inquiry }) })
+  })
   return (
     <div className="change-page">
       <Workbench
@@ -79,21 +78,27 @@ function Bench({ first, start }: { first: PlanView; start: QuoteStart }) {
             {!view.availability.free && <p className="notice notice-act">{view.availability.message}</p>}
             {view.day_problem && <p className="notice notice-act">{view.day_problem}</p>}
             {!view.price.delivery_known && <p className="notice">{hasZip ? `Our trucks do not drive to ${answers.zip}, so this quote cannot be sent.` : 'The ZIP code of the place is missing. Without it there is no delivery price, and the quote cannot be sent.'}</p>}
-            <form className="quote-form" id="quote-form" onSubmit={send}>
-              <h2>Who gets this quote?</h2>
-              {problem && <ProblemNote problem={problem}>{Object.values(problem.fields).map((text) => <p key={text}>{text}</p>)}</ProblemNote>}
-              <div className="two-fields">
-                <label className="field"><span>Name</span><input name="name" required minLength={2} maxLength={120} defaultValue={start.name} /></label>
-                <label className="field"><span>Email</span><input name="email" type="email" required maxLength={200} defaultValue={start.email} /></label>
-                <label className="field"><span>Phone</span><input name="phone" type="tel" maxLength={40} defaultValue={start.phone} /></label>
-                <label className="field"><span>Name of the event</span><input name="title" maxLength={80} placeholder={view.title} /></label>
-                <label className="field"><span>Discount in %</span><input type="number" min="0" max="100" step="0.5" value={discount} onChange={(event) => setDiscount(event.target.value)} /></label>
-                {percent > 0 && <label className="field"><span>Reason of the discount</span><input name="discount_reason" required minLength={3} maxLength={300} /></label>}
-              </div>
-              <label className="field"><span>Words for the email, if you like</span><textarea name="reply" maxLength={4000} defaultValue={start.reply} /></label>
-            </form>
           </>
         )}
+        first={{
+          name: 'Customer',
+          content: (
+            <form className="form quote-form" id="quote-form" {...form}>
+              {problem && <ProblemNote problem={problem} />}
+              <Input label="Name" name="name" errors={errors} required minLength={2} maxLength={120} defaultValue={start.name} />
+              <Input label="Email" name="email" type="email" errors={errors} required maxLength={200} defaultValue={start.email} />
+              <div className="two-fields">
+                <Input label="Phone" name="phone" type="tel" errors={errors} maxLength={40} defaultValue={start.phone} />
+                <Input label="Name of the event" name="title" errors={errors} maxLength={80} placeholder={view.title} />
+              </div>
+              <Area label="Words for the email" isOptional name="reply" errors={errors} maxLength={4000} rows={start.reply ? 9 : 4} defaultValue={start.reply} />
+              <div className="two-fields">
+                <Input label="Discount in %" name="discount" type="number" errors={errors} min="0" max="100" step="0.5" value={discount} onChange={(event) => setDiscount(event.target.value)} />
+                {percent > 0 && <Input label="Reason of the discount" name="discount_reason" errors={errors} required minLength={3} maxLength={300} />}
+              </div>
+            </form>
+          ),
+        }}
         under={<div className="under-block"><Link to={start.inquiry ? `/office/inbox/${start.inquiry}` : '/office/orders'}>{start.inquiry ? 'Back to the message' : 'Back without saving'}</Link></div>}
         block={(
           <TitleBlock
@@ -102,7 +107,7 @@ function Bench({ first, start }: { first: PlanView; start: QuoteStart }) {
             state={view.availability.free ? { tone: 'ok', text: 'Free that day' } : { tone: 'act', text: 'Not free that day' }}
             onGuests={(by) => change({ guests: Math.min(MOST, Math.max(LEAST, answers.guests + by)) })}
           >
-            <button form="quote-form" className="button button-block button-blue" disabled={plan.isWaiting || saving.isPending || !view.price.delivery_known}>{saving.isPending ? 'One moment' : 'Send the quote'}</button>
+            <button form="quote-form" className="button button-block button-blue" disabled={plan.isWaiting || isBusy || !view.price.delivery_known}>{isBusy ? 'One moment' : 'Send the quote'}</button>
           </TitleBlock>
         )}
       />
