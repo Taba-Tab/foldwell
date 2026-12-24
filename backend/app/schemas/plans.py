@@ -199,18 +199,20 @@ class ShortageOut(BaseModel):
 
 
 class WayOut(BaseModel):
-    """One of up to three ways out when something is not free."""
+    """One of up to three ways out when something is not free. Its drawing is ready and completely free."""
 
+    kind: Literal["size", "item", "day", "style", "without"]
     text: str
     button: str
     total: Decimal
-    change: dict[str, Any]
+    document: dict[str, Any]
 
 
 class AvailabilityOut(BaseModel):
     free: bool
+    message: str
     shortages: list[ShortageOut] = []
-    message: str = ""
+    ways: list[WayOut] = []
 
 
 class ProblemOut(BaseModel):
@@ -219,3 +221,50 @@ class ProblemOut(BaseModel):
     message: str
     pieces: list[str]
     fix: tuple[float, float] | None = None
+
+
+class VersionOut(BaseModel):
+    """One of the three versions of the same event."""
+
+    style: Style
+    words: str
+    tent: str
+    total: Decimal
+
+
+class PlanOut(BaseModel):
+    """Everything the title block and the planner show for one drawing."""
+
+    document: dict[str, Any]
+    title: str
+    words: str
+    tent: str
+    size: str
+    # Of the printed plan on US Letter paper
+    scale: str
+    price: PriceOut
+    availability: AvailabilityOut
+    problems: list[ProblemOut] = []
+    versions: list[VersionOut] = []
+    counts: dict[str, int] = {}
+    code: str = ""
+    name: str = ""
+    version: int = 0
+    # False when the plan lives in the copy of somebody else. Then it can be looked at, and copied into an own plan.
+    is_own: bool = True
+
+
+class PlanIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document: PlanDocument
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+    version: int = 0
+
+
+class GuestsIn(BaseModel):
+    """A new number of guests for a drawing that somebody has arranged by hand."""
+
+    model_config = ConfigDict(extra="forbid")
+    document: PlanDocument
+    answers: Answers
+    keep: bool = True
