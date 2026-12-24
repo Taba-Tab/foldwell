@@ -176,7 +176,7 @@ def _damages(ctx: Context) -> Iterator[Task]:
         until = answer_until(damage)
         if damage.state == DamageState.ANSWERED:
             title = "The customer agrees with a charge" if damage.customer_agrees else "The customer sees a damage differently"
-        elif until and until < ctx.now:
+        elif until and until < ctx.today:
             title = "No answer about a damage"
         else:
             continue

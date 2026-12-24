@@ -1,0 +1,57 @@
+import { type APIResponse, type Page, expect, test as base } from '@playwright/test'
+
+/** Every test watches the console of the browser. `allowed`: messages that a test expects, for example without a signal. */
+export const test = base.extend<{ allowed: RegExp; watch: void }>({
+  allowed: [/^nothing$/, { option: true }],
+  watch: [
+    async ({ page, allowed }, use) => {
+      const problems: string[] = []
+      page.on('console', (message) => {
+        if (message.type() !== 'error' && message.type() !== 'warning') return
+        const text = `${message.text()} ${message.location().url}`
+        if (!allowed.test(text)) problems.push(`${message.type()}: ${text}`)
+      })
+      page.on('pageerror', (error) => problems.push(`exception: ${error.message}`))
+      await use()
+      expect(problems, 'browser console').toEqual([])
+    },
+    { auto: true },
+  ],
+})
+export { expect }
+
+/** Talks to the API as the person who sits in front of this page. */
+export async function api(page: Page, path: string, data?: object): Promise<APIResponse> {
+  if (!data) return page.request.get(`/api${path}`)
+  const { csrf } = (await (await page.request.get('/api/session')).json()) as { csrf: string }
+  const answer = await page.request.post(`/api${path}`, { data, headers: { 'X-CSRF-Token': csrf, Origin: new URL(test.info().project.use.baseURL!).origin } })
+  expect(answer.ok(), `${path}: ${answer.status()} ${await answer.text()}`).toBe(true)
+  return answer
+}
+
+export const role = (page: Page, name: 'visitor' | 'customer' | 'office' | 'crew' | 'owner') => api(page, '/demo/role', { role: name })
+
+/** Moves the clock of the own copy to a minute of a day. */
+export const clock = (page: Page, day: string, minute = 420) => api(page, '/demo/clock', { day, minute })
+
+export const addDays = (day: string, count: number) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10)
+
+/** Waits until the model stands still, all pictures are there and two more frames have passed. */
+export async function settled(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const models = [...document.querySelectorAll<HTMLElement>('canvas')].filter((canvas) => canvas.offsetParent && canvas.closest('.is-ready, [data-model]'))
+    return models.every((canvas) => canvas.dataset.paper === 'still') && [...document.images].every((image) => image.complete || image.loading === 'lazy') && document.fonts.status === 'loaded'
+  }, null, { timeout: 30_000 })
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+}
+
+/** Draws a signature with the mouse. */
+export async function drawSignature(page: Page): Promise<void> {
+  const field = page.locator('.signature svg').first()
+  await field.scrollIntoViewIfNeeded()
+  const box = (await field.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.6)
+  await page.mouse.down()
+  for (let i = 1; i <= 30; i++) await page.mouse.move(box.x + box.width * (0.15 + i * 0.02), box.y + box.height * (0.5 + 0.22 * Math.sin(i / 2)))
+  await page.mouse.up()
+}

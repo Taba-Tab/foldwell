@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     frontend_dist: Path = ROOT / "frontend" / "dist"
     vite_dev_url: str = ""
     worker: bool = True
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     # Limits per visitor and hour
     limit_sign_ins: int = 20

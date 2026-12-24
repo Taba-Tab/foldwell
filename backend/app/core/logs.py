@@ -7,6 +7,8 @@ import logging
 import secrets
 from contextvars import ContextVar
 
+from app.core.settings import get_settings
+
 request_number: ContextVar[str] = ContextVar("request_number", default="-")
 log = logging.getLogger("foldwell")
 
@@ -26,7 +28,7 @@ def set_up_logs() -> None:
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s [%(number)s] %(message)s", "%Y-%m-%dT%H:%M:%S"))
     handler.addFilter(WithNumber())
     log.handlers[:] = [handler]
-    log.setLevel(logging.INFO)
+    log.setLevel(get_settings().log_level)
     log.propagate = False
     # Its access lines contain full addresses with the codes of plans and bookings.
     logging.getLogger("uvicorn.access").disabled = True

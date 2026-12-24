@@ -89,7 +89,8 @@ class Gate:
         else:
             await self.app(scope, receive, send_with_headers)
         route = getattr(scope.get("route"), "path", "-")
-        if not route.startswith("/assets"):
+        # Built files and pictures would fill the log, so only their errors are written down.
+        if route != "/{path:path}" or status >= 400:
             log.info("%s %s %s %d ms", scope["method"], route, status, (perf_counter() - started) * 1000)
 
     @staticmethod

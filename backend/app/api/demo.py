@@ -1,21 +1,23 @@
 """The demo: private copies and the buttons that change the role."""
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, Request, Response
-from sqlalchemy import select
+from pydantic import Field
+from sqlalchemy import and_, select
 
 from app.api.deps import PublicRead, SavingVisitor, Visitor, limited
 from app.api.files import show_letter
 from app.api.session import Strict, session_out
+from app.core.clock import at_local, utc_now
 from app.core.errors import AppError, not_found
 from app.core.settings import get_settings
-from app.models import Customer, Member, MemberRole, Order, OrderState, Workspace
-from app.services.context import Context, work_in
+from app.models import Customer, Member, MemberRole, Order, OrderState, Stop, StopState, Trip, TripCrew, Workspace
+from app.services.context import Context, moment_of, work_in
 from app.services.outbox import letter_html, letters
 from app.services.sessions import Browser, move_session, start_session
-from app.services.workspaces import end_copy, shared_company
+from app.services.workspaces import end_copy, move_clock, shared_company
 
 router = APIRouter(prefix="/demo", tags=["Demo"])
 
@@ -58,10 +60,41 @@ def find_person(browser: Browser, role: str) -> tuple[int | None, int | None]:
             if customer is None:
                 raise not_found("customer")
             return None, customer
-        member = ctx.db.scalar(select(Member.id).where(Member.role == MemberRole(role), Member.is_active).order_by(Member.id).limit(1))
+        member = crew_member(ctx, browser.bookings) if role == "crew" else None
+        member = member or ctx.db.scalar(select(Member.id).where(Member.role == MemberRole(role), Member.is_active).order_by(Member.id).limit(1))
         if member is None:
             raise not_found("person")
         return member, None
+
+
+def crew_member(ctx: Context, bookings: list[str]) -> int | None:
+    """Somebody on the truck with the event that was booked in this browser, otherwise somebody with a stop today."""
+    near = [ctx.today - timedelta(1), ctx.today, ctx.today + timedelta(1)]
+    on_road = (
+        select(TripCrew.member_id)
+        .join(Trip, and_(Trip.workspace_id == TripCrew.workspace_id, Trip.id == TripCrew.trip_id))
+        .join(Stop, and_(Stop.workspace_id == Trip.workspace_id, Stop.trip_id == Trip.id))
+        .where(Trip.day.in_(near), Stop.state != StopState.CANCELLED)
+        .order_by(Trip.day != ctx.today, Trip.day, Trip.id, TripCrew.member_id)
+        .limit(1)
+    )
+    own = on_road.join(Order, and_(Order.workspace_id == Stop.workspace_id, Order.id == Stop.order_id)).where(Order.code.in_(bookings))
+    return (ctx.db.scalar(own) if bookings else None) or ctx.db.scalar(on_road)
+
+
+class ClockIn(Strict):
+    day: date
+    minute: int = Field(default=420, ge=0, lt=1440)
+
+
+@router.post("/clock")
+def move(wish: ClockIn, browser: SavingVisitor) -> dict[str, str]:
+    """Moves the clock of the own copy, so that tests can jump over deadlines. It exists only when ALLOW_TEST_CLOCK is on."""
+    if not get_settings().allow_test_clock:
+        raise not_found("page")
+    seconds = int((at_local(wish.day, wish.minute) - utc_now()).total_seconds())
+    browser.company = move_clock(browser.company, seconds)
+    return {"now": moment_of(browser.company).isoformat()}
 
 
 @router.get("/letters")
