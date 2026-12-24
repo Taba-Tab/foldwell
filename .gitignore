@@ -1,0 +1,36 @@
+# Private brief, sketches and local secrets
+BRIEF.md
+concept/
+.env
+.postgres/
+.files/
+.backups/
+.run/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Node
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Film frames, pictures in work and logs
+.frames/
+.shots/
+*.log
+
+# Private notes of the author, not part of the published project
+PLAN.md
+PROGRESS.md
+DECISIONS.md
+REPORT.md
+PORTFOLIO.md

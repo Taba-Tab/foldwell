@@ -1,0 +1,26 @@
+[tool.ruff]
+line-length = 160
+target-version = "py314"
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"tests/conftest.py" = ["E402"]
+"scripts/*" = ["S311", "S608", "S603", "S607", "E501"]
+"alembic/*" = ["E501", "S608"]
+"app/data/*" = ["E501"]
+"app/core/settings.py" = ["S105"]
+[tool.ruff.lint.isort]
+known-first-party = ["app", "scripts", "tests"]
+
+[tool.mypy]
+strict = true
+files = ["app", "scripts"]
+[[tool.mypy.overrides]]
+module = ["reportlab.*", "fontTools.*", "aiosmtpd.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
