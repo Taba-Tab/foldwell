@@ -17,6 +17,9 @@ export class ApiError extends Error {
 const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf"]')
 let csrf = meta?.content ?? ''
 
+/** For a page that was kept on the phone: its own secret is old, and the session of the server knows the right one. */
+export const setCsrf = (secret: string) => { csrf = secret }
+
 export const OFFLINE: Problem = { code: 'offline', message: 'We cannot reach our server at the moment. Nothing is lost. Please try again.', fields: {}, number: '' }
 
 async function ask(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {

@@ -61,7 +61,8 @@ def day_of(ctx: Context, member_id: int) -> dict[str, Any]:
                 "stops": [stop_out(ctx, fact, arrivals.get(fact.stop.id), photos.get(fact.stop.id, [])) for fact in mine],
             }
         )  # fmt: skip
-    return {"today": ctx.today.isoformat(), "days": [day.isoformat() for day in days], "trips": out, "read_at": ctx.now.isoformat()}
+    member = {"id": member_id, "name": ctx.actor.name}
+    return {"member": member, "today": ctx.today.isoformat(), "days": [day.isoformat() for day in days], "trips": out, "read_at": ctx.now.isoformat()}
 
 
 def stop_out(ctx: Context, facts: StopFacts, arrive: int | None, photos: Iterable[Photo]) -> dict[str, Any]:

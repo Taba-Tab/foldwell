@@ -120,7 +120,7 @@ def base(request: Request, business: Business, entry: str) -> dict[str, Any]:
 
 
 def page(request: Request, ctx: Context, template: str, *, entry: str = "src/site/site.ts", status: int = 200, **values: Any) -> HTMLResponse:
-    facts = base(request, ctx.terms.business, entry) | {"title": "", "description": "", "picture": "", "crumbs": [], "data": []} | values
+    facts = base(request, ctx.terms.business, entry) | {"title": "", "description": "", "picture": "", "manifest": "", "crumbs": [], "data": []} | values
     return HTMLResponse(TEMPLATES.get_template(template).render(facts), status)
 
 
@@ -128,7 +128,27 @@ def error_page(request: Request, status: int, message: str, number: str) -> str:
     """Works without the database, because the database may be the problem."""
     titles = {404: "This page is not on the plan.", 503: "Back in a moment."}
     facts = base(request, Business(), "src/site/site.ts") | {
-        "title": titles.get(status, "That did not work."), "description": "", "picture": "", "crumbs": [], "data": [],
+        "title": titles.get(status, "That did not work."), "description": "", "picture": "", "manifest": "", "crumbs": [], "data": [],
         "status": status, "message": message, "number": number,
     }  # fmt: skip
     return TEMPLATES.get_template("error.html").render(facts)
+
+
+def built_files(entry: str) -> list[str]:
+    """Everything that one part needs to start: scripts, styles, fonts and pictures. The phone of the crew keeps these files."""
+    files = manifest()
+    found: dict[str, None] = {}
+
+    def follow(name: str) -> None:
+        chunk = files[name]
+        if chunk["file"] in found:
+            return
+        for file in (chunk["file"], *chunk.get("css", []), *chunk.get("assets", [])):
+            found[file] = None
+        for other in (*chunk.get("imports", []), *chunk.get("dynamicImports", [])):
+            follow(other)
+
+    if entry in files:
+        follow(entry)
+    # The fonts come in parts for many languages. The names of people and places here need the Latin ones only.
+    return [f"/{file}" for file in found if not file.endswith(".woff2") or "latin" in file]

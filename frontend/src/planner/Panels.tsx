@@ -4,9 +4,10 @@ import { type FormEvent, useMemo, useState } from 'react'
 
 import { type Answers, type Version, roundDollars } from '@/api/plans'
 import { PlanDrawing } from '@/components/PlanDrawing'
+import { pieceName } from '@/plan/names'
 import type { Cover, Ground, Options, Piece, Seating, Style } from '@/plan/types'
 
-import { type CatalogGroup, type CatalogItem, type Knob, kitsFor, knobsOf, pieceName } from './kits'
+import { type CatalogGroup, type CatalogItem, type Knob, kitsFor, knobsOf } from './kits'
 
 // -------------------------------------------------------------- three versions
 

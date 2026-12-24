@@ -1,6 +1,6 @@
 /** A plan from above that only shows: small blue sheets in the portal, the office and the crew view. */
 
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import { LOOKS, type Paths, type Sizes, type Yard, drawingPaths, frameOf } from '@/plan/draw'
 import { type Measure, measuresOf } from '@/plan/measures'
@@ -29,9 +29,10 @@ interface Props {
   measures?: boolean
   edge?: number
   sizes?: Sizes
+  children?: ReactNode
 }
 
-export function PlanDrawing({ pieces, yard = null, label, measures = false, edge = 3, sizes }: Props) {
+export function PlanDrawing({ pieces, yard = null, label, measures = false, edge = 3, sizes, children }: Props) {
   const whole = useMemo(() => pieces.map(complete), [pieces])
   const paths = useMemo(() => drawingPaths(whole, sizes), [whole, sizes])
   const frame = frameOf(whole, yard, measures ? Math.max(edge, 7) : edge)
@@ -40,6 +41,7 @@ export function PlanDrawing({ pieces, yard = null, label, measures = false, edge
       {yard && <rect className="yard" x={yard.x - yard.width / 2} y={yard.y - yard.depth / 2} width={yard.width} height={yard.depth} />}
       <Lines paths={paths} />
       {measures && measuresOf(whole).map((measure) => <MeasureLine key={`${measure.from}${measure.to}`} measure={measure} />)}
+      {children}
     </svg>
   )
 }

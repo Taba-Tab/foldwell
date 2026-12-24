@@ -8,6 +8,7 @@ import type { Answers } from '@/api/plans'
 import type { Mode } from '@/components/hooks'
 import { yardOf } from '@/components/PlanDrawing'
 import { PriceTable } from '@/components/PriceTable'
+import { pieceName } from '@/plan/names'
 import { SYMBOLS, bounds, extent } from '@/plan/parts'
 import type { Piece } from '@/plan/types'
 
@@ -15,7 +16,7 @@ import { Model } from './Model'
 import { AddPiece, ChosenPiece, EventDetails, PieceList, Versions } from './Panels'
 import { Sheet } from './Sheet'
 import { together } from './geometry'
-import { type CatalogGroup, adjust, freePlace, makePiece, newId, pieceName } from './kits'
+import { type CatalogGroup, adjust, freePlace, makePiece, newId } from './kits'
 import type { Plan, Point } from './usePlan'
 
 interface Props {

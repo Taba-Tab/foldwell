@@ -1,6 +1,7 @@
 """Pages whose content is built in the browser: planner, booking, portal, office and crew. And the page of the test payment."""
 
 from decimal import Decimal
+from hashlib import sha256
 from typing import Annotated, Any
 from urllib.parse import urlencode
 
@@ -24,7 +25,7 @@ from app.services.catalog import load_catalog
 from app.services.context import Context, find_company, work_in
 from app.services.plans import company_of_plan, draw_event, look_at, plan_by_code
 from app.website.pages import first_plan
-from app.website.view import on_this_site, page
+from app.website.view import TEMPLATES, built_files, on_this_site, page
 
 router = APIRouter(include_in_schema=False)
 PLANNER, PORTAL, OFFICE, CREW = (f"src/{part}/main.tsx" for part in ("planner", "portal", "office", "crew"))
@@ -96,8 +97,9 @@ def seen(ctx: Context, plan: Any, is_own: bool) -> PlanOut:
 # ---------------------------------------------------------------- booking, portal, office, crew
 
 
-def shell(request: Request, ctx: Context, part: str, entry: str, title: str, with_header: bool = False) -> Response:
-    return page(request, ctx, "app.html", entry=entry, title=f"{title} | {ctx.terms.business.name}", part=part, with_header=with_header)
+def shell(request: Request, ctx: Context, part: str, entry: str, title: str, with_header: bool = False, **values: Any) -> Response:
+    name = f"{title} | {ctx.terms.business.name}"
+    return page(request, ctx, "app.html", entry=entry, title=name, part=part, with_header=with_header, **values)
 
 
 @router.get("/booking/{code}")
@@ -131,10 +133,29 @@ def office(request: Request, ctx: PublicRead, path: str = "") -> Response:
     return shell(request, ctx, "office", OFFICE, "Office")
 
 
+@router.get("/crew-worker.js")
+def crew_worker(ctx: PublicRead) -> Response:
+    """The small program that lets the crew view open without a signal. A new build changes its text, so phones notice it."""
+    files = [*built_files(CREW), "/crew.webmanifest", "/icons/icon.svg"]
+    version = sha256("".join((*files, ctx.terms.business.name)).encode()).hexdigest()[:12]
+    text = TEMPLATES.get_template("crew-worker.js").render(version=version, files=files)
+    return Response(text, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/crew/kept-page")
+def kept_page(request: Request, ctx: PublicRead) -> Response:
+    """The page that stays on the phone. It belongs to nobody: no name, and no secret of a session."""
+    return crew_page(request, ctx, csrf="", is_copy=False, role="crew")
+
+
 @router.get("/crew")
 @router.get("/crew/{path:path}")
 def crew(request: Request, ctx: PublicRead, path: str = "") -> Response:
-    return shell(request, ctx, "crew", CREW, "Crew")
+    return crew_page(request, ctx)
+
+
+def crew_page(request: Request, ctx: Context, **values: Any) -> Response:
+    return shell(request, ctx, "crew", CREW, "Crew", manifest="/crew.webmanifest", **values)
 
 
 # ---------------------------------------------------------------- the test payment
