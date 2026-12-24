@@ -5,7 +5,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.api.deps import cookie_name
+from app.core.security import cookie_name
 from app.jobs.queue import run_all
 from app.main import app
 from app.models import Member, MemberRole, Plan

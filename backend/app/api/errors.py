@@ -36,6 +36,8 @@ def field_words(error: dict[str, object]) -> tuple[str, str]:
         message = "This is missing."
     elif error["type"] in ("string_pattern_mismatch", "string_too_short", "string_too_long"):
         message = "This does not look right."
+    elif error["type"] == "extra_forbidden":
+        message = "The app does not know this field."
     return ".".join(places) or "form", message
 
 

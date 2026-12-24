@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.errors import AppError
-from app.models import Customer, EntryKind, LedgerEntry, Member, Order, OrderLine, OrderState, Refusal, StockDay, Stop, StopKind
+from app.models import Customer, EntryKind, LedgerEntry, Member, Order, OrderLine, OrderState, Refusal, SimulatorPage, StockDay, Stop, StopKind
 from app.schemas.plans import Ground
 from app.services.booking import Details, book_plan, cancel, cancel_by_customer, cancel_terms, save_details
 from app.services.catalog import load_catalog
@@ -21,6 +21,7 @@ from app.services.stock import shortages, uses_for
 from app.services.stock_changes import LATER, PARTNER, add_partner_pieces, end_change, lacking, send_to_repair, set_owned
 from app.services.workspaces import move_clock
 from tests.helpers import book, booked, document, get_order, pieces_only, saturday, save_plan, stock_differs
+from tests.web import Someone
 
 
 def test_one_drawing_gives_price_stock_and_list(company: CompanyFacts) -> None:
@@ -272,3 +273,37 @@ def test_the_same_request_key_gets_the_same_answer(company: CompanyFacts) -> Non
         assert once(ctx, "test", "key-2", work) == {"number": 2}
         assert ctx.db.scalars(select(Order)).all() == [] and ctx.db.scalars(select(OrderLine)).all() == []
         assert ctx.db.scalars(select(LedgerEntry)).all() == []
+
+
+def test_a_price_from_the_browser_never_counts(company: CompanyFacts) -> None:
+    """The browser may send pieces and answers. Any price is refused, and the order costs what the server has worked out."""
+    with work_in(company) as ctx:
+        plan = document(saturday(ctx), guests=120)
+        real = quote_for(ctx, plan)
+    visitor, stored = Someone(company), plan.stored()
+    cheap_piece = stored | {"pieces": [stored["pieces"][0] | {"price": "0.01"}, *stored["pieces"][1:]]}
+    for tried in (stored | {"total": "1.00"}, cheap_piece):
+        visitor.post("/api/plans/price", tried, status=422)
+        visitor.post("/api/plans", {"document": tried, "name": ""}, status=422)
+    code = visitor.post("/api/plans", {"document": stored, "name": ""})["code"]
+    visitor.post("/api/bookings", {"plan": code, "total": "1.00"}, status=422)
+    order = visitor.post("/api/bookings", {"plan": code})["code"]
+    details = {"name": "Maya Lindqvist", "email": "maya@example.com", "phone": "(619) 555-0111", "address": "12 Paper Lane, Encinitas", "ground": "grass"}
+    visitor.post(f"/api/bookings/{order}/details", details | {"total": "1.00"}, status=422)
+    visitor.post(f"/api/bookings/{order}/details", details)
+    visitor.post(f"/api/bookings/{order}/sign", {"name": "Maya Lindqvist", "signature": [], "accepted": True})
+    page = visitor.post(f"/api/bookings/{order}/pay", {"amount": "1.00"})["url"].rsplit("/", 1)[1]
+    with work_in(company) as ctx:
+        assert version_of(ctx, order_by_code(ctx, order)).total == real.total
+        assert ctx.db.get_one(SimulatorPage, page).amount_cents == real.deposit * 100
+
+
+def test_a_refusal_names_the_day_of_the_event(company: CompanyFacts) -> None:
+    """All days from delivery to cleaning are full. A customer thinks of the day of the party."""
+    with work_in(company) as ctx:
+        day, owned = saturday(ctx), load_catalog(ctx).items["tent-40x80"].owned
+        code = save_plan(ctx, pieces_only(day, {"tent-40x80": 1}))
+    booked(company, pieces_only(day, {"tent-40x80": owned}))
+    with pytest.raises(NotFree) as refused:
+        book_plan(company, SYSTEM, code)
+    assert [(missing.day, missing.free) for missing in refused.value.missing] == [(day, 0)]

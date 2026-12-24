@@ -208,6 +208,10 @@ def settle(workspace_id: UUID, payment_id: int) -> str:
             return "paid, already counted"
         payment.state, payment.intent, payment.settled_at = PaymentState.PAID, told.intent, ctx.now
         ctx.record("order", order.id, "payment arrived", "", dollars(told.amount))
+        if told.amount < payment.amount:
+            # The page asks for our amount, so this cannot happen. If it ever does, a person looks at it before anything is booked.
+            order.needs_person = "paid_too_little"
+            return "paid too little, needs a person"
         return use_payment(ctx, order, payment)
 
 

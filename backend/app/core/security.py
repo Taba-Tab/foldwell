@@ -53,3 +53,8 @@ def pseudonym(address: str) -> str:
 
 def same(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode(), b.encode())
+
+
+def cookie_name() -> str:
+    """With the prefix __Host- a browser only accepts the cookie over HTTPS and from exactly this address."""
+    return "__Host-foldwell" if get_settings().cookie_secure else "foldwell_session"

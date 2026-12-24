@@ -5,8 +5,10 @@ from fastapi import APIRouter, Request, Response
 from app.api.deps import PublicRead, Visitor
 from app.core.errors import not_found
 from app.core.settings import get_settings
+from app.data.checks_by_hand import BY_HAND
 from app.domain.planning.rules import KIND_NAMES
 from app.services.plans import draw_event, look_at
+from app.services.proof import CARDS, attack_words, records
 from app.services.tour import STEPS, first_event
 from app.website.answers import first_answers
 from app.website.view import page
@@ -41,6 +43,18 @@ def tour(request: Request, ctx: PublicRead) -> Response:
     return page(
         request, ctx, "tour.html", steps=STEPS, doors=DOORS, title="The two-minute tour | Foldwell",
         description="One event on its way through the whole company: drawn, booked, loaded, delivered and paid. Five people, no password.",
+    )  # fmt: skip
+
+
+@router.get("/proof")
+def proof(request: Request, ctx: PublicRead) -> Response:
+    if not get_settings().demo_mode:
+        raise not_found("page")
+    return page(
+        request, ctx, "proof.html", entry="src/proof/proof.ts", cards=CARDS, records=records(ctx.db), message=attack_words(ctx.today), by_hand=BY_HAND,
+        title="Try to break it | Foldwell",
+        description="Eight attacks on a rental company, with real requests in a temporary copy: double bookings, payments that come twice, "
+        "foreign orders and a message that wants to fool the assistant.",
     )  # fmt: skip
 
 

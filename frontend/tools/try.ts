@@ -305,4 +305,20 @@ if (what === 'tour') {
   await shot(page, `${tag}-5`)
   console.log(await page.locator('.tour p').textContent())
 }
+if (what === 'proof') {
+  const [width = '1440', height = '900', tag = 'proof', night = ''] = process.argv.slice(3)
+  const page = await open('/proof', Number(width), Number(height))
+  if (night) await page.click('.light-switch')
+  await settled(page)
+  await shot(page, `${tag}-0`)
+  await page.click('[data-all]')
+  await page.waitForFunction(() => /^8 of 8|broke/.test(document.querySelector('[data-sum]')!.textContent!) || document.querySelector('.attack-result .notice'), null, { timeout: 90000 })
+  await page.waitForTimeout(700)
+  console.log(await page.locator('[data-sum]').textContent())
+  console.log(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+  await page.evaluate(() => scrollTo(0, 0))
+  await shot(page, `${tag}-1`)
+  for (const [i, section] of (await page.locator('[data-attack]').all()).entries()) await section.screenshot({ path: `../.shots/${tag}-a${i + 1}.png` })
+  await shot(page, `${tag}-full`, true)
+}
 await browser.close()

@@ -80,7 +80,13 @@ test('the two-minute tour, every step by hand', async ({ page }) => {
     await expect(ledger.locator('.entry-charge')).toHaveCount(1)
     await expect(ledger.locator('.entry-payment')).toHaveCount(1)
     await expect(ledger.locator('tfoot')).toContainText('$0')
-    await expect(next(page, 'Last: try to break it')).toBeVisible()
+  })
+
+  await test.step('The end: the proof page, and the strip is gone', async () => {
+    await next(page, 'Last: try to break it').click()
+    await expect(page).toHaveURL(/\/proof$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Try to break it.' })).toBeVisible()
+    await expect(strip(page)).toHaveCount(0)
   })
 })
 

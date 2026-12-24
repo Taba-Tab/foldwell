@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markupsafe import Markup
 
-from app.core.clock import MONTHS, day_text
+from app.core.clock import MONTHS, clock_text, day_text, local
 from app.core.settings import get_settings
 from app.domain.planning.sheet import svg
 from app.domain.prices import dollars
@@ -40,7 +40,13 @@ def big_price(amount: Any) -> Markup:
     return Markup("{}<small>.{}</small>").format(whole, cents) if cents else Markup("{}").format(whole)
 
 
+def breakable(name: str) -> Markup:
+    """A long name from the code may begin a new line after an underscore or a slash, and not in the middle of a word."""
+    return Markup("<wbr>").join(re.split(r"(?<=[_/])", name))
+
+
 TEMPLATES.filters |= {
+    "breakable": breakable,
     "big_price": big_price,
     "dollars": dollars,
     "day": day_text,
@@ -48,6 +54,7 @@ TEMPLATES.filters |= {
     "cell_day": lambda day: re.sub(r"[A-Z][a-z]{5,}", lambda month: month[0][:3], day_text(day)),
     "long_day": lambda day: day_text(day, year=True),
     "month_day": lambda day: f"{MONTHS[day.month - 1]} {day.day}",
+    "moment": lambda at: f"{day_text(local(at).date())}, {clock_text(local(at).hour * 60 + local(at).minute)}",
     "json": safe_json,
 }
 

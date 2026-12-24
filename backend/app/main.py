@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 from starlette.concurrency import run_in_threadpool
 
-from app.api import bookings, crew, demo, errors, files, inquiries, office, payments, plans, portal, session
+from app.api import bookings, crew, demo, errors, files, inquiries, office, payments, plans, portal, proof, session
 from app.core.database import Role, open_session
 from app.core.errors import not_found
 from app.core.gate import Gate
@@ -55,7 +55,7 @@ def health(request: Request) -> dict[str, Any]:
 
 ROUTERS = (
     plans.router, plans.items, bookings.router, session.router, portal.router, crew.router, files.router, office.router, payments.router, demo.router,
-    inquiries.router,
+    inquiries.router, proof.router,
 )  # fmt: skip
 for module in ROUTERS:
     app.include_router(module, prefix="/api")

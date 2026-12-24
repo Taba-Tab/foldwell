@@ -1,0 +1,133 @@
+/* The page "Try to break it". A white outline is only drawn, paper is what has really happened. */
+
+.proof { padding: clamp(1.2rem, 4vh, 3rem) var(--edge) 4rem; color: var(--on-sheet); }
+.proof code { font: 500 0.9063rem/1.45 ui-monospace, 'Cascadia Mono', Consolas, monospace; overflow-wrap: anywhere; }
+
+.proof-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 33rem); gap: 2.4rem clamp(2rem, 6vw, 7rem); align-items: start; padding-bottom: clamp(2.4rem, 6vh, 4rem); }
+.proof-head > div { display: grid; gap: 1.5rem; }
+.proof h1 { max-width: 7ch; font-size: clamp(3.6rem, 10.4vw, 10.4rem); line-height: 0.84; letter-spacing: -0.022em; }
+.proof .lead { max-width: 39rem; font-size: clamp(1.15rem, 1.5vw, 1.45rem); line-height: 1.36; font-weight: 500; }
+.proof-start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; }
+.proof-start span { flex: 1 1 18rem; max-width: 27rem; color: var(--on-sheet-soft); }
+
+/* All results in one ruled box, like the list of changes on a plan */
+.board { border: 3px solid var(--ink); background: var(--paper); color: var(--ink); font-variant-numeric: tabular-nums; }
+.board h2 { padding: 1rem 1.1rem 0.95rem; font-size: 1.95rem; }
+.board li { display: grid; grid-template-columns: minmax(0, 1fr) 9.4rem; border-top: var(--rule) solid var(--ink); }
+.board a { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: center; font-weight: 620; line-height: 1.2; text-decoration: none; }
+.board a:hover { background: var(--butter-soft); }
+.board a:hover .board-name { text-decoration: underline; }
+.board-number { align-self: stretch; display: grid; place-items: center; border-right: var(--rule) solid var(--ink); font: 800 1.45rem/1 var(--head); font-stretch: 75%; }
+.board-name { padding: 0.55rem 0.8rem; }
+.board .state { padding: 0.55rem 0.8rem; border-left: var(--rule) solid var(--ink); font-size: 0.9375rem; line-height: 1.2; }
+.board-sum { padding: 0.75rem 1.1rem 0.8rem; border-top: var(--rule) solid var(--ink); }
+.board :focus-visible { outline-color: var(--tomato-dark); outline-offset: -3px; }
+
+.attack { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 1.8rem clamp(2rem, 4.4vw, 5rem); padding: clamp(2rem, 5vh, 3.2rem) 0; border-top: 1.5px solid rgb(255 255 255 / 0.4); scroll-margin-top: var(--tour, 0rem); }
+.attack-words { align-self: start; display: grid; justify-items: start; gap: 1.35rem; }
+.attack h2 { font-size: clamp(2.3rem, 3.5vw, 3.2rem); line-height: 0.95; }
+.attack-number { color: var(--on-sheet-soft); margin-right: 0.16em; }
+.attack dl { display: grid; gap: 0.85rem; }
+.attack dt { font-size: 0.9375rem; color: var(--on-sheet-soft); }
+.attack .button { min-width: 11rem; box-shadow: none; }
+.attack-source { padding-top: 1.1rem; border-top: 1.5px solid rgb(255 255 255 / 0.4); }
+.attack-source code { display: block; }
+.attack-message { display: grid; gap: 0.35rem; width: 100%; font-weight: 600; }
+.attack-message textarea { width: 100%; padding: 0.6rem 0.75rem; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font-weight: 450; line-height: 1.45; resize: vertical; }
+
+.attack-result { min-width: 0; display: grid; align-items: start; }
+.attack-empty { min-height: 15rem; height: 100%; display: grid; align-content: center; justify-items: center; gap: 0.4rem; padding: 2rem; border: 1.5px dashed var(--on-sheet); text-align: center; }
+.attack-empty p:first-child { font: 800 1.75rem/1.1 var(--head); font-stretch: 75%; }
+.attack-empty p + p { max-width: 26rem; color: var(--on-sheet-soft); }
+.is-running .attack-result { position: relative; }
+.is-running .attack-result::after { content: ''; position: absolute; inset: auto 0 0; height: 5px; background: var(--butter); transform-origin: 0 50%; animation: runs 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes runs { from { scale: 0 1; } to { scale: 0.96 1; } }
+
+/* The result unfolds from its upper edge */
+.run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem 0; padding-bottom: 1.7rem; background: var(--paper); color: var(--ink); transform-origin: 50% 0; animation: unfold 0.42s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
+@keyframes unfold { from { transform: perspective(90rem) rotateX(-74deg); opacity: 0.4; } }
+.run > * { margin-inline: 1.5rem; }
+.run > :is(.run-block, .run-before, .timeline) { grid-column: 1 / -1; }
+.run :focus-visible { outline-color: var(--tomato-dark); }
+.run-block { margin: 0 !important; display: flex !important; flex-wrap: wrap; gap: 0 !important; border: 3px solid var(--ink); font-variant-numeric: tabular-nums; }
+.run-block .cell { flex: 1 1 auto; padding: 0.55rem 1.1rem 0.6rem; border-right: var(--rule) solid var(--ink); }
+.run-block .cell:first-child { flex-grow: 2; background: var(--ok-soft); }
+.is-broken .run-block .cell:first-child { background: var(--tomato-soft); }
+.run-block .cell:last-child { border-right: 0; }
+.run-block dt { font-size: 0.875rem; line-height: 1.25; color: var(--ink-soft); }
+.run-block dd { font-size: 1.125rem; font-weight: 650; line-height: 1.3; white-space: nowrap; }
+.run-block .cell:first-child dd { font: 800 1.75rem/1.05 var(--head); font-stretch: 75%; }
+.run-before { max-width: 47rem; font-size: 1.125rem; }
+
+.timeline-plot { position: relative; }
+.timeline svg { overflow: visible; touch-action: pan-y; }
+.timeline .grid { stroke: var(--paper-3); }
+.timeline .floor, .timeline .stroke { stroke: var(--ink); stroke-width: 1.5; }
+.timeline text { font: 500 0.875rem var(--text); fill: var(--ink); }
+.timeline .time { fill: var(--ink-soft); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.timeline .words { font-weight: 620; }
+.timeline .in-won, .timeline .in-wrong { fill: #fff; }
+.bar.is-won { fill: #1a35b8; }
+.bar.is-refused { fill: var(--paper); stroke: var(--ink); stroke-width: 1.25; }
+.bar.is-work { fill: #7b8ddb; }
+.bar.is-wrong { fill: var(--tomato-dark); }
+.timeline figcaption { display: flex; flex-wrap: wrap; gap: 0.2rem 1.3rem; margin-bottom: 0.7rem; font-size: 0.9375rem; }
+.key { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 620; }
+.key::before { content: ''; width: 1.5rem; height: 0.55rem; }
+.key.is-won::before { background: #1a35b8; }
+.key.is-refused::before { box-shadow: inset 0 0 0 1.25px var(--ink); }
+.key.is-work::before { height: 2px; background: #7b8ddb; }
+.key.is-wrong::before { background: var(--tomato-dark); }
+.timeline-tip { position: absolute; z-index: 2; width: max-content; max-width: 18rem; padding: 0.35rem 0.6rem; background: var(--ink); color: #fff; font-size: 0.875rem; line-height: 1.35; pointer-events: none; }
+.timeline details { margin-top: 0.5rem; font-size: 0.9063rem; }
+.timeline summary { width: fit-content; cursor: pointer; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.timeline table { width: 100%; margin-top: 0.6rem; border-collapse: collapse; }
+.timeline :is(th, td) { padding: 0.25rem 0.8rem 0.25rem 0; border-bottom: 1px solid var(--ink-line); text-align: left; }
+.timeline :is(th, td):nth-child(n + 3) { text-align: right; white-space: nowrap; }
+
+.run-steps { display: grid; align-content: start; }
+.run-steps li { display: grid; grid-template-columns: 4.4rem 2.7rem minmax(0, 1fr); gap: 0 0.7rem; padding: 0.5rem 0; border-top: 1px solid var(--ink-line); line-height: 1.42; }
+.run-steps li:first-child { border-top: var(--rule) solid var(--ink); }
+.run-time { text-align: right; color: var(--ink-soft); white-space: nowrap; }
+.run-steps .is-sent b { font-weight: 500; color: var(--ink-soft); }
+.run-counts { align-self: start; width: calc(100% - 3rem); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.run-counts :is(th, td) { padding: 0.5rem 0 0.5rem 1rem; border-bottom: 1px solid var(--ink-line); text-align: left; vertical-align: top; font-weight: 500; line-height: 1.42; }
+.run-counts :is(th, td):first-child { padding-left: 0; }
+.run-counts td { font-weight: 650; }
+.run-counts thead :is(th, td) { white-space: nowrap; padding-block: 0 0.35rem; border-bottom: var(--rule) solid var(--ink); font-size: 0.875rem; font-weight: 550; color: var(--ink-soft); }
+.run-letter { grid-column: 1 / -1; display: grid; gap: 0.6rem; max-width: 47rem; }
+.run-letter h3 { font-size: 1.45rem; }
+.run-letter blockquote { display: grid; gap: 0.7rem; margin: 0; padding: 1.1rem 1.3rem 1.2rem; border: 1.5px solid var(--ink); background: #fff; line-height: 1.45; white-space: pre-line; }
+.run-subject { font-weight: 700; }
+
+.by-hand { display: grid; gap: 1.1rem; padding: clamp(2rem, 5vh, 3.2rem) 0 0; border-top: 1.5px solid rgb(255 255 255 / 0.4); }
+.by-hand h2 { font-size: clamp(2.3rem, 3.5vw, 3.2rem); }
+.by-hand dl > div { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 0.4rem clamp(2rem, 4.4vw, 5rem); padding: 1rem 0; border-top: 1.5px solid rgb(255 255 255 / 0.4); }
+.by-hand dt { font-weight: 700; }
+.by-hand time { display: block; font-weight: 450; color: var(--on-sheet-soft); }
+.by-hand code { display: block; margin-top: 0.3rem; color: var(--on-sheet-soft); }
+
+/* The words stay beside a long result. */
+@media (min-width: 961px) and (min-height: 780px) {
+  .attack-words { position: sticky; top: calc(var(--tour, 0rem) + 1.4rem); }
+}
+@media (max-width: 1180px) {
+  .proof-head { grid-template-columns: minmax(0, 1fr); }
+  .board { max-width: 40rem; }
+  .run { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 960px) {
+  .attack { grid-template-columns: minmax(0, 1fr); }
+  .attack-empty { min-height: 10rem; }
+  .by-hand dl > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .board li { grid-template-columns: minmax(0, 1fr) 8.6rem; }
+  .board .state { padding-inline: 0.6rem 0.4rem; font-size: 0.875rem; }
+  .run > * { margin-inline: 1rem; }
+  .run-counts { width: calc(100% - 2rem); }
+  .run-time { text-align: left; }
+  .run-block .cell { flex-basis: 50%; padding-inline: 0.8rem; border-bottom: var(--rule) solid var(--ink); margin-bottom: calc(-1 * var(--rule)); }
+  .run-steps li { grid-template-columns: 4rem minmax(0, 1fr); }
+  .run-steps li > span:last-child { grid-column: 1 / -1; }
+}

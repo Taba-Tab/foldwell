@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block body_class %}on-sheet proof-page{% endblock %}
+{% block content %}
+<div class="proof on-blue">
+  <header class="proof-head">
+    <div>
+      <h1>Try to break it.</h1>
+      <p class="lead">Eight things that go wrong in real rental companies. Each button makes a temporary copy of the company and attacks it with real requests, through the same code that customers use.</p>
+      <p class="proof-start" data-start hidden><button class="button" type="button" data-all>Run all eight</button> <span>It takes about fifteen seconds. Nothing is played back, and a run that fails is shown as failed.</span></p>
+      <noscript><p class="notice">The buttons need JavaScript, and it is switched off here. Below stands what each attack does, why it fails, and the automated test that does the same.</p></noscript>
+    </div>
+    <section class="board" aria-labelledby="board">
+      <h2 id="board">The eight attacks</h2>
+      <ol>
+        {% for card in cards %}
+        <li><a href="#{{ card.slug }}"><span class="board-number">{{ loop.index }}</span><span class="board-name">{{ card.title }}</span></a><span class="state state-off" data-mark="{{ card.slug }}">Not run yet</span></li>
+        {% endfor %}
+      </ol>
+      <p class="board-sum" data-sum>Press a button, and the results stand here.</p>
+      <p class="hidden" role="status" data-say></p>
+    </section>
+  </header>
+  {% for card in cards %}
+  <section class="attack" id="{{ card.slug }}" aria-labelledby="{{ card.slug }}-title" data-attack="{{ card.slug }}">
+    <div class="attack-words">
+      <h2 id="{{ card.slug }}-title"><span class="attack-number">{{ loop.index }}</span> {{ card.title }}</h2>
+      <dl>
+        <div><dt>The attack</dt><dd>{{ card.attack }}</dd></div>
+        <div><dt>What must happen</dt><dd>{{ card.wanted }}</dd></div>
+        <div><dt>Why it holds</dt><dd>{{ card.reason }}</dd></div>
+      </dl>
+      {% if card.slug == "fool-the-assistant" %}
+      <label class="attack-message" data-field hidden><span>The message. Write a worse one if you like.</span><textarea rows="5" maxlength="600">{{ message }}</textarea></label>
+      {% endif %}
+      <button class="button button-second" type="button" data-run hidden><span data-word>Try it</span> <span class="hidden">({{ card.title }})</span></button>
+      {% set file, name = card.test.split("::") %}
+      <dl class="attack-source">
+        <div><dt>Automated test</dt><dd><code>{{ name | breakable }}</code><code>{{ file | breakable }}</code></dd></div>
+        <div><dt>Code</dt><dd><code>{{ card.code | breakable }}</code></dd></div>
+      </dl>
+    </div>
+    <div class="attack-result" data-result>
+      {% set record = records[card.slug] %}
+      <div class="attack-empty">
+        <p>Drawn, but not run yet.</p>
+        <p data-empty>{% if record.runs %}Visitors have run this attack {{ "once" if record.runs == 1 else "%s times" % "{:,}".format(record.runs) }} on this server, last on {{ record.last | moment }}. The app has held {{ "every time" if record.held == record.runs else "%s of %s times" % ("{:,}".format(record.held), "{:,}".format(record.runs)) }}.{% else %}Nobody has run this attack on this server yet.{% endif %}</p>
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+  {% if by_hand %}
+  <section class="by-hand" aria-labelledby="by-hand">
+    <h2 id="by-hand">Checked by hand</h2>
+    <p>Some things cannot run behind a button. They were done by a person, on the day beside them.</p>
+    <dl>
+      {% for check in by_hand %}
+      <div><dt>{{ check.title }}<time datetime="{{ check.day.isoformat() }}">{{ check.day | long_day }}</time></dt><dd>{{ check.result }} <code>{{ check.paper }}</code></dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

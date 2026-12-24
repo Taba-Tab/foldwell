@@ -67,7 +67,7 @@ def _hold_plan(ctx: Context, plan: Plan) -> str:
             422, "outside_area", "Our trucks do not drive to this ZIP code. Write to us, and we will see what is possible.", {"zip": "Outside our area."}
         )
     # Look first, with all locks, and write afterwards. The order number comes last, because everybody needs that row.
-    missing = lock_and_check(ctx, quote.uses)
+    missing = lock_and_check(ctx, quote.uses, document.answers.event_date)
     if missing:
         raise NotFree(missing, document.answers.event_date)
     order = new_order(ctx, document, quote, OrderState.HELD, plan)

@@ -107,7 +107,7 @@ def three_versions(ctx: Context, answers: Answers, discount: Decimal = ZERO) -> 
 
 
 def availability(ctx: Context, document: PlanDocument, quote: Quote, own: list[Use], ways: bool = True) -> AvailabilityOut:
-    missing = shortages(ctx, quote.uses, own)
+    missing = shortages(ctx, quote.uses, own, document.answers.event_date)
     if not missing:
         return AvailabilityOut(free=True, message=f"Everything is free on {day_text(document.answers.event_date)}.")
     return AvailabilityOut(

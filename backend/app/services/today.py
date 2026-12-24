@@ -83,6 +83,7 @@ def _lost_payments(ctx: Context) -> Iterator[Task]:
         title, text, button = {
             "paid_too_late": (f"{paid} paid, but nothing is booked", "The payment came after the hold, and something is taken now.", "Find a way"),
             "paid_after_cancel": (f"{paid} paid for a cancelled order", "The money has to go back.", "Send it back"),
+            "paid_too_little": (f"Only {paid} paid", "The payment is lower than the amount that we have asked for.", "Look at it"),
             "refund_failed": ("A refund did not arrive", "The payment provider has sent it back to us.", "Try it again"),
         }.get(order.needs_person, ("This order needs a person", order.needs_person, "Look at it"))
         yield Task("payment", title, f"{_about(order)}. {text}", button, _order_link(order), order.id)

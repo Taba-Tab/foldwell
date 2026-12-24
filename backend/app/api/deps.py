@@ -14,7 +14,7 @@ from fastapi import Depends, Request
 from app.core.database import Role
 from app.core.errors import AppError
 from app.core.limits import limit, visitor_of
-from app.core.security import same
+from app.core.security import cookie_name, same
 from app.core.settings import get_settings
 from app.models import MemberRole
 from app.services.context import Context, work_in
@@ -32,11 +32,6 @@ class Access(StrEnum):
 
 ALLOWED = {Access.CREW: {MemberRole.CREW}, Access.OFFICE: {MemberRole.OFFICE, MemberRole.OWNER}, Access.OWNER: {MemberRole.OWNER}}
 SAFE = ("GET", "HEAD", "OPTIONS")
-
-
-def cookie_name() -> str:
-    """With the prefix __Host- a browser only accepts the cookie over HTTPS and from exactly this address."""
-    return "__Host-foldwell" if get_settings().cookie_secure else "foldwell_session"
 
 
 def browser_of(request: Request) -> Browser:

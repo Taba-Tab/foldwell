@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { type APIResponse, type Page, expect, test as base } from '@playwright/test'
 
 /** Every test watches the console of the browser. `allowed`: messages that a test expects, for example without a signal. */
@@ -35,6 +36,14 @@ export const role = (page: Page, name: 'visitor' | 'customer' | 'office' | 'crew
 export const clock = (page: Page, day: string, minute = 420) => api(page, '/demo/clock', { day, minute })
 
 export const addDays = (day: string, count: number) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10)
+
+/** No problem that axe can find on the page as it is now. Movements have to be over, because a half-visible text has a wrong contrast. */
+export async function accessible(page: Page, name: string): Promise<void> {
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))))
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze()
+  const problems = violations.map(({ id, help, nodes }) => `${id}: ${help}\n${nodes.slice(0, 4).map((node) => `    ${node.target.join(' ')}  ${node.failureSummary?.split('\n')[1] ?? ''}`).join('\n')}`)
+  expect(problems, `accessibility of ${name}`).toEqual([])
+}
 
 /** Waits until the model stands still, all pictures are there and two more frames have passed. */
 export async function settled(page: Page): Promise<void> {

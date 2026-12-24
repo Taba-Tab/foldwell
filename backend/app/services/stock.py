@@ -73,27 +73,30 @@ def stock_between(ctx: Context, item_ids: Iterable[int], first: date, last: date
     return found
 
 
-def shortages(ctx: Context, uses: Sequence[Use], own: Sequence[Use] = ()) -> list[Shortage]:
+def shortages(ctx: Context, uses: Sequence[Use], own: Sequence[Use] = (), event_date: date | None = None) -> list[Shortage]:
     """What is not free. Pieces that the order already has (`own`) count as free. A look only, nothing is locked."""
     if not uses:
         return []
     first, last = min(use.first_day for use in uses), max(use.last_day for use in uses)
     stock = stock_between(ctx, [use.item_id for use in uses], first, last)
     mine = changes([], own)
-    return _missing(ctx, uses, {key: value.free + mine.get(key, 0) for key, value in stock.items()})
+    return _missing(ctx, uses, {key: value.free + mine.get(key, 0) for key, value in stock.items()}, event_date)
 
 
-def _missing(ctx: Context, uses: Sequence[Use], free: Mapping[Key, int]) -> list[Shortage]:
-    """The worst day of every item that is not free. Two uses of the same item count together."""
-    wanted = changes([], uses)
-    worst: dict[int, Shortage] = {}
+def _missing(ctx: Context, uses: Sequence[Use], free: Mapping[Key, int], event_date: date | None) -> list[Shortage]:
+    """The worst day of every item that is not free. Two uses of the same item count together.
+
+    If several days are equally bad, the day of the event counts, because this is the day that a customer thinks of.
+    """
     by_id = load_catalog(ctx).by_id
-    for (item_id, day), quantity in sorted(wanted.items()):
-        left = max(0, free[(item_id, day)])
-        if left < quantity and (item_id not in worst or left < worst[item_id].free):
-            item = by_id[item_id]
-            worst[item_id] = Shortage(item_id, item.code, item.name, quantity, left, day)
-    return sorted(worst.values(), key=lambda shortage: shortage.item_id)
+    worst: dict[int, tuple[tuple[int, bool, date], int]] = {}
+    for (item_id, day), quantity in changes([], uses).items():
+        rank = (max(0, free[(item_id, day)]), day != event_date, day)
+        if rank[0] < quantity and (item_id not in worst or rank < worst[item_id][0]):
+            worst[item_id] = rank, quantity
+    return [
+        Shortage(item_id, by_id[item_id].code, by_id[item_id].name, quantity, left, day) for item_id, ((left, _, day), quantity) in sorted(worst.items())
+    ]
 
 
 # ---------------------------------------------------------------- taking and giving back
@@ -145,9 +148,9 @@ def lock_days(ctx: Context, keys: Iterable[Key]) -> dict[Key, DayStock]:
     return {(row.item_id, row.day): DayStock(row.owned, row.held, row.booked, row.repair, row.partner) for row in rows}
 
 
-def lock_and_check(ctx: Context, uses: Sequence[Use]) -> list[Shortage]:
+def lock_and_check(ctx: Context, uses: Sequence[Use], event_date: date) -> list[Shortage]:
     """What is not free, checked under the lock. Until the end of the transaction nobody else can take these pieces."""
-    return _missing(ctx, uses, {key: day.free for key, day in lock_days(ctx, changes([], uses)).items()})
+    return _missing(ctx, uses, {key: day.free for key, day in lock_days(ctx, changes([], uses)).items()}, event_date)
 
 
 def reservations(ctx: Context, order_id: int) -> list[Reservation]:
@@ -160,10 +163,11 @@ def uses_of(ctx: Context, order_id: int) -> list[Use]:
     return [_use(row) for row in reservations(ctx, order_id)]
 
 
-def reserve(ctx: Context, order: Order, uses: Sequence[Use], state: ReservationState) -> list[Shortage]:
+def reserve(ctx: Context, order: Order, uses: Sequence[Use], state: ReservationState, event_date: date | None = None) -> list[Shortage]:
     """Gives the order exactly these pieces instead of what it had before. All or nothing.
 
-    The caller has locked the order. If something is missing, nothing changes and the list says what.
+    The caller has locked the order. If something is missing, nothing changes and the list says what. `event_date` is the
+    new day of an order that is about to move.
     """
     old = reservations(ctx, order.id)
     before = {kind: changes([], [_use(row) for row in old if row.state == kind]) for kind in (ReservationState.HELD, ReservationState.BOOKED)}
@@ -171,7 +175,7 @@ def reserve(ctx: Context, order: Order, uses: Sequence[Use], state: ReservationS
     keys = set(before[ReservationState.HELD]) | set(before[ReservationState.BOOKED]) | set(after)
     stock = lock_days(ctx, keys)
     free = {key: stock[key].free + before[ReservationState.HELD].get(key, 0) + before[ReservationState.BOOKED].get(key, 0) for key in keys}
-    missing = _missing(ctx, uses, free)
+    missing = _missing(ctx, uses, free, event_date or order.event_date)
     if missing:
         return missing
     ordered = sorted(keys)

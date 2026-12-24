@@ -144,15 +144,30 @@ def press(reference: str, button: Button) -> SimulatorPage | None:
         if button == Button.DECLINE:
             # Like at Stripe, a declined card leaves the page open, so the customer can try another card.
             return page
-        early = event_body("checkout.session.expired", page_object(page) | {"status": "expired"})
-        page.status, page.payment_status = "complete", "paid"
-        paid = event_body("checkout.session.completed", page_object(page))
+        early, paid = expired_message(page), complete(page)
         if button == Button.WRONG_ORDER:
             send(db, early, workspace)
         send(db, paid, workspace, LATE if button == Button.SEND_LATE else timedelta(0))
         if button == Button.SEND_TWICE:
             send(db, paid, workspace)
         return page
+
+
+def expired_message(page: SimulatorPage) -> bytes:
+    return event_body("checkout.session.expired", page_object(page) | {"status": "expired", "payment_status": "unpaid", "payment_intent": None})
+
+
+def complete(page: SimulatorPage) -> bytes:
+    """The money is there. Returns the message about it, which nobody has sent yet."""
+    page.status, page.payment_status = "complete", "paid"
+    return event_body("checkout.session.completed", page_object(page))
+
+
+def pay_silently(reference: str) -> tuple[bytes, bytes]:
+    """Somebody pays, and the messages stay here: "expired" and "paid". The proof page sends them itself, twice, late or in the wrong order."""
+    with open_session(Role.APP) as db, db.begin():
+        page = db.get_one(SimulatorPage, reference, with_for_update=True)
+        return expired_message(page), complete(page)
 
 
 def close_old_pages() -> int:
@@ -162,5 +177,5 @@ def close_old_pages() -> int:
         pages = list(db.scalars(old.with_for_update(skip_locked=True)))
         for page in pages:
             page.status = "expired"
-            send(db, event_body("checkout.session.expired", page_object(page)), page.details["labels"].get("workspace"))
+            send(db, expired_message(page), page.details["labels"].get("workspace"))
         return len(pages)

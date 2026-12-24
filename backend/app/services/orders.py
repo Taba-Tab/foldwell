@@ -163,7 +163,7 @@ def difference(ctx: Context, order: Order, document: PlanDocument, discount: Dec
         items=count_changes(before, quote.counts, load_catalog(ctx).names),
         old_total=current.total,
         new_total=quote.total,
-        missing=shortages(ctx, quote.uses, uses_of(ctx, order.id)),
+        missing=shortages(ctx, quote.uses, uses_of(ctx, order.id), document.answers.event_date),
         quote=quote,
     )
 
@@ -181,7 +181,7 @@ def change_order(ctx: Context, order: Order, document: PlanDocument, reason: str
         raise AppError(409, "too_late", f"This order is {STATE_WORDS[order.state].lower()}. Its plan cannot change any more.")
     change = difference(ctx, order, document, discount)
     if order.state in STOCK_STATE:
-        missing = reserve(ctx, order, change.quote.uses, STOCK_STATE[order.state])
+        missing = reserve(ctx, order, change.quote.uses, STOCK_STATE[order.state], document.answers.event_date)
         if missing:
             raise NotFree(missing, document.answers.event_date)
     old_day, answers = order.event_date, document.answers

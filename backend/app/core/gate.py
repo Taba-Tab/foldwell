@@ -9,6 +9,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.errors import body
 from app.core.logs import log, new_number, request_number
+from app.core.security import cookie_name
 from app.core.settings import get_settings
 
 CHANGES = ("POST", "PUT", "PATCH", "DELETE")
@@ -117,8 +118,6 @@ class Gate:
 
 
 def cookie(token: str, seconds: int = 14 * 86400) -> str:
-    from app.api.deps import cookie_name
-
     secure = "; Secure" if get_settings().cookie_secure else ""
     return f"{cookie_name()}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={seconds}{secure}"
 

@@ -25,6 +25,7 @@ from app.services.context import SYSTEM, CompanyFacts, work_in
 from app.services.ledger import add_entry, entries, first_charge, money_of
 from app.services.orders import lock_order, order_by_code, version_of
 from app.services.payments import check_payment, receive, settle, start_payment
+from app.services.today import today as today_page
 from app.services.workspaces import move_clock
 from tests.helpers import book, booked, get_order, last_payment, pay, pieces_only, saturday, stock_differs
 
@@ -160,6 +161,20 @@ def test_paid_too_late_and_the_tent_is_gone(company: CompanyFacts) -> None:
         assert letter and "Tent 40 by 60 ft" in letter.text_body and "all of your money back" in letter.text_body
         assert cancel_terms(ctx, order_by_code(ctx, code)).refund == money_of(ctx, order.id).paid
         assert stock_differs(ctx) == []
+
+
+def test_less_money_than_we_have_asked_for_books_nothing(company: CompanyFacts) -> None:
+    """Our page asks for our amount, so this should never happen. If it does, the money is recorded and a person decides."""
+    code = a_booking(company)
+    reference = start_payment(company, SYSTEM, code).rsplit("/", 1)[1]
+    deliver(paid_message(reference, amount_total=100))
+    run_all(company.id)
+    order = get_order(company, code)
+    assert order.state == OrderState.HELD and order.needs_person == "paid_too_little"
+    assert payments_in_ledger(company, code) == [Decimal("-1.00")]
+    with work_in(company) as ctx:
+        first = today_page(ctx)["now"][0]
+        assert first["kind"] == "payment" and "$1.00" in first["title"]
 
 
 def test_a_declined_card_books_nothing_and_leaves_the_page_open(company: CompanyFacts) -> None:
