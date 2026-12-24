@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{{ letter.subject }}</title></head>
+<body style="margin:0;padding:24px 12px;background:#e8ecfb;font-family:'Hanken Grotesk',Helvetica,Arial,sans-serif;color:#14205c;font-size:16px;line-height:1.55">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fffaf0">
+<tr><td style="background:#1a35b8;color:#ffffff;padding:20px 28px;font-size:22px;font-weight:800">{{ business.name }}</td></tr>
+<tr><td style="padding:28px">
+<p style="margin:0 0 16px">{{ greeting }}</p>
+{% for paragraph in letter.paragraphs %}<p style="margin:0 0 16px">{{ paragraph }}</p>
+{% endfor %}
+{% if letter.facts %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:8px 0 24px">
+{% for label, value in letter.facts %}<tr><td style="border:1px solid #14205c;padding:8px 12px;width:38%;color:#46508a;font-size:14px">{{ label }}</td>
+<td style="border:1px solid #14205c;padding:8px 12px;font-weight:600">{{ value }}</td></tr>
+{% endfor %}</table>{% endif %}
+{% if letter.button %}<p style="margin:0 0 24px"><a href="{{ letter.button[1] }}" style="display:inline-block;background:#d2331a;color:#ffffff;padding:12px 20px;font-weight:700;text-decoration:none">{{ letter.button[0] }}</a></p>{% endif %}
+<p style="margin:0">{{ letter.closing }}<br>{{ business.name }}</p>
+</td></tr>
+<tr><td style="border-top:1px solid #14205c;padding:16px 28px;color:#46508a;font-size:13px">{{ business.phone }}, {{ business.hours }}<br>{{ business.street }}, {{ business.city }}<br>
+Concept project by TabaTab. {{ business.name }} is an invented company.</td></tr>
+</table></td></tr></table>
+</body>
+</html>

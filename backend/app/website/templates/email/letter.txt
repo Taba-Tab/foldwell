@@ -1,0 +1,23 @@
+{{ greeting }}
+
+{% for paragraph in letter.paragraphs -%}
+{{ paragraph }}
+
+{% endfor -%}
+{% if letter.facts -%}
+{% for label, value in letter.facts -%}
+{{ label }}: {{ value }}
+{% endfor %}
+{% endif -%}
+{% if letter.button -%}
+{{ letter.button[0] }}:
+{{ letter.button[1] }}
+
+{% endif -%}
+{{ letter.closing }}
+{{ business.name }}
+{{ business.phone }}, {{ business.hours }}
+{{ business.street }}, {{ business.city }}
+
+--
+Concept project by TabaTab. {{ business.name }} is an invented company.
