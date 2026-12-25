@@ -111,7 +111,7 @@ class Paper:
         self.canvas = CountedPages(self.buffer, self._foot)
         self.canvas.setTitle(title)
         self.canvas.setAuthor(business)
-        self.canvas.setCreator("Foldwell, a concept project by TabaTab")
+        self.canvas.setCreator(business)
         self.wide = False
         self.y = self.height - MARGIN
 

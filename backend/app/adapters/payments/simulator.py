@@ -15,7 +15,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.adapters.payments.base import Message, OpenedPage, PageRequest, checked_message, parse_message
+from app.adapters.payments.base import API_VERSION, Message, OpenedPage, PageRequest, checked_message, parse_message
 from app.adapters.payments.signature import sign
 from app.core.clock import utc_now
 from app.core.database import Role, open_session
@@ -52,7 +52,7 @@ def event_body(kind: str, thing: dict[str, Any], event_id: str = "") -> bytes:
     event = {
         "id": event_id or new_id("evt_test"),
         "object": "event",
-        "api_version": "2026-12-16.endive",
+        "api_version": API_VERSION,
         "created": int(utc_now().timestamp()),
         "livemode": False,
         "type": kind,

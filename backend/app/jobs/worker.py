@@ -16,8 +16,9 @@ from app.core.limits import forget_old_hits
 from app.core.logs import log
 from app.jobs import handlers as handlers  # tells the queue who does which job
 from app.jobs.queue import bell, rescue_lost, run_all
-from app.models import Job, JobState, SimulatorPage
+from app.models import ErrorNote, Job, JobState, ProofRun, SimulatorPage
 from app.services.demo import keep_fresh
+from app.services.files import delete_lost_files
 from app.services.sessions import forget_old_sessions
 from app.services.sign_in import forget_old_links
 from app.services.upkeep import look_after_all
@@ -50,10 +51,13 @@ def clean_up() -> None:
     with open_session(Role.APP) as db, db.begin():
         db.execute(delete(Job).where(Job.state == JobState.DONE, Job.finished_at < now - timedelta(days=2)))
         db.execute(delete(SimulatorPage).where(SimulatorPage.created_at < now - timedelta(days=9)))
+        db.execute(delete(ProofRun).where(ProofRun.at < now - timedelta(days=90)))
+        db.execute(delete(ErrorNote).where(ErrorNote.at < now - timedelta(days=90)))
 
 
 CHORES = [
     Chore(15, close_old_pages), Chore(60, keep_fresh), Chore(60, delete_ended), Chore(60, rescue_lost), Chore(600, clean_up), Chore(1800, look_after_all),
+    Chore(21_600, delete_lost_files),
 ]  # fmt: skip
 
 

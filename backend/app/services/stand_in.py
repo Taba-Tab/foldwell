@@ -73,7 +73,7 @@ class Phone:
         self.tell(leave - 3, "sign", name=scene.signer, lines=scribble(scene.signer))
 
     def photo(self, minute: int) -> None:
-        picture = PHOTOS / "setup.webp"
+        picture = PHOTOS / f"setup-{self.order.event_kind}.webp"
         known = self.ctx.db.scalar(select(Photo.id).where(Photo.stop_id == self.stop.id, Photo.purpose == "setup").limit(1))
         if picture.exists() and known is None:
             then = Context(self.ctx.db, self.ctx.company, self.crew[0], at_local(self.day, minute))

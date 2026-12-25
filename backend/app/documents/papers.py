@@ -6,6 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from app.core.clock import clock_text, day_text, local
+from app.core.settings import get_settings
 from app.documents.paper import BOLD, HEAD, SOFT, TEXT, Cell, Column, Paper, wrap
 from app.domain.planning.sheet import print_scale
 from app.domain.planning.words import describe, tents_line
@@ -13,7 +14,12 @@ from app.domain.prices import dollars
 from app.schemas.plans import LineOut, PlanDocument
 from app.services.company_settings import Business
 
-NOTE = "Concept project by TabaTab. Foldwell is an invented company, and this document has no legal effect."
+
+def note() -> str:
+    """The foot of every page. Only in the demo is the company invented."""
+    return "Concept project by TabaTab. Foldwell is an invented company, and this document has no legal effect." if get_settings().demo_mode else ""
+
+
 PLAN_WIDTH, PLAN_HEIGHT = 720.0, 396.0  # 10 by 5.5 inches, the size that print_scale works with
 
 
@@ -47,7 +53,7 @@ class OrderFacts:
 
 def start(facts: OrderFacts, name: str, printed_on: date) -> Paper:
     """The head of a letter: company on the left, document on the right."""
-    business, paper = facts.business, Paper(f"{name} {facts.number}", facts.business.name, NOTE)
+    business, paper = facts.business, Paper(f"{name} {facts.number}", facts.business.name, note())
     top = paper.height - 48
     paper.put(business.name, paper.left, top - 22, 30, HEAD)
     paper.put(f"{business.street}, {business.city}", paper.left, top - 38, 8.5, TEXT, SOFT)
@@ -143,7 +149,7 @@ def plan_page(paper: Paper, facts: OrderFacts, last: Sequence[Cell], first: bool
 
 def plan_sheet(facts: OrderFacts, state: str) -> bytes:
     """For the printer: the plan to scale, and the list with every price."""
-    paper = Paper(f"Plan, {facts.title}", facts.business.name, NOTE)
+    paper = Paper(f"Plan, {facts.title}", facts.business.name, note())
     paper.canvas.setPageSize((792, 612))
     paper.wide = True
     plan_page(paper, facts, price_cells(facts, state), first=True)
@@ -282,7 +288,7 @@ class LoadStop:
 
 def load_list(truck: str, day: date, crew: str, stops: Sequence[LoadStop], business: Business, load: str) -> bytes:
     """One list per truck and day. What is delivered last is loaded first."""
-    paper = Paper(f"Load list {truck}, {day_text(day)}", business.name, NOTE)
+    paper = Paper(f"Load list {truck}, {day_text(day)}", business.name, note())
     top = paper.height - 48
     paper.put(truck, paper.left, top - 24, 32, HEAD)
     paper.put(day_text(day, year=True), paper.width - paper.left, top - 14, 14, HEAD, align="right")
@@ -313,7 +319,7 @@ def _load_stop(paper: Paper, number: int, stop: LoadStop) -> None:
 
 
 def setup_plan(stop: LoadStop) -> bytes:
-    paper = Paper(f"Setup plan, {stop.facts.title}", stop.facts.business.name, NOTE)
+    paper = Paper(f"Setup plan, {stop.facts.title}", stop.facts.business.name, note())
     paper.canvas.setPageSize((792, 612))
     paper.wide = True
     plan_page(paper, stop.facts, stop.cells(), first=True, name="Setup plan")

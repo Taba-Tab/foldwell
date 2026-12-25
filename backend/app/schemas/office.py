@@ -5,6 +5,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, field_validator
 
+from app.models import MemberRole
 from app.schemas.orders import Amount, Count, Email, Name, Phone, Strict, words
 from app.schemas.plans import Code, Zip
 
@@ -158,4 +159,18 @@ class NewTruckIn(Strict):
 
 
 class TruckIn(NewTruckIn):
+    is_active: bool = True
+
+
+class NewMemberIn(Strict):
+    name: Name
+    email: Email
+    phone: Phone | Literal[""] = ""
+    role: MemberRole
+
+
+class MemberIn(Strict):
+    name: Name
+    phone: Phone | Literal[""] = ""
+    role: MemberRole
     is_active: bool = True

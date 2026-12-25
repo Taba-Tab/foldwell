@@ -8,7 +8,7 @@ from app.core.clock import utc_now
 from app.core.database import Role, open_session
 from app.core.errors import AppError
 from app.core.security import digest, hash_password, new_token, password_matches
-from app.models import Customer, LinkPurpose, Member, MemberRole, SignInLink
+from app.models import Customer, LinkPurpose, LoginSession, Member, MemberRole, SignInLink
 from app.services import letters
 from app.services.context import SYSTEM, Actor, CompanyFacts, Context, find_company, moment_of, work_in
 from app.services.emails import write
@@ -97,9 +97,11 @@ def invite(ctx: Context, name: str, email: str, role: MemberRole, phone: str = "
     return member
 
 
-def send_invitation(ctx: Context, member: Member) -> None:
+def send_invitation(ctx: Context, member: Member, is_new: bool = True) -> None:
+    """Also the way back in for somebody who has forgotten the password."""
     token = _new_link(ctx, LinkPurpose.INVITE, timedelta(days=INVITE_DAYS), member_id=member.id)
-    write(ctx, "invitation", letters.invitation(ctx.actor.name, token), member.name, member.email)
+    letter = letters.invitation if is_new else letters.new_password
+    write(ctx, "invitation", letter(ctx.actor.name, token), member.name, member.email)
 
 
 def accept_invitation(token: str, password: str, old: Browser) -> Browser:
@@ -108,8 +110,11 @@ def accept_invitation(token: str, password: str, old: Browser) -> Browser:
     link, company = _use_link(token, LinkPurpose.INVITE)
     with work_in(company, SYSTEM) as ctx:
         member = ctx.db.get_one(Member, (company.id, link.member_id))
+        action = "new password" if member.password_hash else "joined"
         member.password_hash = hash_password(password)
-        ctx.as_actor(Actor(member.name, member.id, member.role)).record("member", member.id, "joined", "", member.role)
+        # Whoever knew the old password is out.
+        ctx.db.execute(delete(LoginSession).where(LoginSession.workspace_id == company.id, LoginSession.member_id == member.id))
+        ctx.as_actor(Actor(member.name, member.id, member.role)).record("member", member.id, action, "", "")
     return start_session(company, member_id=link.member_id, old=old.session)
 
 

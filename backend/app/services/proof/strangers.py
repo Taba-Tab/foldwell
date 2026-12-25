@@ -20,7 +20,7 @@ def foreign_order(stage: Stage) -> None:
     pay(owner)
     arrive(stage, FIRST, owner.paid)
     with work_in(stage.company) as ctx:
-        photo = add_photo(ctx, uuid4(), owner.order_id, None, "setup", (PHOTOS / "setup.webp").read_bytes(), "Everything stands")
+        photo = add_photo(ctx, uuid4(), owner.order_id, None, "setup", (PHOTOS / "setup-garden-wedding.webp").read_bytes(), "Everything stands")
         owner_id, stranger_id = (ctx.db.get_one(Order, (ctx.workspace_id, one.order_id)).customer_id for one in (owner, stranger))
         photo_id = photo.file_id
     event = f"/portal/events/{owner.order_id}"

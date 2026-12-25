@@ -5,19 +5,21 @@ from collections.abc import Mapping
 
 from sqlalchemy import select
 
+from app.core.settings import get_settings
 from app.models import EventIdea, GuideArticle
 from app.services import addresses
 from app.services.catalog import load_catalog, zones
 from app.services.context import Context
 
-PAGES = ("/", "/rentals", "/event-ideas", "/areas", "/how-it-works", "/prices-and-terms", "/questions", "/contact", "/privacy", "/about-this-project")
+PAGES = ("/", "/rentals", "/event-ideas", "/areas", "/how-it-works", "/prices-and-terms", "/questions", "/contact", "/privacy")
+DEMO_PAGES = ("/about-this-project",)
 # Parts of the app that search engines skip. A text may lead to them all the same.
 PARTS = ("/plan", "/tour", "/proof", "/portal")
 
 
 def public_paths(ctx: Context) -> list[str]:
     """For the sitemap, and for the test that opens all of them."""
-    catalog, paths = load_catalog(ctx), [*PAGES]
+    catalog, paths = load_catalog(ctx), [*PAGES, *(DEMO_PAGES if get_settings().demo_mode else ())]
     for group in catalog.groups.values():
         items = [item for item in catalog.items.values() if item.group_id == group.id and item.is_active]
         if items:

@@ -247,6 +247,20 @@ def set_trip(ctx: Context, truck_id: int, day: date, member_ids: list[int] | Non
     return trip
 
 
+def take_off_trucks(ctx: Context, member_id: int) -> int:
+    """Somebody leaves the company. A truck that is already on its way keeps its people, all later days need somebody else."""
+    ctx.db.flush()
+    trips = ctx.db.scalars(select(Trip).join(TripCrew, TripCrew.trip_id == Trip.id).where(TripCrew.member_id == member_id, Trip.day >= ctx.today)).all()
+    ahead = []
+    for trip in trips:
+        stops = _stops_of_trip(ctx, trip.id)
+        if not any(stop.state in FIXED for stop in stops):
+            _remember_crew(ctx, trip.id, stops)
+            ahead.append(trip.id)
+    ctx.db.execute(delete(TripCrew).where(TripCrew.trip_id.in_(ahead), TripCrew.member_id == member_id))
+    return len(ahead)
+
+
 # ---------------------------------------------------------------- a proposal for one stop
 
 

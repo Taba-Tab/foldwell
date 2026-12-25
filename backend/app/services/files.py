@@ -1,8 +1,14 @@
 """Stored files with their fingerprint and the people who may see them."""
 
 import hashlib
+from datetime import timedelta
+from itertools import batched
+
+from sqlalchemy import text
 
 from app.adapters.files import get_files
+from app.core.clock import utc_now
+from app.core.database import Role, open_session
 from app.core.errors import not_found
 from app.models import StoredFile
 from app.services.context import Context
@@ -39,3 +45,15 @@ def content(row: StoredFile | None) -> bytes:
         return get_files().read(row.storage_key)
     except FileNotFoundError as error:
         raise not_found("file") from error
+
+
+def delete_lost_files() -> int:
+    """Files of ended demo copies and of requests that failed. A file of the last two days stays, because its row may still come."""
+    files, deleted = get_files(), 0
+    for keys in batched(files.older_than(utc_now() - timedelta(days=2)), 500, strict=False):
+        with open_session(Role.APP) as db:
+            lost = list(db.scalars(text("SELECT files_without_owner(:keys)"), {"keys": list(keys)}))
+        for key in lost:
+            files.delete(key)
+        deleted += len(lost)
+    return deleted

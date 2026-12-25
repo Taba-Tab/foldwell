@@ -43,3 +43,19 @@
 /* The rules for long forms would make a hidden headline wide again. */
 .settings-form legend.hidden { width: 1px; margin: -1px; padding: 0; }
 .settings-form input[type='time'] { max-width: 9.5rem; }
+
+/* -------------------------------------------------------------- team */
+.team-table .team-work { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; justify-content: flex-end; }
+.team-table tr.is-off :is(th, td) { color: var(--ink-soft); }
+@media (max-width: 640px) {
+  .team-table tbody td:last-child { grid-column: 1 / -1; }
+  .team-table .team-work { justify-content: flex-start; }
+}
+
+/* -------------------------------------------------------------- system */
+.system-table { max-width: 72rem; margin-top: 1rem; }
+.system-table code { font-size: 0.9375rem; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .system-table tbody tr { display: block; }
+  .system-table tbody td { display: block; text-align: left; }
+}

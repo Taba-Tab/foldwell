@@ -8,6 +8,9 @@ from typing import Any, Protocol
 
 from app.adapters.payments.signature import BadSignature, check
 
+# The version of the Stripe API that this code was written for. The messages of the simulator look the same.
+API_VERSION = "2026-12-16.endive"
+
 
 @dataclass(frozen=True, slots=True)
 class PageRequest:

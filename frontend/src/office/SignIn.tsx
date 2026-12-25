@@ -33,6 +33,7 @@ export function SignIn({ isDemo, signedInAs }: { isDemo: boolean; signedInAs: st
         <Input label="Email" name="email" type="email" errors={errors} required autoComplete="username" />
         <Input label="Password" name="password" type="password" errors={errors} required autoComplete="current-password" />
         <button className="button button-blue" disabled={isBusy}>{isBusy ? 'One moment' : 'Sign in'}</button>
+        <p className="fine">Password forgotten? The owner sends you a new link from the page Team.</p>
       </form>
     </div>
   )
@@ -42,16 +43,16 @@ export function SignIn({ isDemo, signedInAs }: { isDemo: boolean; signedInAs: st
 export function Invitation() {
   const [token] = useState(() => location.hash.slice(1))
   const { errors, problem, isBusy, form } = useForm(async (values) => {
-    await post('/session/invitation', { token, password: read(values, 'password') })
-    location.assign('/office')
+    const { role } = await post<{ role: string }>('/session/invitation', { token, password: read(values, 'password') })
+    location.assign(role === 'crew' ? '/crew' : '/office')
   })
   return (
     <div className="paper-page narrow-page">
-      <header className="page-head"><h1>Welcome to the team.</h1><p className="lead">Choose a password, and you can start.</p></header>
+      <header className="page-head"><h1>Choose your password</h1><p className="lead">After that you are signed in and can start.</p></header>
       <form {...form} className="form">
         {problem && <ProblemNote problem={problem} />}
         <Input label="Your new password" name="password" type="password" errors={errors} required minLength={12} data-wrong="At least 12 characters. A short sentence is easy to remember." autoComplete="new-password" help="At least 12 characters. A short sentence is easy to remember." />
-        <button className="button button-blue" disabled={isBusy}>{isBusy ? 'One moment' : 'Save and open the office'}</button>
+        <button className="button button-blue" disabled={isBusy}>{isBusy ? 'One moment' : 'Save and start'}</button>
       </form>
     </div>
   )

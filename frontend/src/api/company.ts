@@ -157,3 +157,20 @@ export interface SettingsPage {
 
 export interface ExampleFacts { total: string; deposit: string; tent: string; size: string; words: string; document: PlanDocument; problems: string[] }
 export interface SettingsExample { now: ExampleFacts; then: ExampleFacts }
+
+// ---------------------------------------------------------------- the team
+
+export interface TeamMember {
+  id: number; name: string; email: string; phone: string; role: 'owner' | 'office' | 'crew'; role_name: string
+  state: 'active' | 'waiting' | 'left'; days: number; is_me: boolean
+}
+export interface TeamPage { people: TeamMember[]; history: Change[]; has_mailbox: boolean }
+
+// ---------------------------------------------------------------- the system
+
+export interface SystemPage {
+  parts: { name: string; tone: 'ok' | 'wait' | 'act' | 'off'; words: string; text: string }[]
+  backup_at: string | null
+  failed: { id: number; name: string; at: string | null; tries: number; reason: string }[]
+  errors: { number: string; at: string; method: string; route: string; kind: string }[]
+}

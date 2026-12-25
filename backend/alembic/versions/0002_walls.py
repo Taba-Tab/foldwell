@@ -134,8 +134,20 @@ def upgrade() -> None:
         GRANT EXECUTE ON FUNCTION company_of_plan(text) TO foldwell_app;
     """)
 
+    # Copies of the demo share the files of the original, so a file may go only when no company at all knows it.
+    # The answer names nothing but files that nobody knows.
+    op.execute("""
+        CREATE FUNCTION files_without_owner(keys text[]) RETURNS SETOF text
+        LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+          SELECT key FROM unnest(keys) AS key WHERE NOT EXISTS (SELECT 1 FROM stored_file WHERE storage_key = key)
+        $$;
+        REVOKE ALL ON FUNCTION files_without_owner(text[]) FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION files_without_owner(text[]) TO foldwell_app;
+    """)
+
 
 def downgrade() -> None:
+    op.execute("DROP FUNCTION files_without_owner(text[])")
     op.execute("DROP FUNCTION company_of_plan(text)")
     op.execute("DROP FUNCTION copy_company(uuid, uuid)")
     op.execute("DROP TRIGGER keep_whole_ledger ON ledger_entry")

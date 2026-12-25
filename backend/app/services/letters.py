@@ -56,6 +56,14 @@ def invitation(name: str, token: str) -> Letter:
     )
 
 
+def new_password(name: str, token: str) -> Letter:
+    return Letter(
+        "Choose a new password",
+        [f"{name} has sent you this link. Your old password works until you have chosen a new one. The link works for 7 days."],
+        button=("Choose a password", link(f"/office/invitation#{token}")),
+    )
+
+
 def reply(subject: str, words: str, language: str) -> Letter:
     """An answer from the inbox. All of its words were read by a person."""
     first = "Re: " if not subject.lower().startswith("re:") else ""

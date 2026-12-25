@@ -93,13 +93,13 @@
       <li><a href="/plan">Draw an event</a></li>
       <li><a href="/portal">My event</a></li>
       <li><a href="/privacy">Privacy</a></li>
-      <li><a href="/about-this-project">About this project</a></li>
       {% if demo %}
+      <li><a href="/about-this-project">About this project</a></li>
       <li><a href="/proof">Try to break it</a></li>
       {% endif %}
     </ul>
   </div>
-  <p class="footer-note">Concept project by TabaTab, {{ year }}. Foldwell, its people and its events are invented. Nothing here can be ordered.</p>
+  <p class="footer-note">{% if demo %}Concept project by TabaTab, {{ year }}. Foldwell, its people and its events are invented. Nothing here can be ordered.{% else %}© {{ year }} {{ business.name }}{% endif %}</p>
 </footer>
 {% endblock %}
 </body>

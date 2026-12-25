@@ -11,7 +11,7 @@ from typing import Any
 
 import stripe
 
-from app.adapters.payments.base import Message, OpenedPage, PageRequest, checked_message, parse_message
+from app.adapters.payments.base import API_VERSION, Message, OpenedPage, PageRequest, checked_message, parse_message
 from app.core.settings import get_settings
 
 
@@ -20,7 +20,7 @@ class StripeTest:
 
     def __init__(self, client: Any = None) -> None:
         settings = get_settings()
-        self._client = client or stripe.StripeClient(settings.stripe_secret_key.get_secret_value(), max_network_retries=2)
+        self._client = client or stripe.StripeClient(settings.stripe_secret_key.get_secret_value(), stripe_version=API_VERSION, max_network_retries=2)
         self._secret = settings.stripe_webhook_secret.get_secret_value()
 
     def open_page(self, request: PageRequest) -> OpenedPage:

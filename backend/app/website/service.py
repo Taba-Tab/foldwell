@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from app.api.deps import OwnerForm, PublicRead, SavingForm, limited
 from app.core.clock import DAYS, MONTHS, first_saturday
+from app.core.errors import not_found
 from app.core.settings import get_settings
 from app.data.terms import PERMIT_PAGE, permit_note, terms_for
 from app.domain.orders import balance_due_on, cancellation
@@ -333,6 +334,8 @@ def what_is_real() -> list[Part]:
 
 @router.get("/about-this-project")
 def about(request: Request, ctx: PublicRead) -> Response:
+    if not get_settings().demo_mode:
+        raise not_found("page")
     plan = look_at(ctx, draw_event(ctx, first_answers(ctx)), ways=False)
     return page(
         request, ctx, "about.html", t=texts(request, ctx, "about"), plan=plan, drawing=drawing_of(plan.document, plan.words), facts=what_is_real(),

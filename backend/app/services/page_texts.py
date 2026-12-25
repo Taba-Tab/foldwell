@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 
 from app.core.clock import day_text, first_saturday
 from app.core.errors import AppError, not_found
+from app.core.settings import get_settings
 from app.data.places import general_place
 from app.data.website import ALL_PAGES, LIST, PICTURE, Field, PageFact, area_page
 from app.domain.prices import dollars, percent
@@ -113,7 +114,7 @@ def shown(row: PageText | None, original: str, drafts: bool) -> str:
 def pages(ctx: Context) -> dict[str, PageFact]:
     """All pages with texts: the fixed ones, the ideas, and one for every town we drive to."""
     if "website_pages" not in ctx.__dict__:
-        found = {key: page for key, page in ALL_PAGES.items() if not key.startswith("area/")}
+        found = {key: page for key, page in ALL_PAGES.items() if not key.startswith("area/") and (key != "about" or get_settings().demo_mode)}
         for zone in zones(ctx):
             key = f"area/{zone.code}"
             found[key] = ALL_PAGES.get(key) or area_page(general_place(zone.code, zone.name))
