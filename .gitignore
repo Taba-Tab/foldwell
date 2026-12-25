@@ -3,7 +3,7 @@ BRIEF.md
 concept/
 .env
 .postgres/
-.files/
+.files*/
 .backups/
 .run/
 

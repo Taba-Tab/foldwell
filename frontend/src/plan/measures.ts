@@ -32,7 +32,7 @@ export function measuresOf(pieces: Piece[], blocked: Rect[] = [], hides = 0): Me
       const [low, high] = [Math.min(near, far), Math.max(near, far)]
       return { near, at: [middle, near + out * 1.7] as [number, number], room: (along ? [middle - half, low, middle + half, high] : [low, middle - half, high, middle + half]) as Rect }
     }))
-    const found = options.find(({ room }) => isFree(room)) ?? (needed ? options[0]! : null)
+    const found = options.find(({ room }) => isFree(room)) ?? (needed && !hides ? options[0]! : null)
     if (!found) return []
     const { near, at } = found
     return [along ? { from: [a, near], to: [b, near], text, at } : { from: [near, a], to: [near, b], text, at: [at[1], at[0]] }]

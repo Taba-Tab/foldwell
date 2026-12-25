@@ -1,6 +1,6 @@
 /** The shaders of the paper model. One look for all pieces: flat panels, fold lines, grain, one sun, the sky and paper lamps. */
 
-export const LAMPS = 10
+export const LAMPS = 14
 
 /** Standing up from the sheet. Used for the picture and for the shadows, so that both always fit together. */
 const FOLD = /* glsl */ `

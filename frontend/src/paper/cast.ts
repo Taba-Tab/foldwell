@@ -1,6 +1,6 @@
 /** Turns a plan into the list of paper pieces that stand on the sheet: rented things, poles, bulbs, trees, people, truck. */
 
-import { TENTS, extent, placed, POLES, turned } from '@/plan/parts'
+import { STAGE_HEIGHT, TENTS, extent, placed, POLES, turned } from '@/plan/parts'
 import type { Ground, Piece } from '@/plan/types'
 
 import { heights } from './pieces/tent'
@@ -89,7 +89,7 @@ function furniture(cast: Cast, piece: Piece): void {
 function highTables(cast: Cast, pieces: Piece[]): void {
   const tables = pieces.filter((piece) => piece.kind === 'cocktail-table')
   const middle = (of: (piece: Piece) => number) => tables.reduce((sum, table) => sum + of(table), 0) / tables.length
-  if (tables.length) cast.lamps.push({ x: middle((table) => table.x), y: 8.5, z: middle((table) => table.y) + 1.5, power: 0.5 })
+  if (tables.length) cast.lamps.push({ x: middle((table) => table.x), y: 8.5, z: middle((table) => table.y) + 1.5, power: 0.72 })
 }
 
 /** Bulbs hang on a wire that sinks a little in the middle. */
@@ -144,7 +144,9 @@ function tent(cast: Cast, piece: Piece, ground: Ground): void {
 
 /** The truck stops in front of the left part of the event, as close as the pieces there allow. */
 function truckOf(pieces: Piece[], left: number): Standing {
-  const x = left + 24
+  // At a small event it stops further to the left, so that it does not hide the buffet.
+  const table = pieces.filter((piece) => piece.kind === 'buffet').map((piece) => extent([piece])[0])
+  const x = table.length && Math.min(...table) < left + 35.5 ? Math.max(left - 14, Math.min(...table) - 20) : left + 24
   const near = pieces.map((piece) => extent([piece])).filter(([l, , r]) => l < x + 23 && r > x - 16)
   return { key: 'truck', code: 'truck', x, z: Math.max(...near.map(([, , , front]) => front)) + 11, turn: 6 * RAD, lift: 0, late: 0.1 }
 }
@@ -172,10 +174,10 @@ function crewAtWork(put: (key: string, x: number, z: number, variant: number, tu
 
 /** Small groups where people really stand: on the dance floor, at the bar, at high tables, beside the tent. */
 function people(cast: Cast, pieces: Piece[], onlyCrew: boolean): void {
-  const put = (key: string, x: number, z: number, variant: number, turn: number, scale = 1) => {
+  const put = (key: string, x: number, z: number, variant: number, turn: number, scale = 1, lift = 0) => {
     const roll = (what: string) => chance(key + what)
     const tint: [number, number, number] = [Math.floor(roll('skin') * 5), CLOTHES[Math.floor(roll('clothes') * CLOTHES.length)]!, 11 + Math.floor(roll('hair') * 2.4)]
-    cast.standing.push({ key: `person/${key}`, code: 'people', x, z, turn, lift: 0, variant, tint, stretch: scale, late: 0.15 + roll('late') * 0.2 })
+    cast.standing.push({ key: `person/${key}`, code: 'people', x, z, turn, lift, variant, tint, stretch: scale, late: 0.15 + roll('late') * 0.2 })
   }
   for (const piece of pieces) {
     const inside = (dx: number, dy: number) => {
@@ -198,6 +200,10 @@ function people(cast: Cast, pieces: Piece[], onlyCrew: boolean): void {
       const [x, z] = inside(piece.cols * 1.25, piece.rows * 2 + 2.4)
       put(`${piece.id}/wheel`, x, z, 9, 0.25)
       put(`${piece.id}/child`, x + 3.1, z + 0.5, 8, -0.3)
+    }
+    if (piece.kind === 'stage') {
+      const [x, z] = inside(-piece.cols * 0.9, piece.rows * 0.7)
+      put(`${piece.id}/speaker`, x, z, 3, 0.5, 1, STAGE_HEIGHT)
     }
     if (piece.kind === 'bar') {
       const [x, z] = inside(1.6, 3.9)
