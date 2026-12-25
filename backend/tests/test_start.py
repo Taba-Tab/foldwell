@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from sqlalchemy.engine import make_url
 
 from app.core.settings import Settings
+from app.jobs.worker import Worker
 
 
 def settings(**given: Any) -> Settings:
@@ -41,3 +42,12 @@ def test_one_database_address_is_enough(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_an_own_address_of_a_role_is_kept() -> None:
     assert "own-password" in settings(database_app_url="postgresql://foldwell_app:own-password@db.example/foldwell").database_app_url.get_secret_value()
+
+
+def test_a_worker_that_has_just_started_does_not_look_stopped() -> None:
+    worker = Worker()
+    assert not worker.is_alive
+    worker.start()
+    assert worker.is_alive
+    worker.stop()
+    assert not worker.is_alive

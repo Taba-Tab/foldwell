@@ -64,7 +64,7 @@ CHORES = [
 class Worker:
     def __init__(self) -> None:
         self.stopping = Event()
-        self.last_round = 0.0
+        self.last_round = monotonic()
         self.thread = Thread(target=self.run, name="worker", daemon=True)
 
     def start(self) -> None:
@@ -77,7 +77,8 @@ class Worker:
 
     @property
     def is_alive(self) -> bool:
-        return self.thread.is_alive() and monotonic() - self.last_round < 60
+        """A round can take minutes while a new demo company is built on a small server."""
+        return self.thread.is_alive() and monotonic() - self.last_round < 300
 
     def run(self) -> None:
         while not self.stopping.is_set():
