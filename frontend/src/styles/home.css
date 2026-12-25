@@ -94,7 +94,7 @@
 .goodnight-phone a { font: 800 clamp(2.2rem, 3.8vw, 3.7rem)/1 var(--head); font-stretch: 75%; text-decoration-thickness: 3px; white-space: nowrap; }
 .goodnight-phone span { color: #d5defc; }
 .goodnight .button { margin-right: 1rem; }
-.goodnight > .goodnight-ways, .goodnight-ways { max-width: none; white-space: nowrap; }
+.goodnight > div > .goodnight-ways, .goodnight-ways { max-width: none; white-space: nowrap; }
 
 /* The next stamp comes down on the sheet when its step arrives. Without the script all five are there. */
 @media (min-width: 961px) {

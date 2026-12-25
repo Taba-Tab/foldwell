@@ -19,6 +19,7 @@ from app.services import item_editor
 from app.services.catalog import load_catalog
 from app.services.context import CompanyFacts, Context, work_in
 from app.services.orders import document_of, version_of
+from app.services.pictures import clean_picture
 from app.services.plans import look_at, new_guests, problems
 from tests.helpers import booked, get_order, pieces_only, saturday, save_plan
 from tests.web import Someone
@@ -30,13 +31,13 @@ def velvet(**changes: Any) -> dict[str, Any]:
     """A new chair that is drawn like the wooden one."""
     return {
         "name": "Velvet chair", "group": "chairs", "price": "12.50", "width": "1.6", "depth": "1.7", "height": "3.1", "weight": "11", "volume": "1.4",
-        "setup_price": "1", "drawn_like": "chair-chiavari", "owned": 200,
+        "setup_price": "1", "replace_price": "120", "drawn_like": "chair-chiavari", "owned": 200,
     } | changes  # fmt: skip
 
 
 def fire_pit(**changes: Any) -> dict[str, Any]:
     """A new thing without a drawing. It is drawn as a box with its size."""
-    size = {"width": "3", "depth": "3", "height": "1.5", "weight": "80", "volume": "14"}
+    size = {"width": "3", "depth": "3", "height": "1.5", "weight": "80", "volume": "14", "replace_price": "190"}
     return {"name": "Fire pit", "group": "climate", "price": "95", "owned": 6} | size | changes
 
 
@@ -158,6 +159,9 @@ def test_a_new_item_is_everywhere_at_once(company: CompanyFacts, owner: Someone)
     page = owner.get(made["path"])
     assert "Soft, green and heavier than it looks." in page.text
     assert "$12.50" in page.text
+    # Without a picture of its own, it never shows the picture of another item. The drawing has its real size.
+    assert "/pictures/items/day-chair-chiavari" not in page.text.split("Goes with it")[0]
+    assert "19 in" in page.text
     shop = {item["code"]: item for group in owner.get("/api/catalog")["groups"] for item in group["items"]}
     assert shop["velvet-chair"]["model"] == "chair-chiavari"
     assert shop["chair-resin"]["model"] == ""
@@ -272,6 +276,28 @@ def test_the_form_and_the_table_have_the_same_fields(ctx: Context) -> None:
         assert set(item_editor.fields_of(catalog, item)) == set(ItemIn.model_fields)
         assert item_editor.change_item(ctx, item, ItemIn.model_validate(item_editor.fields_of(catalog, item))) == []
     assert ctx.db.scalars(select(Activity).where(Activity.subject == "item")).all() == []
+
+
+def test_the_list_finds_items_by_words_codes_and_groups(owner: Someone) -> None:
+    def found(query: str) -> list[str]:
+        return [item["code"] for group in owner.get(f"/api/office/catalog?{query}")["groups"] for item in group["items"]]
+
+    assert found("text=round+table") == ["table-round-60", "table-round-48"]
+    assert found("text=TABLE-LONG") == ["table-long-8", "table-long-6"]
+    assert found("group=floors&text=ramp") == ["access-ramp"]
+    assert found("text=dragon") == []
+    owner.post("/api/office/catalog/items/fan/active", {"is_active": False})
+    assert found("text=fan") == []
+    assert found("text=fan&old=true") == ["fan"]
+    whole = owner.get("/api/office/catalog")
+    assert (whole["count"], whole["old"], len(whole["names"])) == (45, 1, 8)
+
+
+def test_a_picture_without_a_background_gets_a_white_one() -> None:
+    data = BytesIO()
+    Image.new("RGBA", (40, 40), (0, 0, 0, 0)).save(data, "PNG")
+    with Image.open(BytesIO(clean_picture(data.getvalue()))) as painted:
+        assert painted.convert("RGB").getpixel((20, 20)) == (255, 255, 255)
 
 
 def test_the_office_looks_at_the_catalog_and_only_the_owner_changes_it(company: CompanyFacts) -> None:

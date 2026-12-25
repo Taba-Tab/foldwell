@@ -29,12 +29,13 @@ class ItemIn(Strict):
     price: Amount
     setup_included: bool = False
     setup_price: Amount = Decimal(0)
-    replace_price: Amount = Decimal(0)
+    replace_price: Amount
     width: Annotated[Decimal, size(100), Field(gt=0)]
     depth: Annotated[Decimal, size(100), Field(gt=0)]
     height: Annotated[Decimal, size(40), Field(gt=0)]
-    weight: Annotated[Decimal, size(10_000)] = Decimal(0)
-    volume: Annotated[Decimal, size(2_000)] = Decimal(0)
+    # Without these two, the truck board would say that everything fits.
+    weight: Annotated[Decimal, size(10_000), Field(gt=0)]
+    volume: Annotated[Decimal, size(2_000), Field(gt=0)]
     setup_minutes: Annotated[Decimal, size(2_000)] = Decimal(0)
     cleaning_days: Annotated[int, Field(ge=0, le=30)] = 1
     guests_per_piece: Annotated[Decimal, size(10_000), Field(gt=0)] | None = None

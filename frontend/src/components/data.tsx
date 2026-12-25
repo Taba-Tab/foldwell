@@ -1,6 +1,6 @@
 /** Data from the server for all working screens: loaded once, kept for a moment, and read again after every change. */
 
-import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -20,8 +20,15 @@ export function mount(part: string, content: ReactNode): void {
   if (root) createRoot(root).render(<StrictMode><QueryClientProvider client={client}>{content}</QueryClientProvider></StrictMode>)
 }
 
-export const useRead = <T,>(path: string, more: { every?: number; on?: boolean } = {}) =>
-  useQuery({ queryKey: [path], queryFn: ({ signal }) => get<T>(path, signal), refetchInterval: more.every, enabled: more.on ?? true })
+interface Reading {
+  every?: number
+  on?: boolean
+  /** For lists with a search: the old rows stay until the new ones are here, so nothing jumps while somebody types. */
+  keeps?: boolean
+}
+
+export const useRead = <T,>(path: string, { every, on = true, keeps = false }: Reading = {}) =>
+  useQuery({ queryKey: [path], queryFn: ({ signal }) => get<T>(path, signal), refetchInterval: every, enabled: on, placeholderData: keeps ? keepPreviousData : undefined })
 
 /** Sends a change. Everything on the screen is read again afterwards, so no list shows an old state. */
 export function useSend<V, T = unknown>(work: (value: V) => Promise<T>, done?: (answer: T, value: V) => void) {

@@ -54,25 +54,34 @@ def is_used(ctx: Context, item: Item) -> bool:
 # ---------------------------------------------------------------- what the pages show
 
 
-def overview(ctx: Context) -> dict[str, Any]:
-    """All items in their groups, also those that are switched off."""
-    catalog = load_catalog(ctx)
+def overview(ctx: Context, text: str = "", group: str = "", with_old: bool = False) -> dict[str, Any]:
+    """Items in their groups. Those that we do not rent any more come only when somebody asks for them."""
+    catalog, words = load_catalog(ctx), text.lower().split()
+
+    def fits(item: Item) -> bool:
+        searched = f"{item.name} {item.code} {item.size_text}".lower()
+        return (item.is_active or with_old) and all(word in searched for word in words)
+
+    groups = [
+        {
+            "code": one.code, "name": one.name, "summary": one.summary, "address": one.slug, "path": addresses.path_of(ctx, one),
+            "items": [row(catalog, item) for item in catalog.items.values() if item.group_id == one.id and fits(item)],
+        }
+        for one in catalog.groups.values() if group in ("", one.code)
+    ]  # fmt: skip
     return {
-        "groups": [
-            {
-                "code": group.code, "name": group.name, "summary": group.summary, "address": group.slug, "path": addresses.path_of(ctx, group),
-                "items": [row(item) for item in catalog.items.values() if item.group_id == group.id],
-            }
-            for group in catalog.groups.values()
-        ]
-    }  # fmt: skip
+        "groups": groups,
+        "names": [[one.code, one.name] for one in catalog.groups.values()],
+        "count": sum(item.is_active for item in catalog.items.values()),
+        "old": sum(not item.is_active for item in catalog.items.values()),
+    }
 
 
-def row(item: Item) -> dict[str, Any]:
+def row(catalog: Catalog, item: Item) -> dict[str, Any]:
     return {
         "id": item.id, "code": item.code, "name": item.name, "size_text": item.size_text, "price": str(item.price), "setup_included": item.setup_included,
         "setup_price": str(item.setup_price), "owned": item.owned, "cleaning_days": item.cleaning_days, "is_active": item.is_active,
-        "is_own": is_own(item), "picture": picture_url(item),
+        "is_own": is_own(item), "picture": picture_url(item), "model": catalog.model_of(item.code),
     }  # fmt: skip
 
 
@@ -87,11 +96,9 @@ def picture_url(item: Item) -> str:
 def detail(ctx: Context, item: Item) -> dict[str, Any]:
     """Everything that the form of one item needs."""
     catalog = load_catalog(ctx)
-    model = catalog.model_of(item.code)
-    return row(item) | {
+    return row(catalog, item) | {
         "fields": fields_of(catalog, item),
         "path": addresses.path_of(ctx, item),
-        "model": model,
         "picture_id": item.picture_id,
         "why_it_stays": why_it_stays(item),
         "is_used": is_used(ctx, item),

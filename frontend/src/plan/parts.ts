@@ -169,6 +169,19 @@ export function symbol(code: string): Shape[] {
   return [['rect', 'main', 0, 0, w, d, 0], ['line', 'thin', -w / 2, -d / 2, w / 2, d / 2]]
 }
 
+/** Left, top, right and bottom of a symbol */
+export function reach(code: string): [left: number, top: number, right: number, bottom: number] {
+  const corners = symbol(code).map(([name, , ...v]) => {
+    const [x, y, w, d] = v as [number, number, number, number]
+    if (name === 'rect') return [x - w / 2, y - d / 2, x + w / 2, y + d / 2] as const
+    if (name === 'circle') return [x - w, y - w, x + w, y + w] as const
+    const [across, down] = [v.filter((_, i) => i % 2 === 0), v.filter((_, i) => i % 2 === 1)]
+    return [Math.min(...across), Math.min(...down), Math.max(...across), Math.max(...down)] as const
+  })
+  if (!corners.length) return [-1, -1, 1, 1]
+  return [Math.min(...corners.map((c) => c[0])), Math.min(...corners.map((c) => c[1])), Math.max(...corners.map((c) => c[2])), Math.max(...corners.map((c) => c[3]))]
+}
+
 /** The rectangle around a piece that is not turned. Used for selecting, measuring and for the camera. */
 export function footprint(p: Piece): [width: number, depth: number] {
   switch (p.kind) {
@@ -186,10 +199,8 @@ export function footprint(p: Piece): [width: number, depth: number] {
     case 'light-frame': return [p.cols, p.rows]
     case 'chair-stack': return [2 * Math.max(1, up(p.seats / CHAIRS_PER_STACK)), 2]
     case 'single': {
-      const shapes = symbol(p.size)
-      const xs = shapes.flatMap((s) => (s[0] === 'rect' ? [s[4]! / 2] : s[0] === 'circle' ? [Math.abs(s[2]!) + s[4]!] : [2]))
-      const ys = shapes.flatMap((s) => (s[0] === 'rect' ? [s[5]! / 2] : s[0] === 'circle' ? [Math.abs(s[3]!) + s[4]!] : [2]))
-      return [2 * Math.max(...xs), 2 * Math.max(...ys)]
+      const [left, top, right, bottom] = reach(p.size)
+      return [2 * Math.max(-left, right), 2 * Math.max(-top, bottom)]
     }
   }
 }

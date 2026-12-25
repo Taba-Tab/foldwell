@@ -25,7 +25,7 @@ export function Stock() {
   // A link from the list of today brings an item and a day, so the timeline opens around this day.
   const from = first || (day ? addDays(day, -3) : '')
   const query = new URLSearchParams({ days: String(days), ...(from && { first: from }), ...(group && { group }), ...(text && { text }) })
-  const found = useRead<Timeline>(`/office/stock?${query}`)
+  const found = useRead<Timeline>(`/office/stock?${query}`, { keeps: true })
   function ask(changes: Record<string, string>): void {
     const next = new URLSearchParams(asked)
     for (const [name, value] of Object.entries(changes)) {
@@ -168,7 +168,7 @@ function Day({ facts, onDay }: { facts: StockDay; onDay: (day: string) => void }
 }
 
 /** A change is sent once without a decision. If orders would lose something, the server lists them, and the office decides. */
-function ChangeForm({ facts, kind, onDone }: { facts: StockDay; kind: Exclude<Form, ''>; onDone: (message: string) => void }) {
+export function ChangeForm({ facts, kind, onDone }: { facts: Pick<StockDay, 'code' | 'owned' | 'day'>; kind: Exclude<Form, ''>; onDone: (message: string) => void }) {
   const path = `/office/stock/${facts.code}/${kind === 'owned' ? 'owned' : 'changes'}`
   const saving = useSend((body: object) => post<{ message: string }>(path, body), (answer) => onDone(answer.message))
   const [sent, setSent] = useState<object>({})

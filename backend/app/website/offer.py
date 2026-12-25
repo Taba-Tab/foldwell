@@ -51,6 +51,8 @@ class Card:
     item: Item
     path: str
     picture: Picture | None
+    # From above, for items without a picture
+    drawing: Markup
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +68,9 @@ class Shelf:
 
 
 def card_of(ctx: Context, item: Item) -> Card:
-    return Card(item, f"/rentals/{load_catalog(ctx).group_of(item).slug}/{item.slug}", picture_of_item(item))
+    catalog = load_catalog(ctx)
+    drawing = Markup(symbol_svg(catalog.model_of(item.code)))  # noqa: S704
+    return Card(item, f"/rentals/{catalog.group_of(item).slug}/{item.slug}", picture_of_item(item), drawing)
 
 
 def shelves(ctx: Context) -> list[Shelf]:

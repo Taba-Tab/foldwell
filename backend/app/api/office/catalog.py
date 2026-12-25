@@ -1,8 +1,8 @@
 """Items and groups. The office may look at everything, and the owner changes it."""
 
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from app.api.deps import OfficeRead, OwnerRead, OwnerWrite
 from app.schemas.office import ActiveIn, GroupIn, ItemIn, NewItemIn, PictureIn
@@ -13,9 +13,9 @@ router = APIRouter(prefix="/catalog")
 
 
 @router.get("")
-def all_items(ctx: OfficeRead) -> dict[str, Any]:
-    """Every group with its items, also those that we do not rent any more."""
-    return editor.overview(ctx)
+def items(ctx: OfficeRead, text: Annotated[str, Query(max_length=100)] = "", group: str = "", old: bool = False) -> dict[str, Any]:
+    """The groups with their items, found by a word or a code. `old` adds those that we do not rent any more."""
+    return editor.overview(ctx, text, group, old)
 
 
 @router.put("/groups/{code}")

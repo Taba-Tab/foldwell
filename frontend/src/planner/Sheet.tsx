@@ -243,7 +243,8 @@ export function Sheet(props: Props) {
         {yard && <rect className="yard" x={yard.x - yard.width / 2} y={yard.y - yard.depth / 2} width={yard.width} height={yard.depth} />}
         {ordered.map((piece) => {
           const at = moved(piece)
-          const [w, d] = footprint(piece)
+          // Small things are as easy to hit as a chair.
+          const [w, d] = footprint(piece).map((side) => Math.max(side, 3)) as [number, number]
           const isChosen = piece.id === chosen
           return (
             <g

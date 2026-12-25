@@ -35,11 +35,11 @@ class Picture:
 
 
 def picture_of_item(item: Item) -> Picture | None:
+    """The uploaded one, or the paper model. An item that the owner has added has no model of its own, so it shows its drawing."""
     if item.picture_id:
         return Picture(item.name, file_id=item.picture_id)
-    # An item that the owner has added may use the paper model of another one.
-    alt = ITEM_PICTURES.get(item.paper_model)
-    return Picture(alt, "items", item.paper_model) if alt else None
+    alt = ITEM_PICTURES.get(item.code) if item.paper_model == item.code else None
+    return Picture(alt, "items", item.code) if alt else None
 
 
 def picture_of_page(words: Words, folder: str, code: str, alt: str) -> Picture:

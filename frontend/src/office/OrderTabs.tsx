@@ -14,6 +14,7 @@ import { SignaturePicture } from '@/components/Signature'
 import { State } from '@/components/State'
 
 import { SendMoney } from './OrderDialogs'
+import { HistoryList } from './history'
 import type { OrderAct } from './order'
 import { stopTone } from './stops'
 
@@ -146,14 +147,7 @@ export function History({ order, act }: { order: OfficeOrder; act: OrderAct }) {
           <label className="field"><span>A note for colleagues. The customer never sees it.</span><input value={text} maxLength={1000} onChange={(event) => setText(event.target.value)} /></label>
           <button className="small-button" disabled={!text.trim() || act.isPending}>Add the note</button>
         </form>
-        <ol className="history">
-          {order.history.map((line) => (
-            <li key={line.id}>
-              <span className="numbers">{momentText(line.at)}</span>
-              <p><b>{line.actor}</b> {line.action === 'note' ? <>wrote: “{line.new}”</> : <><span className="action">{line.action}</span>{line.old && line.new ? <>: <del>{line.old}</del> → {line.new}</> : (line.new || line.old) && `: ${line.new || line.old}`}</>}</p>
-            </li>
-          ))}
-        </ol>
+        <HistoryList lines={order.history} />
       </section>
       {shown !== null && <OldVersion order={order} number={shown} onClose={() => setShown(null)} />}
     </>

@@ -19,7 +19,7 @@ export function Orders() {
   const [typed, setTyped] = useState(text)
   useEffect(() => setTyped(text), [text])
   const query = new URLSearchParams({ state, when, text, page: String(page) })
-  const found = useRead<OrderPage>(`/office/orders?${query}`)
+  const found = useRead<OrderPage>(`/office/orders?${query}`, { keeps: true })
 
   function ask(changes: Record<string, string>): void {
     const next = new URLSearchParams(asked)

@@ -22,7 +22,7 @@
     {% for card in shelf.cards %}
     {% set item = card.item %}
     <li>
-      <a class="row-picture" href="{{ card.path }}" tabindex="-1" aria-hidden="true">{% if card.picture %}{{ picture(card.picture, mode, "(max-width: 700px) 40vw, 18rem") }}{% endif %}</a>
+      <a class="row-picture" href="{{ card.path }}" tabindex="-1" aria-hidden="true">{% if card.picture %}{{ picture(card.picture, mode, "(max-width: 700px) 40vw, 18rem") }}{% else %}{{ card.drawing }}{% endif %}</a>
       <div class="row-words"><h2><a href="{{ card.path }}">{{ item.name }}</a></h2><p>{{ item.summary }}</p>{% if item.need_text and not tents %}<p class="fine">{{ item.need_text }}</p>{% endif %}</div>
       <dl class="row-facts">
         <div><dt>Price</dt><dd class="big-number">{{ item.price | short_price }}</dd></div>

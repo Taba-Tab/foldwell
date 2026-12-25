@@ -22,12 +22,13 @@ def clean_picture(data: bytes, side: int = LARGEST_SIDE) -> bytes:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(BytesIO(data), formats=KNOWN) as picture:
-                upright = ImageOps.exif_transpose(picture).convert("RGB")
+                upright = ImageOps.exif_transpose(picture).convert("RGBA")
     except (UnidentifiedImageError, Image.DecompressionBombError, Image.DecompressionBombWarning, OSError, ValueError, SyntaxError) as error:
         raise AppError(422, "no_picture", "This is not a picture that we can read. Please use JPG, PNG or WebP.", {"file": "JPG, PNG or WebP."}) from error
     upright.thumbnail((side, side), Image.Resampling.LANCZOS)
-    painted = Image.new("RGB", upright.size)
-    painted.paste(upright)
+    # Pictures of products often have no background. They get a white one.
+    painted = Image.new("RGB", upright.size, "white")
+    painted.paste(upright, mask=upright.getchannel("A"))
     out = BytesIO()
     painted.save(out, "WEBP", quality=80, method=4)
     return out.getvalue()

@@ -25,7 +25,7 @@
 
 {% macro tile(card, mode, level=3) %}
 <li><a class="tile" href="{{ card.path }}">
-  <span class="tile-picture">{% if card.picture %}{{ picture(card.picture, mode, "(max-width: 700px) 46vw, 20rem") }}{% endif %}</span>
+  <span class="tile-picture">{% if card.picture %}{{ picture(card.picture, mode, "(max-width: 700px) 46vw, 20rem") }}{% else %}{{ card.drawing }}{% endif %}</span>
   <h{{ level }}>{{ card.item.name }}</h{{ level }}>
   <span class="tile-size">{{ card.item.size_text }}</span>
   <span class="tile-price">{{ card.item.price | short_price }}</span>

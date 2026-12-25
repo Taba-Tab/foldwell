@@ -27,6 +27,7 @@ picture, picture img { display: block; width: 100%; height: auto; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13.4rem, 46%), 1fr)); gap: 1.7rem 1.1rem; }
 .tile { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.7rem; align-items: baseline; text-decoration: none; }
 .tile-picture { grid-column: 1 / -1; background: var(--sheet); aspect-ratio: 1.247; overflow: hidden; margin-bottom: 0.45rem; }
+:is(.tile-picture, .row-picture) .symbol { width: 100%; height: 100%; padding: 12%; }
 .tile :is(h2, h3) { font: 650 1.0625rem/1.25 var(--text); letter-spacing: 0; }
 .tile-size { grid-column: 1; color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.3; }
 .tile-price { grid-column: 2; grid-row: 2; font: 800 1.5rem/1 var(--head); font-stretch: 75%; }
@@ -71,6 +72,8 @@ picture, picture img { display: block; width: 100%; height: auto; }
 .item-side { display: grid; align-content: space-between; gap: 1.2rem; padding: 0.4rem 0 clamp(1.6rem, 4vw, 3.4rem); }
 .from-above { display: grid; gap: 0.2rem; }
 .from-above .symbol { width: auto; max-width: 100%; height: auto; max-height: 17rem; justify-self: start; }
+.item-picture .from-above { padding: 1rem 0 2.4rem var(--edge); }
+.item-picture .symbol { max-height: 27rem; }
 .from-above figcaption { color: var(--on-sheet-soft); font-size: 0.9688rem; }
 .title-block .cell-size, .title-block .cell-whole { grid-column: 1 / -1; border-right: 0; }
 .title-block .cell-half { grid-column: span 10; }
