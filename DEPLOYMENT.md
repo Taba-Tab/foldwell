@@ -5,7 +5,7 @@
 
 ## What the server needs
 
-- One Python process for website, API and background jobs, and one PostgreSQL database, version 15 or newer. Developed with version 17.
+- One Python process for website, API and background jobs, and one PostgreSQL database, version 17. Other versions were not tried.
 - Memory: the running application used 122 to 142 MB on this computer. **512 MB are enough.** All 3D runs in the browser of the visitor, so no graphics card is needed.
 - Disk: see "How much room the demo needs" below.
 - HTTPS. All three options below include it or make it easy.
@@ -44,6 +44,8 @@ Sources: [Render prices](https://render.com/pricing), [Render backups](https://r
 5. Open `/api/health`. `{"ok":true,"worker":true}` means that application, database and background jobs run.
 6. Walk through the tour once, then press "Run all eight" on the proof page.
 7. Send the link to yourself in a private chat to see the preview picture.
+
+This start was tried on this computer with an empty database, only `DATABASE_OWNER_URL` and an owner who is no superuser. It was not tried on Render.
 
 At every start, `python -m scripts.release` creates missing roles, updates the tables and builds the demo company if there is none. The first start takes about
 one minute longer because of this.

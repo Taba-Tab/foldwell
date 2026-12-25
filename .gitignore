@@ -35,15 +35,5 @@ DECISIONS.md
 REPORT.md
 PORTFOLIO.md
 
-# Files of a running app
-.run-app*
-.swap.py
-.edit.py
-.x.py
-.y.py
-frontend/tools/_shot.ts
-frontend/tools/_scroll.ts
-frontend/tools/_office.ts
-
 # Made again with frontend/tools/film.ts, and too large for Git
 portfolio/film/

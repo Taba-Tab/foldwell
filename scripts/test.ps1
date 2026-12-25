@@ -4,7 +4,7 @@
 Invoke-Backend ruff check .
 Invoke-Backend ruff format --check .
 Invoke-Backend mypy
-Invoke-Backend pytest tests -q -n 8 --dist worksteal
+Invoke-Backend pytest tests -n 8 --dist worksteal
 Push-Location (Join-Path $Root 'frontend')
 try {
     foreach ($step in 'types', 'lint', 'test', 'build', 'e2e') { npm run $step; if ($LASTEXITCODE) { throw "npm run $step failed." } }
