@@ -13,10 +13,11 @@ from sqlalchemy import select
 from app.api.deps import PublicRead
 from app.core.clock import first_saturday
 from app.core.errors import not_found
+from app.data.places import PLACES
 from app.domain.planning.rules import FEWEST_GUESTS, KIND_NAMES, MOST_GUESTS
 from app.domain.planning.sheet import symbol_svg
 from app.domain.prices import dollars
-from app.models import EventIdea, Item, ItemGroup
+from app.models import EventIdea, Item, ItemGroup, Zone
 from app.schemas.plans import PlanOut
 from app.services.addresses import goal_of
 from app.services.catalog import load_catalog, zones
@@ -31,6 +32,7 @@ from app.website.pictures import PORTRAIT, TYPICAL, Picture, picture_of_item, pi
 from app.website.view import drawing_of, page, site, texts
 
 router = APIRouter(include_in_schema=False)
+FIRST_TOWNS = {place.slug for place in PLACES}
 
 
 def moved(ctx: Context, path: str) -> Response:
@@ -217,11 +219,15 @@ def area(slug: str, request: Request, ctx: PublicRead) -> Response:
     towns = zones(ctx)
     town = next((one for one in towns if one.slug == slug), None)
     if town is None:
-        return moved(ctx, f"/areas/{slug}")
+        # We do not drive there any more. The list says where we still go.
+        was_here = ctx.db.scalar(select(Zone.id).where(Zone.slug == slug))
+        return RedirectResponse("/areas", 302) if was_here else moved(ctx, f"/areas/{slug}")
     t = texts(request, ctx, f"area/{town.code}")
     answers = first_answers(ctx, **town.plan | {"zip": town.zips[0]})
     plan = look_at(ctx, draw_event(ctx, answers), ways=False)
-    seen = picture_of_page(t, "areas", town.code, f"Paper model of the plan for {town.name}: {plan.words}")
+    # The still pictures are made for the first towns. An added town shows the garden wedding, which is its example too.
+    folder, picture = ("areas", town.code) if town.code in FIRST_TOWNS else ("ideas", "wedding")
+    seen = picture_of_page(t, folder, picture, f"Paper model of the plan for {town.name}: {plan.words}")
     return page(
         request, ctx, "area.html", t=t, town=town, plan=plan, answers=answers, drawing=drawing_of(plan.document, plan.words), seen=seen,
         share=seen.share, map=service_map(towns, town.code),

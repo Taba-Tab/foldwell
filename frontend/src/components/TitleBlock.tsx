@@ -49,7 +49,7 @@ export function TitleBlock({ name, title, scale, date, dateText, guests, tent, t
       <div className="cell cell-price"><dt>{totalName}</dt><dd data-field="total"><BigPrice amount={total} /></dd></div>
       <div className="cell cell-deposit"><dt>{second.name}</dt><dd>{dollars(second.amount)}</dd></div>
       <div className="cell cell-free"><dt className="hidden">State</dt><dd><State tone={state.tone}>{state.text}</State></dd></div>
-      {children && <div className="cell cell-action">{children}</div>}
+      {children && <div className="cell cell-action"><dt className="hidden">Next step</dt><dd>{children}</dd></div>}
     </dl>
   )
 }

@@ -6,14 +6,14 @@ from app.core.clock import local_day
 from app.data.terms import terms_for
 from app.documents import papers
 from app.documents.papers import Entry, OrderFacts, Signed
-from app.domain.orders import balance_due_on
 from app.domain.planning.pieces import bill
 from app.models import EntryKind, LedgerEntry, Order, OrderState, OrderVersion
 from app.schemas.plans import LineOut, PlanDocument
+from app.services.company_settings import with_agreed
 from app.services.context import Context
 from app.services.ledger import entries, money_of
 from app.services.letters import link
-from app.services.orders import customer_of, document_of, version_of
+from app.services.orders import customer_of, document_of, due_day, version_of
 from app.services.pricing import Quote, price_out, quote_for, tent_sqft
 
 
@@ -49,7 +49,9 @@ def tents_of(ctx: Context, order: Order) -> int:
 
 
 def terms_of(ctx: Context, order: Order) -> list[tuple[str, str]]:
-    return terms_for(ctx.terms, order.event_date, order.delivery_day, order.pickup_day, tents_of(ctx, order), bool(order.options.get("waiver")))
+    return terms_for(
+        with_agreed(ctx.terms, order.terms), order.event_date, order.delivery_day, order.pickup_day, tents_of(ctx, order), bool(order.options.get("waiver"))
+    )
 
 
 def contract_pdf(ctx: Context, order: Order, signed: Signed) -> bytes:
@@ -63,7 +65,7 @@ def quote_pdf(ctx: Context, order: Order) -> bytes:
 def invoice_pdf(ctx: Context, order: Order) -> bytes:
     rows, balance = entries(ctx, order.id), money_of(ctx, order.id).balance
     is_final = order.state == OrderState.CLOSED
-    due = balance_due_on(order.delivery_day, ctx.terms.booking.balance_due_days)
+    due = due_day(order)
     printed_on = local_day(order.closed_at) if is_final and order.closed_at else ctx.today
     return papers.invoice(facts_of(ctx, order), printed_on, [_entry(row) for row in rows], balance, max(due, printed_on), is_final)
 

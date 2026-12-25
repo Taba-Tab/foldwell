@@ -108,6 +108,40 @@ SHORT_WAYS = {
 }  # fmt: skip
 
 
+def between(first: int, second: int) -> int:
+    """An estimate for two towns, from their ways to the warehouse. It is a little less than both ways together."""
+    return round((first + second) * 0.92)
+
+
+def general_plan() -> dict[str, Any]:
+    """The example on the page of a town that the owner has added."""
+    return {"kind": "garden-wedding", "guests": 120, "ground": "grass"}
+
+
+def general_place(code: str, name: str) -> PlaceFact:
+    """The page of an added town. Everything in it is true for every town, and the owner can write better words."""
+    return PlaceFact(
+        code,
+        name,
+        [],
+        "0",
+        0,
+        {
+            "summary": f"Our trucks come to {name} too.",
+            "intro": f"Draw your event with your ZIP code, and the way to {name} and back is part of the price from the first minute. There is no other fee for the distance.",
+            "ground": "Grass and gravel take stakes. On asphalt and concrete the tent stands on steel weights, so nobody drills into your ground.",
+            "wind": "Tell us from where the wind usually comes, and we put a closed side of the tent there. If more than 35 miles per hour are forecast, we look for another day together.",
+            "window": "Morning or afternoon, as you like it. An exact hour costs {exact_window}.",
+            "watch": [
+                "Measure the narrowest gate, a tent bag needs 3 ft",
+                "Tell us about steps, slopes and low branches",
+                "Mark water pipes and cables in the ground",
+            ],
+            "plan_text": "A garden wedding for 120 with a buffet, a bar and a dance floor under the open sky.",
+        },
+    )
+
+
 def driving_minutes(start: str, goal: str) -> int:
     """Estimated minutes. Without a short way in the table, it is a little less than both ways over the warehouse."""
     if start == goal:
@@ -116,4 +150,4 @@ def driving_minutes(start: str, goal: str) -> int:
     if known:
         return known
     from_warehouse = {place.slug: place.minutes for place in PLACES} | {"warehouse": 0}
-    return round((from_warehouse[start] + from_warehouse[goal]) * 0.92) if "warehouse" not in (start, goal) else from_warehouse[start] + from_warehouse[goal]
+    return between(from_warehouse[start], from_warehouse[goal]) if "warehouse" not in (start, goal) else from_warehouse[start] + from_warehouse[goal]

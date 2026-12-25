@@ -45,7 +45,7 @@ def picture_of_item(item: Item) -> Picture | None:
 def picture_of_page(words: Words, folder: str, code: str, alt: str) -> Picture:
     """Ideas and towns. Their field "picture" holds the number of an uploaded file, or nothing."""
     own = words("picture")
-    return Picture(words("name") if folder == "ideas" else alt, file_id=int(own)) if own else Picture(alt, folder, code)
+    return Picture(words("name") if "name" in words.texts else alt, file_id=int(own)) if own else Picture(alt, folder, code)
 
 
 PORTRAIT = Picture(

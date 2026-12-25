@@ -11,11 +11,12 @@ from sqlalchemy import delete, select, text
 from app.core.clock import day_text
 from app.core.errors import AppError, not_found
 from app.core.security import new_code
-from app.domain.orders import STATE_WORDS, may_become
+from app.domain.orders import STATE_WORDS, balance_due_on, may_become
 from app.domain.prices import dollars
 from app.models import Activity, Contract, Customer, EntryKind, Order, OrderLine, OrderState, OrderVersion, Plan, ReservationState
 from app.schemas.plans import PlanDocument
 from app.services.catalog import load_catalog
+from app.services.company_settings import agreed_terms
 from app.services.context import Context
 from app.services.ledger import add_entry, first_charge
 from app.services.pricing import Quote, quote_for, stored_price
@@ -81,7 +82,7 @@ def new_order(ctx: Context, document: PlanDocument, quote: Quote, state: OrderSt
         workspace_id=ctx.workspace_id, number=next_number(ctx, "order", 1001), code=new_code(), state=state, source=source, title=document.answers.title,
         event_kind=document.answers.kind, guests=document.answers.guests, event_date=document.answers.event_date, delivery_day=quote.delivery_day,
         pickup_day=quote.pickup_day, plan_id=plan.id if plan else None, zone_id=quote.zone.id if quote.zone else None, zip=document.answers.zip,
-        ground=document.answers.ground, options=document.answers.options.model_dump(), created_at=ctx.now,
+        ground=document.answers.ground, options=document.answers.options.model_dump(), terms=agreed_terms(ctx.terms), created_at=ctx.now,
     )  # fmt: skip
     ctx.db.add(order)
     ctx.db.flush()
@@ -126,6 +127,20 @@ def check_revision(ctx: Context, order: Order, seen: int) -> None:
     raise AppError(409, "changed_meanwhile", message, news=news, revision=order.revision)
 
 
+# The same day in a query
+DUE_DAY = Order.delivery_day - Order.terms["balance_due_days"].as_integer()
+
+
+def due_day(order: Order) -> date:
+    """When the rest has to be paid, as it was agreed for this order."""
+    return balance_due_on(order.delivery_day, order.terms["balance_due_days"])
+
+
+def agreed_with(order: Order, version: OrderVersion) -> dict[str, Any]:
+    """Prices, rules and terms that a changed drawing keeps."""
+    return version.price | {"terms": order.terms}
+
+
 @dataclass(frozen=True, slots=True)
 class CountChange:
     code: str
@@ -157,7 +172,7 @@ def count_changes(old: Mapping[str, int], new: Mapping[str, int], names: Mapping
 def difference(ctx: Context, order: Order, document: PlanDocument, discount: Decimal | None = None) -> Difference:
     """Compares before anything is saved. The old pieces keep their old prices, only new kinds of pieces take the price of today."""
     current = version_of(ctx, order)
-    quote = quote_for(ctx, document, order.discount_percent if discount is None else discount, agreed=current.price)
+    quote = quote_for(ctx, document, order.discount_percent if discount is None else discount, agreed=agreed_with(order, current))
     before = {line.code: line.quantity for line in lines_of(ctx, order) if line.kind == "item"}
     return Difference(
         items=count_changes(before, quote.counts, load_catalog(ctx).names),

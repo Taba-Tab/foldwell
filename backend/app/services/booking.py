@@ -13,12 +13,14 @@ from app.domain.prices import ZERO, dollars
 from app.models import Customer, EntryKind, Order, OrderState, Plan, ReservationState, Zone
 from app.schemas.plans import Ground, PlanDocument
 from app.services import letters
+from app.services.company_settings import with_agreed
 from app.services.context import Actor, CompanyFacts, Context, work_in
 from app.services.emails import write
 from app.services.holds import end_hold, hold_for_checkout, release_expired
 from app.services.ledger import add_entry, first_charge, money_of
 from app.services.orders import (
     NotFree,
+    agreed_with,
     change_order,
     customer_of,
     document_of,
@@ -105,7 +107,7 @@ def accept_quote(ctx: Context, order: Order) -> None:
     if order.quote_ends_on and order.quote_ends_on < ctx.today:
         raise AppError(409, "quote_over", "This quote has ended. Write to us, and we will make a new one with today's prices.")
     document = document_of(version_of(ctx, order))
-    quote = quote_for(ctx, document, order.discount_percent, version_of(ctx, order).price)
+    quote = quote_for(ctx, document, order.discount_percent, agreed_with(order, version_of(ctx, order)))
     missing = reserve(ctx, order, quote.uses, ReservationState.HELD)
     if missing:
         raise NotFree(missing, order.event_date)
@@ -177,7 +179,8 @@ def cancel_terms(ctx: Context, order: Order) -> Cancellation:
     if order.needs_person == "paid_too_late":
         return Cancellation(paid, ZERO, "We could not keep your pieces, so you get everything back.")
     total, days_left = version_of(ctx, order).total, (order.event_date - ctx.today).days
-    return cancellation(total, paid, ctx.terms.booking.deposit_percent, days_left, ctx.terms.cancel)
+    terms = with_agreed(ctx.terms, order.terms)
+    return cancellation(total, paid, terms.booking.deposit_percent, days_left, terms.cancel)
 
 
 def cancel(ctx: Context, order: Order, reason: str = "", refund: Decimal | None = None) -> Cancellation:

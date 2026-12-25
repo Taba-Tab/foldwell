@@ -24,6 +24,11 @@ def history_of(ctx: Context, subject: str, subject_id: int, most: int = 200) -> 
     return [facts(row) for row in ctx.db.scalars(rows)]
 
 
+def history_of_all(ctx: Context, subject: str, most: int) -> list[dict[str, Any]]:
+    """The newest changes of a subject that has no page for each thing, for example the settings."""
+    return [facts(row) for row in ctx.db.scalars(select(Activity).where(Activity.subject == subject).order_by(*NEWEST).limit(most))]
+
+
 # ---------------------------------------------------------------- everything together
 
 # Name and address of the things with these ids

@@ -1,8 +1,9 @@
 """All settings of a company, with their normal values, their limits and a sentence for the owner."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
-from typing import Any
+from typing import Any, get_type_hints
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -104,7 +105,7 @@ FACTS: dict[str, Fact] = {
     "planning.wheelchair_percent": Fact("Wheelchair places", "% of seats", "At least one. The ADA standards ask for 5%.", 5, 50),
     "trucks.work_minutes": Fact("Longest day of a truck", "minutes", "The board warns above this.", 240, 900),
     "trucks.minutes_per_stop": Fact("Time at each stop", "minutes", "Parking, greeting and the signature.", 0, 120),
-    "trucks.start_minute": Fact("Trucks leave at", "minutes after midnight", "420 is 7 am.", 240, 720),
+    "trucks.start_minute": Fact("Trucks leave at", "minutes after midnight", "The plan of a new day begins with this time.", 240, 720),
     "trucks.usual_crew": Fact("People on a truck", "people", "Used while nobody is assigned.", 1, 6),
     "business.name": Fact("Name"),
     "business.phone": Fact("Phone"),
@@ -129,15 +130,36 @@ PRICE_FACTS: dict[str, Fact] = {
 
 
 NORMAL = Terms()
+# The declared type counts. A distance like 12 may also become 12.5.
+TYPES: dict[str, type] = {
+    f"{section.name}.{name}": kind for section in fields(Terms) for name, kind in get_type_hints(type(getattr(NORMAL, section.name))).items()
+}
+# These stay in an order as they were when it was made.
+AGREED = {"booking": ("deposit_percent", "full_payment_days", "balance_due_days"), "cancel": ("full_refund_days", "half_deposit_days")}
 
 
-def convert(normal: object, value: Any) -> Any:
-    """Settings are stored as JSON. Each one gets the type of its normal value back."""
-    if isinstance(normal, Decimal):
-        return Decimal(str(value))
-    if isinstance(normal, int):
-        return int(value)
-    return float(value) if isinstance(normal, float) else str(value)
+def agreed_terms(terms: Terms) -> dict[str, Any]:
+    """What a new order takes over from the settings of today."""
+    values = {name: getattr(getattr(terms, section), name) for section, names in AGREED.items() for name in names}
+    return {name: str(value) if isinstance(value, Decimal) else value for name, value in values.items()}
+
+
+def with_agreed(terms: Terms, agreed: Mapping[str, Any]) -> Terms:
+    """The settings of today, but with everything that was promised in an order."""
+    sections = {
+        section: replace(old, **{name: convert(f"{section}.{name}", agreed[name]) for name in names})
+        for section, names in AGREED.items() if (old := getattr(terms, section))
+    }  # fmt: skip
+    return replace(terms, **sections)
+
+
+def convert(key: str, value: Any) -> Any:
+    """Settings are stored as JSON. Each one gets its own type back."""
+    kind = TYPES[key]
+    if kind is Decimal:
+        text = f"{Decimal(str(value)):f}"
+        return Decimal(text.rstrip("0").rstrip(".") if "." in text else text)
+    return kind(value)
 
 
 def load_terms(db: Session) -> Terms:
@@ -146,6 +168,6 @@ def load_terms(db: Session) -> Terms:
     sections: dict[str, Any] = {}
     for section in fields(Terms):
         normal = getattr(NORMAL, section.name)
-        known = {f.name: convert(getattr(normal, f.name), stored[key]) for f in fields(normal) if (key := f"{section.name}.{f.name}") in stored}
+        known = {f.name: convert(key, stored[key]) for f in fields(normal) if (key := f"{section.name}.{f.name}") in stored}
         sections[section.name] = replace(normal, **known)
     return Terms(**sections)

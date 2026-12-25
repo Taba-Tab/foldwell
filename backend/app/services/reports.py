@@ -75,7 +75,7 @@ def balances(ctx: Context) -> dict[str, Any]:
     for order in orders:
         balance = money[order.id].balance if order.id in money else ZERO
         if balance > 0:
-            day = due_day(order, ctx.terms)
+            day = due_day(order)
             due["overdue" if day < ctx.today else day.replace(day=1).isoformat()].append(balance)
     names = {key: "Overdue" if key == "overdue" else f"{MONTHS[date.fromisoformat(key).month - 1]} {key[:4]}" for key in due}
     return {

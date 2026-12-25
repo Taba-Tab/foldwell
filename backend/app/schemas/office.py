@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, field_validator
 
 from app.schemas.orders import Amount, Count, Email, Name, Phone, Strict, words
-from app.schemas.plans import Code
+from app.schemas.plans import Code, Zip
 
 
 def size(most: int) -> Any:
@@ -126,3 +126,36 @@ class PictureIn(Strict):
     """The number of an uploaded picture, or nothing for the paper model."""
 
     file_id: int | None = None
+
+
+class SettingsIn(Strict):
+    """Only the fields that somebody has changed, as they were typed. app/services/settings_editor.py reads and checks them."""
+
+    values: Annotated[dict[Annotated[str, words(60)], Annotated[str, words(200)]], Field(max_length=80)]
+
+
+class SettingsLookIn(SettingsIn):
+    example: Annotated[str, words(40)] = "wedding"
+
+
+class TownIn(Strict):
+    name: Annotated[str, words(60, 2)]
+    # Without any ZIP code we do not drive there any more.
+    zips: Annotated[list[Zip], Field(max_length=60)]
+    price: Amount
+    minutes: Annotated[int, Field(ge=1, le=600)]
+
+    @field_validator("zips")
+    @classmethod
+    def without_doubles(cls, codes: list[str]) -> list[str]:
+        return list(dict.fromkeys(codes))
+
+
+class NewTruckIn(Strict):
+    name: Annotated[str, words(40, 2)]
+    volume: Annotated[int, Field(ge=50, le=10_000)]
+    weight: Annotated[int, Field(ge=500, le=100_000)]
+
+
+class TruckIn(NewTruckIn):
+    is_active: bool = True

@@ -15,7 +15,7 @@ from app.services.booking import cancel_terms
 from app.services.context import Context
 from app.services.documents import invoice_pdf, quote_pdf, receipt_pdf
 from app.services.files import content
-from app.services.orders import difference, version_of
+from app.services.orders import agreed_with, difference, version_of
 from app.services.plans import look_at
 from app.services.stock import uses_of
 
@@ -60,7 +60,7 @@ def event(ctx: Context, order_id: int) -> dict[str, Any]:
 
 def can_change(ctx: Context, order: Order) -> bool:
     """Until the rest is due. Afterwards the truck is planned, and a call is quicker."""
-    return order.state == OrderState.BOOKED and ctx.today <= view.due_day(order, ctx.terms)
+    return order.state == OrderState.BOOKED and ctx.today <= view.due_day(order)
 
 
 # ---------------------------------------------------------------- documents
@@ -105,7 +105,7 @@ def open_change(ctx: Context, order_id: int) -> ChangeRequest | None:
 def compare(ctx: Context, order: Order, plan: PlanDocument, discount: Decimal | None = None) -> dict[str, Any]:
     """What another drawing would change: pieces, stock and price. Saves nothing."""
     change = difference(ctx, order, plan, discount)
-    percent, agreed = order.discount_percent if discount is None else discount, version_of(ctx, order).price
+    percent, agreed = order.discount_percent if discount is None else discount, agreed_with(order, version_of(ctx, order))
     looked = look_at(ctx, plan, own=uses_of(ctx, order.id), ways=False, discount=percent, agreed=agreed)
     return looked.model_dump(mode="json") | {
         "items": [{"code": item.code, "name": item.name, "old": item.old, "new": item.new} for item in change.items],

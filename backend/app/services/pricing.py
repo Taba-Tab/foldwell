@@ -12,6 +12,7 @@ from app.domain.stock_days import Use
 from app.models import Zone
 from app.schemas.plans import HARD_GROUND, LineOut, PlanDocument, PriceOut
 from app.services.catalog import load_catalog, zone_for
+from app.services.company_settings import with_agreed
 from app.services.context import Context
 from app.services.stock import uses_for
 
@@ -63,6 +64,7 @@ def quote_for(ctx: Context, document: PlanDocument, discount_percent: Decimal = 
         rules = PriceRules(**{name: Decimal(value) for name, value in agreed["rules"].items()})
         if zone and agreed["zone"] == zone.name:
             delivery_price = Decimal(agreed["zone_price"])
+        terms = with_agreed(terms, agreed["terms"])
     delivery_day, pickup_day = days_of(document)
     request = PriceRequest(
         counts=counts,

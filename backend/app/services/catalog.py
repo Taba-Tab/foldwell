@@ -4,7 +4,7 @@ from collections.abc import Container
 from dataclasses import dataclass
 from functools import cached_property
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.errors import AppError
 from app.domain.planning.pieces import bill, box_model
@@ -89,7 +89,8 @@ def zone_for(ctx: Context, zip_code: str) -> Zone | None:
 
 
 def zones(ctx: Context) -> list[Zone]:
-    return list(ctx.db.scalars(select(Zone).order_by(Zone.position)))
+    """The towns we drive to. A town without a ZIP code is only kept for its old orders."""
+    return list(ctx.db.scalars(select(Zone).where(func.cardinality(Zone.zips) > 0).order_by(Zone.position, Zone.id)))
 
 
 def driving_times(ctx: Context) -> dict[tuple[str, str], int]:

@@ -48,7 +48,7 @@ def booking_out(ctx: Context, order: Order, is_mine: bool) -> dict[str, Any]:
         "quote_ends_on": order.quote_ends_on.isoformat() if order.quote_ends_on else None,
         "quote_over": bool(order.quote_ends_on and order.quote_ends_on < ctx.today),
         "due": due_facts(ctx, order),
-        "due_on": view.due_day(order, ctx.terms).isoformat(),
+        "due_on": view.due_day(order).isoformat(),
         "business": {"name": ctx.terms.business.name, "phone": ctx.terms.business.phone, "email": ctx.terms.business.email},
     }
     if not is_mine:
@@ -65,7 +65,7 @@ def booking_out(ctx: Context, order: Order, is_mine: bool) -> dict[str, Any]:
         "permit": {"text": permit_note(sqft), "link": PERMIT_PAGE} if permit_note(sqft) else None,
         "money": view.money_facts(ctx, order),
         "options": order.options,
-        "free_until": (order.event_date - timedelta(days=ctx.terms.cancel.full_refund_days)).isoformat(),
+        "free_until": (order.event_date - timedelta(days=order.terms["full_refund_days"])).isoformat(),
         "cancel": {"refund": str(terms.refund), "kept": str(terms.kept), "reason": terms.reason} if terms else None,
         "example": example_of(ctx, order, customer) if get_settings().demo_mode and order.state == OrderState.HELD else None,
     }  # fmt: skip

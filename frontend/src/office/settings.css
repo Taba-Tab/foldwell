@@ -1,0 +1,45 @@
+/* Settings: the name of a value on the left, the value on the right, so a page of numbers reads like a list */
+
+.settings-tabs { margin-bottom: 1.8rem; overflow-x: auto; scrollbar-width: none; }
+.settings-tabs a { flex: 0 0 auto; display: grid; place-content: center; padding: 0.3rem 1rem; }
+
+.settings-form { max-width: 46rem; margin: 0; padding: 0; }
+.settings-form fieldset { gap: 0; }
+.settings-form .field { grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: 0.1rem 1.6rem; align-items: center; padding: 0.7rem 0; border-bottom: 1px solid var(--ink-line); }
+.settings-form .field label { font-weight: 620; }
+.settings-form .field > :is(input, .with-unit) { grid-column: 2; grid-row: 1 / span 2; }
+.settings-form .field:not(:has(small)) > :is(input, .with-unit) { grid-row: 1; }
+.settings-form .field small { grid-column: 1; }
+.settings-form .field-problem { grid-column: 1 / -1; text-align: right; }
+
+.with-unit { display: grid; grid-template-columns: minmax(5.5rem, 7.5rem) minmax(0, 1fr); align-items: center; gap: 0.7rem; }
+.with-unit > span { color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.3; }
+.with-unit input { font-variant-numeric: tabular-nums; }
+.dialog .with-unit { grid-template-columns: minmax(0, 1fr) auto; }
+
+.setting-example { position: sticky; top: 1.2rem; }
+.setting-example .plain-facts { margin-top: 0.9rem; }
+.setting-example del { color: var(--ink-soft); font-weight: 450; }
+.setting-example .plan-sheet { max-height: 21rem; }
+
+.town-table { max-width: 60rem; }
+.town-table tr.is-off :is(th, td) { color: var(--ink-soft); }
+.table-end { margin-top: 1.1rem; }
+.settings-trucks { margin-top: 2.6rem; }
+.settings-trucks h2 { margin-bottom: 0.7rem; }
+.settings-history { max-width: 60rem; margin-top: 3rem; }
+.settings-history h2 { margin-bottom: 0.7rem; }
+
+@media (max-width: 1180px) {
+  .setting-example { position: static; }
+}
+@media (max-width: 640px) {
+  .settings-form .field { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+  .settings-form .field > :is(input, .with-unit), .settings-form .field:not(:has(small)) > :is(input, .with-unit) { grid-column: 1; grid-row: auto; }
+  .settings-tabs { flex-wrap: wrap; }
+  .settings-tabs a { flex: 1 1 30%; }
+  .settings-form .field-problem { text-align: left; }
+}
+/* The rules for long forms would make a hidden headline wide again. */
+.settings-form legend.hidden { width: 1px; margin: -1px; padding: 0; }
+.settings-form input[type='time'] { max-width: 9.5rem; }

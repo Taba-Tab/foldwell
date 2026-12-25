@@ -12,10 +12,12 @@ from sqlalchemy import func, select
 
 from app.core.clock import day_text, first_saturday
 from app.core.errors import AppError, not_found
-from app.data.website import ALL_PAGES, LIST, PICTURE, Field, PageFact
+from app.data.places import general_place
+from app.data.website import ALL_PAGES, LIST, PICTURE, Field, PageFact, area_page
 from app.domain.prices import dollars, percent
 from app.models import EventIdea, Item, Member, PageText, PageTextVersion, StoredFile, Truck, Zone
 from app.services import addresses
+from app.services.catalog import zones
 from app.services.context import Context
 from app.services.links import mistake_in
 
@@ -37,7 +39,7 @@ def facts(ctx: Context) -> dict[str, str]:
         terms = ctx.terms
         ctx.__dict__["website_facts"] = {
             "items": str(ctx.db.scalar(select(func.count()).select_from(Item).where(Item.is_active))),
-            "trucks": in_words(ctx.db.scalar(select(func.count()).select_from(Truck)) or 0),
+            "trucks": in_words(ctx.db.scalar(select(func.count()).select_from(Truck).where(Truck.is_active)) or 0),
             "deposit": percent(terms.booking.deposit_percent),
             "balance_days": str(terms.booking.balance_due_days),
             "full_payment_days": str(terms.booking.full_payment_days),
@@ -108,24 +110,36 @@ def shown(row: PageText | None, original: str, drafts: bool) -> str:
     return row.published if row and row.published is not None else original
 
 
+def pages(ctx: Context) -> dict[str, PageFact]:
+    """All pages with texts: the fixed ones, the ideas, and one for every town we drive to."""
+    if "website_pages" not in ctx.__dict__:
+        found = {key: page for key, page in ALL_PAGES.items() if not key.startswith("area/")}
+        for zone in zones(ctx):
+            key = f"area/{zone.code}"
+            found[key] = ALL_PAGES.get(key) or area_page(general_place(zone.code, zone.name))
+        ctx.__dict__["website_pages"] = found
+    known: dict[str, PageFact] = ctx.__dict__["website_pages"]
+    return known
+
+
 def words_of(ctx: Context, key: str, drafts: bool = False) -> Words:
     """The texts of a page. Only the preview of the owner asks for drafts."""
     rows = changed(ctx)
-    return Words(key, {one.name: shown(rows.get(f"{key}/{one.name}"), one.text, drafts) for one in ALL_PAGES[key].fields}, facts(ctx), drafts)
+    return Words(key, {one.name: shown(rows.get(f"{key}/{one.name}"), one.text, drafts) for one in pages(ctx)[key].fields}, facts(ctx), drafts)
 
 
 # ---------------------------------------------------------------- for the owner
 
 
-def page_of(key: str) -> PageFact:
-    if key not in ALL_PAGES:
+def page_of(ctx: Context, key: str) -> PageFact:
+    if key not in pages(ctx):
         raise not_found("page")
-    return ALL_PAGES[key]
+    return pages(ctx)[key]
 
 
-def field_of(key: str) -> tuple[PageFact, Field]:
+def field_of(ctx: Context, key: str) -> tuple[PageFact, Field]:
     page_key, _, name = key.rpartition("/")
-    page = page_of(page_key)
+    page = page_of(ctx, page_key)
     if name not in page.by_name:
         raise not_found("text")
     return page, page.by_name[name]
@@ -141,7 +155,7 @@ def place_of(ctx: Context, key: str) -> EventIdea | Zone | None:
 
 def path_of(ctx: Context, key: str) -> str:
     place = place_of(ctx, key)
-    return addresses.path_of(ctx, place) if place else page_of(key).address
+    return addresses.path_of(ctx, place) if place else page_of(ctx, key).address
 
 
 def rename(ctx: Context, key: str, address: str) -> None:
@@ -151,7 +165,7 @@ def rename(ctx: Context, key: str, address: str) -> None:
     old = place.slug
     addresses.rename(ctx, place, address)
     if place.slug != old:
-        ctx.record("page", place.id, f"address of {page_of(key).name}", old, place.slug)
+        ctx.record("page", place.id, f"address of {page_of(ctx, key).name}", old, place.slug)
 
 
 def checked(ctx: Context, field: Field, value: str) -> str:
@@ -184,7 +198,7 @@ def row_for(ctx: Context, key: str) -> PageText:
 
 
 def save_draft(ctx: Context, key: str, value: str) -> None:
-    _, field = field_of(key)
+    _, field = field_of(ctx, key)
     value = checked(ctx, field, value)
     row = row_for(ctx, key)
     row.draft = None if value == shown(row, field.text, drafts=False) else value
@@ -192,7 +206,7 @@ def save_draft(ctx: Context, key: str, value: str) -> None:
 
 def drop_drafts(ctx: Context, key: str) -> None:
     """Throws away everything on a page that is not published."""
-    page_of(key)
+    page_of(ctx, key)
     for row in ctx.db.scalars(select(PageText).where(PageText.key.startswith(f"{key}/", autoescape=True), PageText.draft.is_not(None)).with_for_update()):
         row.draft = None
     ctx.__dict__.pop("website_texts", None)
@@ -200,7 +214,7 @@ def drop_drafts(ctx: Context, key: str) -> None:
 
 def publish(ctx: Context, key: str, value: str | None = None) -> None:
     """Makes a draft, or the given value, visible at once. The old text stays in the history."""
-    page, field = field_of(key)
+    page, field = field_of(ctx, key)
     row = row_for(ctx, key)
     value = checked(ctx, field, value) if value is not None else row.draft
     old = shown(row, field.text, drafts=False)
@@ -215,11 +229,11 @@ def publish(ctx: Context, key: str, value: str | None = None) -> None:
 
 def save_page(ctx: Context, key: str, values: Mapping[str, str], is_public: bool) -> None:
     """The whole form of a page. Only what differs is written, and all mistakes are named together."""
-    page, rows = page_of(key), changed(ctx)
+    page, rows = page_of(ctx, key), changed(ctx)
     clean: dict[str, str] = {}
     wrong: dict[str, str] = {}
     for name, value in values.items():
-        field_of(f"{key}/{name}")
+        field_of(ctx, f"{key}/{name}")
         try:
             clean[name] = checked(ctx, page.by_name[name], value)
         except AppError as error:
@@ -236,7 +250,7 @@ def save_page(ctx: Context, key: str, values: Mapping[str, str], is_public: bool
 
 def history(ctx: Context, key: str) -> list[dict[str, Any]]:
     """All published versions, the newest first. The original text is always the last one."""
-    _, field = field_of(key)
+    _, field = field_of(ctx, key)
     rows = ctx.db.execute(
         select(PageTextVersion, Member.name)
         .join(PageText, PageText.id == PageTextVersion.page_text_id)
@@ -250,7 +264,7 @@ def history(ctx: Context, key: str) -> list[dict[str, Any]]:
 
 
 def page_for_editing(ctx: Context, key: str) -> dict[str, Any]:
-    fact, rows, known = page_of(key), changed(ctx), facts(ctx)
+    fact, rows, known = page_of(ctx, key), changed(ctx), facts(ctx)
     fields, used = [], set()
     for one in fact.fields:
         row = rows.get(f"{key}/{one.name}")
@@ -280,5 +294,5 @@ def pages_for_editing(ctx: Context) -> list[dict[str, Any]]:
             "key": key, "name": words_of(ctx, key)("name") if "name" in fact.by_name else fact.name, "path": path_of(ctx, key),
             "kind": key.partition("/")[0] if "/" in key else "page", "texts": len(fact.fields), "drafts": drafts.get(key, 0), "changed": own.get(key, 0),
         }
-        for key, fact in ALL_PAGES.items()
+        for key, fact in pages(ctx).items()
     ]  # fmt: skip

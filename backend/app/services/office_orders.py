@@ -46,6 +46,7 @@ from app.services.orders import (
     CHANGEABLE,
     Difference,
     NotFree,
+    agreed_with,
     change_order,
     customer_of,
     lines_of,
@@ -123,7 +124,7 @@ def _lines(ctx: Context, found: Any) -> list[dict[str, Any]]:
             "customer": row.company_name or row.name or "",
             "total": str(row.total),
             "balance": str(money[row.Order.id].balance if row.Order.id in money else ZERO),
-            "is_overdue": row.Order.id in money and view.is_overdue(row.Order, money[row.Order.id], ctx.terms, ctx.today),
+            "is_overdue": row.Order.id in money and view.is_overdue(row.Order, money[row.Order.id], ctx.today),
         }
         for row in rows
     ]
@@ -138,8 +139,7 @@ def _with_text(found: Any, text: str) -> Any:
 
 def _is_overdue(ctx: Context) -> Any:
     balance = select(func.coalesce(func.sum(LedgerEntry.amount), 0)).where(LedgerEntry.order_id == Order.id).correlate(Order).scalar_subquery()
-    first_day = ctx.today + timedelta(days=ctx.terms.booking.balance_due_days)
-    return Order.state.in_(view.OPEN_STATES) & (Order.delivery_day < first_day) & (balance > 0)
+    return Order.state.in_(view.OPEN_STATES) & (view.DUE_DAY < ctx.today) & (balance > 0)
 
 
 # ---------------------------------------------------------------- one order
@@ -329,7 +329,7 @@ def hold_quote(ctx: Context, order: Order, days: int, reason: str) -> None:
         raise AppError(409, "wrong_step", f"This order is {STATE_WORDS[order.state].lower()}. Only a quote can be held.")
     if order.state == OrderState.QUOTE:
         version = version_of(ctx, order)
-        quote = quote_for(ctx, PlanDocument.model_validate(version.document), order.discount_percent, version.price)
+        quote = quote_for(ctx, PlanDocument.model_validate(version.document), order.discount_percent, agreed_with(order, version))
         missing = reserve(ctx, order, quote.uses, ReservationState.HELD)
         if missing:
             raise NotFree(missing, order.event_date)
@@ -382,7 +382,7 @@ def remind(ctx: Context, order: Order) -> str:
         _tell(ctx, order, "reminder", letters.to_sign(order, total))
         subject = "the signature"
     elif order.state in view.OPEN_STATES and money.balance > 0:
-        due = view.due_day(order, ctx.terms)
+        due = view.due_day(order)
         _tell(ctx, order, "reminder", letters.reminder(order, total, money, due, due < ctx.today))
         subject = f"the open {dollars(money.balance)}"
     else:

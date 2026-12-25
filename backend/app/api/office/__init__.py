@@ -15,6 +15,7 @@ from app.api.office import (
     outbox,
     reports,
     returns,
+    settings,
     stock,
     today,
     trucks,
@@ -23,5 +24,7 @@ from app.api.office import (
 )
 
 router = APIRouter(prefix="/office", tags=["Office"])
-for part in (today, inbox, orders, returns, stock, trucks, catalog, customers, guide, outbox, imports, exports, reports, website, activity, assistant, uploads):
+DAILY = (today, inbox, orders, returns, stock, trucks, catalog, customers, guide, outbox)
+COMPANY = (imports, exports, reports, website, settings, activity, assistant, uploads)
+for part in DAILY + COMPANY:
     router.include_router(part.router)

@@ -19,6 +19,8 @@ class Truck(CompanyRow, Base):
     name: Mapped[str]
     volume_cuft: Mapped[int]
     weight_lb: Mapped[int]
+    # A truck that was sold stays in the days it has driven.
+    is_active: Mapped[bool] = mapped_column(default=True)
     position: Mapped[int]
 
 

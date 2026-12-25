@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, PrimaryKeyConstraint, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, Numeric, PrimaryKeyConstraint, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Text
@@ -168,6 +168,7 @@ class PriceRule(CompanyRow, Base):
     code: Mapped[str]
     label: Mapped[str]
     unit: Mapped[str]
-    value: Mapped[Decimal]
+    # Three decimals, because some towns have a sales tax like 8.875%.
+    value: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     help: Mapped[str] = mapped_column(default="")
     position: Mapped[int]

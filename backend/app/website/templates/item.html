@@ -17,7 +17,7 @@
     <div class="cell cell-deposit"><dt>We own</dt><dd>{{ "{:,}".format(item.owned) }}</dd></div>
     <div class="cell cell-half"><dt>Setting up</dt><dd>{{ "Included" if item.setup_included else (item.setup_price | dollars ~ " each") if item.setup_price else "Not needed" }}</dd></div>
     <div class="cell cell-half"><dt>Next free Saturday</dt><dd class="state {{ 'state-ok' if saturday else 'state-act' }}">{{ saturday.day | cell_day if saturday else "None in six weeks" }}</dd></div>
-    <div class="cell cell-action"><a class="button button-block" href="/plan?kind={{ need.kind }}&amp;guests={{ guests }}">Draw an event with it</a></div>
+    <div class="cell cell-action"><dt class="hidden">Next step</dt><dd><a class="button button-block" href="/plan?kind={{ need.kind }}&amp;guests={{ guests }}">Draw an event with it</a></dd></div>
   </dl>
   </div>
 </div>

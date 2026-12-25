@@ -13,7 +13,7 @@
     <div class="cell cell-deposit"><dt>Our truck needs</dt><dd>{{ town.drive_minutes }} min</dd></div>
     <div class="cell cell-size"><dt>ZIP codes</dt><dd>{{ town.zips | join(", ") }}</dd></div>
     <div class="cell cell-size"><dt>Same price for one table and for five tents</dt><dd>No other fee for the way</dd></div>
-    <div class="cell cell-whole"><a class="button button-block" href="/plan?zip={{ town.zips[0] }}">Draw an event in {{ town.name }}</a></div>
+    <div class="cell cell-whole"><dt class="hidden">Next step</dt><dd><a class="button button-block" href="/plan?zip={{ town.zips[0] }}">Draw an event in {{ town.name }}</a></dd></div>
   </dl>
 </div>
 <div class="paper-part area-body">

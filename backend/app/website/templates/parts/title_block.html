@@ -10,6 +10,6 @@
   <div class="cell cell-price"><dt>Everything, with tax</dt><dd data-field="total">{{ plan.price.total | big_price }}</dd></div>
   <div class="cell cell-deposit"><dt data-field="deposit-name">{{ 'Due now' if plan.price.pay_all_now else 'Deposit' }}</dt><dd data-field="deposit">{{ plan.price.deposit | dollars }}</dd></div>
   <div class="cell cell-free"><dt class="hidden">Availability</dt><dd class="state {{ 'state-ok' if plan.availability.free else 'state-act' }}" data-field="free">{{ 'Free that day' if plan.availability.free else 'Not free that day' }}</dd></div>
-  <div class="cell cell-action">{{ caller() }}</div>
+  <div class="cell cell-action"><dt class="hidden">Next step</dt><dd>{{ caller() }}</dd></div>
 </dl>
 {% endmacro %}

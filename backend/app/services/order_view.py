@@ -14,7 +14,7 @@ from sqlalchemy import select
 
 from app.core.clock import clock_text, day_text, local_day
 from app.domain.crew import step_words
-from app.domain.orders import STATE_WORDS, balance_due_on
+from app.domain.orders import STATE_WORDS
 from app.domain.prices import dollars
 from app.models import (
     ChangeRequest,
@@ -32,11 +32,10 @@ from app.models import (
     StopState,
     ThreadMessage,
 )  # fmt: skip
-from app.services.company_settings import Terms
 from app.services.context import Context
 from app.services.contracts import contract_out, contracts_of
 from app.services.ledger import Money, entries, money_of
-from app.services.orders import document_of, lines_of, version_of
+from app.services.orders import DUE_DAY, document_of, due_day, lines_of, version_of
 from app.services.plans import plan_words
 from app.services.returns import answer_until, counts_of, damages_of
 from app.services.stops import stops_of
@@ -67,19 +66,15 @@ def version_total(ctx: Context, order: Order) -> Decimal:
 # ---------------------------------------------------------------- money
 
 
-def due_day(order: Order, terms: Terms) -> date:
-    return balance_due_on(order.delivery_day, terms.booking.balance_due_days)
-
-
-def is_overdue(order: Order, money: Money, terms: Terms, today: date) -> bool:
-    return order.state in OPEN_STATES and money.balance > 0 and due_day(order, terms) < today
+def is_overdue(order: Order, money: Money, today: date) -> bool:
+    return order.state in OPEN_STATES and money.balance > 0 and due_day(order) < today
 
 
 def money_facts(ctx: Context, order: Order) -> dict[str, Any]:
     money = money_of(ctx, order.id)
     return {
         "charged": str(money.charged), "paid": str(money.paid), "refunded": str(money.refunded), "balance": str(money.balance),
-        "due_on": due_day(order, ctx.terms).isoformat(), "is_overdue": is_overdue(order, money, ctx.terms, ctx.today),
+        "due_on": due_day(order).isoformat(), "is_overdue": is_overdue(order, money, ctx.today),
         "words": money_words(ctx, order, money), "entries": [entry_facts(entry) for entry in entries(ctx, order.id)],
     }  # fmt: skip
 
@@ -96,7 +91,7 @@ def money_words(ctx: Context, order: Order, money: Money) -> str:
     if order.state not in OPEN_STATES:
         return f"You have paid {dollars(money.paid_now)}." if money.paid_now else "Nothing is paid yet."
     if money.balance > 0:
-        when = day_text(due_day(order, ctx.terms), year=True)
+        when = day_text(due_day(order), year=True)
         return f"You have paid {dollars(money.paid_now)}. {dollars(money.balance)} are open, due on {when}."
     if money.balance < 0:
         return f"You have paid {dollars(money.paid_now)}. {dollars(-money.balance)} are on the way back to you."
@@ -194,9 +189,7 @@ class Situation:
 
 
 def situation_of(ctx: Context, order: Order) -> Situation:
-    return Situation(
-        order, money_of(ctx, order.id), stops_of(ctx, order.id), contracts_of(ctx, order.id), damages_of(ctx, order.id), ctx.today, due_day(order, ctx.terms)
-    )
+    return Situation(order, money_of(ctx, order.id), stops_of(ctx, order.id), contracts_of(ctx, order.id), damages_of(ctx, order.id), ctx.today, due_day(order))
 
 
 def next_step(now: Situation) -> dict[str, Any]:
@@ -277,6 +270,6 @@ def document_facts(now: Situation) -> list[dict[str, Any]]:
 
 
 __all__ = [
-    "Situation", "change_facts", "contract_out", "document_facts", "due_day", "is_overdue", "messages_of", "money_facts", "money_words", "next_step",
+    "DUE_DAY", "Situation", "change_facts", "contract_out", "document_facts", "due_day", "is_overdue", "messages_of", "money_facts", "money_words", "next_step",
     "order_facts", "photos_of", "plan_facts", "return_facts", "situation_of", "steps_of", "stop_facts_of", "window_text",
 ]  # fmt: skip

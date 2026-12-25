@@ -97,6 +97,7 @@ a:hover { text-decoration-thickness: 2px; }
 .title-block .cell-scale, .title-block .cell-tent, .title-block .cell-deposit, .title-block .cell-action { border-right: 0; }
 .title-block .cell-free, .title-block .cell-action { border-bottom: 0; }
 .title-block .cell-action { padding: 0; }
+.title-block :is(.cell-action, .cell-whole) dd { flex: 1; display: grid; }
 .title-block .cell-deposit { justify-content: flex-end; }
 .title-block :is(.cell-date, .cell-scale) dd { white-space: nowrap; }
 /* Two or three tents stand below each other. One size never breaks, because its spaces hold together. */

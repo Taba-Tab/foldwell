@@ -80,10 +80,12 @@ function useIds({ name, errors, help }: Common) {
   return { id, control: { id, name, 'aria-invalid': isWrong || undefined, 'aria-describedby': [help && `${id}-help`, isWrong && `${id}-error`].filter(Boolean).join(' ') || undefined } }
 }
 
-export function Input({ label, name, errors, help, isOptional, ...rest }: Common & Omit<InputHTMLAttributes<HTMLInputElement>, 'name'>) {
-  const common = { label, name, errors, help, isOptional }
+/** `unit` stands behind the field. For ears it belongs to the name of the field. */
+export function Input({ label, name, errors, help, isOptional, unit = '', ...rest }: Common & { unit?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'name'>) {
+  const common = { label: unit ? <>{label}<span className="hidden">, {unit}</span></> : label, name, errors, help, isOptional }
   const { id, control } = useIds(common)
-  return <Frame {...common} id={id}><input {...rest} {...control} /></Frame>
+  const field = <input {...rest} {...control} />
+  return <Frame {...common} id={id}>{unit ? <span className="with-unit">{field}<span aria-hidden="true">{unit}</span></span> : field}</Frame>
 }
 
 export function Area({ label, name, errors, help, isOptional, ...rest }: Common & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'name'>) {

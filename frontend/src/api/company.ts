@@ -2,6 +2,7 @@
 
 import type { Listed, MessageFacts } from './office'
 import type { Letter } from './orders'
+import type { PlanDocument } from '@/plan/types'
 
 /** One line of a history, for example a price before and after */
 export interface Change { at: string; actor: string; action: string; old: string; new: string }
@@ -138,3 +139,21 @@ export interface ReportFacts {
   busy: { from: string; saturdays: number; items: { code: string; name: string; owned: number; percent: number; full_days: number }[] }
   refused: { code: string; name: string; tries: number; days: number; short: number; lost: string; cost: string }[]
 }
+
+// ---------------------------------------------------------------- settings
+
+export interface SettingField {
+  /** With its section, for example "booking.deposit_percent". `name` is the part behind the point. */
+  key: string; name: string; section: string; label: string; unit: string; help: string; kind: 'number' | 'time' | 'text' | 'email' | 'tel'
+  is_whole: boolean; low: number; high: number; value: string; normal: string
+}
+export interface TownRow { id: number; code: string; name: string; zips: string[]; price: string; minutes: number; path: string }
+export interface TruckRow { id: number; name: string; volume: number; weight: number; is_active: boolean }
+
+export interface SettingsPage {
+  parts: { key: string; name: string; fields: SettingField[] }[]
+  open_orders: number; examples: Choice[]; towns: TownRow[]; trucks: TruckRow[]; history: Change[]
+}
+
+export interface ExampleFacts { total: string; deposit: string; tent: string; size: string; words: string; document: PlanDocument; problems: string[] }
+export interface SettingsExample { now: ExampleFacts; then: ExampleFacts }

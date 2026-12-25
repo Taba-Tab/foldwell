@@ -36,6 +36,7 @@ const NewArticle = lazy(() => import('./Guide').then((part) => ({ default: part.
 const Assistant = lazy(() => import('./Assistant').then((part) => ({ default: part.Assistant })))
 const Outbox = lazy(() => import('./Outbox').then((part) => ({ default: part.Outbox })))
 const Reports = lazy(() => import('./Reports').then((part) => ({ default: part.Reports })))
+const Settings = lazy(() => import('./Settings').then((part) => ({ default: part.Settings })))
 const Activity = lazy(() => import('./Activity').then((part) => ({ default: part.Activity })))
 const Customers = lazy(() => import('./Customers').then((part) => ({ default: part.Customers })))
 const Customer = lazy(() => import('./Customers').then((part) => ({ default: part.Customer })))
@@ -71,6 +72,7 @@ function Office() {
               {facts.role === 'owner' && <Route path="guide/:id" element={<Article />} />}
               {facts.role === 'owner' && <Route path="assistant" element={<Assistant />} />}
               {facts.role === 'owner' && <Route path="reports" element={<Reports />} />}
+              {facts.role === 'owner' && <Route path="settings/:part?" element={<Settings />} />}
               {facts.role === 'owner' && <Route path="activity" element={<Activity />} />}
               {facts.role === 'owner' && <Route path="catalog/new" element={<NewItem />} />}
               {facts.role === 'owner' && <Route path="catalog/import" element={<ImportStart />} />}

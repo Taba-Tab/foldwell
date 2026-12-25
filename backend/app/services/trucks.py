@@ -120,7 +120,8 @@ def card(facts: StopFacts, plan: DayPlan | None = None) -> dict[str, Any]:
 def board(ctx: Context, first: date, days: int = 7) -> dict[str, Any]:
     """The whole week: trips with their stops, and the stops that are not on a truck yet."""
     last = first + timedelta(days=days - 1)
-    trucks = list(ctx.db.scalars(select(Truck).order_by(Truck.position)))
+    driven = select(Trip.truck_id).where(Trip.day.between(first, last))
+    trucks = list(ctx.db.scalars(select(Truck).where(Truck.is_active | Truck.id.in_(driven)).order_by(Truck.position, Truck.id)))
     stops = ctx.db.scalars(
         select(Stop).where(Stop.day.between(first, last), Stop.state != StopState.CANCELLED).order_by(Stop.day, Stop.position, Stop.window_start, Stop.id)
     )
@@ -166,7 +167,7 @@ def crew_members(ctx: Context) -> list[Member]:
 
 def get_trip(ctx: Context, truck_id: int, day: date) -> Trip:
     """The trip of a truck on a day. It is created when the first stop lands on it."""
-    truck = ctx.db.scalar(select(Truck).where(Truck.id == truck_id).with_for_update())
+    truck = ctx.db.scalar(select(Truck).where(Truck.id == truck_id, Truck.is_active).with_for_update())
     if truck is None:
         raise not_found("truck")
     trip = ctx.db.scalar(select(Trip).where(Trip.truck_id == truck_id, Trip.day == day))
@@ -253,7 +254,7 @@ def fits(ctx: Context, stop: Stop) -> list[dict[str, Any]]:
     """For the buttons "Put it on a truck": what would each truck say to this stop?"""
     facts = stop_facts(ctx, [stop])[0]
     found = []
-    for truck in ctx.db.scalars(select(Truck).order_by(Truck.position)):
+    for truck in ctx.db.scalars(select(Truck).where(Truck.is_active).order_by(Truck.position, Truck.id)):
         trip = ctx.db.scalar(select(Trip).where(Trip.truck_id == truck.id, Trip.day == stop.day))
         others = [other for other in _stops_of_trip(ctx, trip.id) if other.id != stop.id] if trip else []
         stops = sorted([*stop_facts(ctx, others), facts], key=lambda fact: (fact.stop.window_start, fact.stop.id))

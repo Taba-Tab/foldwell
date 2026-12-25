@@ -75,6 +75,8 @@ class Order(CompanyRow, Base):
     place: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     # Options that cost extra: waiver, exact window, late pickup, furniture setup.
     options: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    # Deposit, due day and cancellation as they were when the order was made. The settings may change, a promise may not.
+    terms: Mapped[dict[str, Any]] = mapped_column(JSONB)
     discount_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal(0))
     discount_reason: Mapped[str] = mapped_column(default="")
     version: Mapped[int] = mapped_column(default=1)
