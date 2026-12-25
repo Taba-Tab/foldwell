@@ -1,11 +1,14 @@
 """All settings come from environment variables or from the .env file in the project root."""
 
+import hashlib
+import hmac
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -14,10 +17,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     # One address per database role. The roles are explained in the README under "Two walls between customers".
+    # Empty: made from the address of the owner, with a password that is made from the secret key. A host hands out only one address.
     database_owner_url: SecretStr
-    database_app_url: SecretStr
-    database_portal_url: SecretStr
-    database_cleaner_url: SecretStr
+    database_app_url: SecretStr = SecretStr("")
+    database_portal_url: SecretStr = SecretStr("")
+    database_cleaner_url: SecretStr = SecretStr("")
     # Tests put the name of their own database here, so that nobody has to write four more addresses.
     database_name: str = ""
     pool_size: int = 15
@@ -81,6 +85,16 @@ class Settings(BaseSettings):
             if isinstance(url, str) and url.startswith(start):
                 return "postgresql+psycopg://" + url.removeprefix(start)
         return url
+
+    @model_validator(mode="after")
+    def fill_addresses(self) -> Settings:
+        owner = make_url(self.database_owner_url.get_secret_value())
+        for role in ("app", "portal", "cleaner"):
+            if not getattr(self, f"database_{role}_url").get_secret_value():
+                password = hmac.new(self.secret_key.get_secret_value().encode(), f"database role {role}".encode(), hashlib.sha256).hexdigest()
+                url = owner.set(username=f"foldwell_{role}", password=password)
+                setattr(self, f"database_{role}_url", SecretStr(url.render_as_string(hide_password=False)))
+        return self
 
     @model_validator(mode="after")
     def refuse_real_money(self) -> Settings:

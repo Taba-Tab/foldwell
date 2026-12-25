@@ -1,0 +1,33 @@
+# Plan for the hosting company Render: one web service with a small disk, and one PostgreSQL database. See DEPLOYMENT.md.
+# It was written from their documentation and has not been tried, because publishing was not part of the job.
+databases:
+  - name: foldwell-db
+    plan: basic-256mb
+    databaseName: foldwell
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: foldwell
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r backend/requirements.txt && cd frontend && npm ci && npm run build
+    # Creates the database roles, updates the tables, and builds the demo company if there is none.
+    startCommand: cd backend && python -m scripts.release && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /api/health
+    disk:
+      name: files
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - { key: PYTHON_VERSION, value: 3.14.7 }
+      - { key: NODE_VERSION, value: 26.15.1 }
+      - { key: DATABASE_OWNER_URL, fromDatabase: { name: foldwell-db, property: connectionString } }
+      - { key: SECRET_KEY, generateValue: true }
+      - { key: POOL_SIZE, value: "10" }
+      - { key: FILES_FOLDER, value: /var/data/files }
+      - { key: COOKIE_SECURE, value: "true" }
+      - { key: TRUST_PROXY, value: "true" }
+      # Change both to the real address of the website.
+      - { key: SITE_URL, value: https://foldwell.onrender.com }
+      - { key: ALLOWED_ORIGINS, value: '["https://foldwell.onrender.com"]' }

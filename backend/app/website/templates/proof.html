@@ -49,9 +49,9 @@
   </section>
   {% endfor %}
   {% if by_hand %}
-  <section class="by-hand" aria-labelledby="by-hand">
-    <h2 id="by-hand">Checked by hand</h2>
-    <p>Some things cannot run behind a button. They were done by a person, on the day beside them.</p>
+  <section class="by-hand" aria-labelledby="once">
+    <h2 id="once">Checked once, and written down</h2>
+    <p>Some things cannot run behind a button. Each of these was done on the day beside it, and the paper in the project tells how.</p>
     <dl>
       {% for check in by_hand %}
       <div><dt>{{ check.title }}<time datetime="{{ check.day.isoformat() }}">{{ check.day | long_day }}</time></dt><dd>{{ check.result }} <code>{{ check.paper }}</code></dd></div>

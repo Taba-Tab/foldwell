@@ -44,3 +44,6 @@ PORTFOLIO.md
 frontend/tools/_shot.ts
 frontend/tools/_scroll.ts
 frontend/tools/_office.ts
+
+# Made again with frontend/tools/film.ts, and too large for Git
+portfolio/film/

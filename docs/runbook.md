@@ -108,3 +108,10 @@ The demo and a real company do not share a database.
 4. The owner opens the invitation, chooses a password and changes the start values.
 
 Before real customers use it, a lawyer has to read the contract and the terms. The application refuses live keys of Stripe on purpose. That check is in `backend/app/core/settings.py`.
+
+## When it was tried
+
+| Day | What | Result |
+| --- | --- | --- |
+| December 25, 2026 | Backup, and restoring it into a new database with the steps above | Backup 9 seconds, restoring 21 seconds. 59 tables, 1,261,861 rows and 4,747 files were equal, and the ledger had the same sum. The application started on the restored database and showed the same order. |
+| December 25, 2026 | The database was stopped while the application was running | Every page answered with "Back in a moment." after about 2.6 seconds. The planner kept its plan. 50 ms after the database had started, the application answered again without a restart. |

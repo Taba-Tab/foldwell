@@ -74,13 +74,22 @@ export async function settled(page: Page): Promise<void> {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
 }
 
+interface Box { x: number; y: number; width: number; height: number }
+
+/** Where the pen is while somebody signs, from 0 to 1: seven loops, the first one tall, and a last stroke. */
+export function penAt(box: Box, share: number): { x: number; y: number } {
+  const [angle, size] = [share * 14 * Math.PI, share < 0.16 ? 1 : 0.42 + 0.2 * Math.sin(share * 9)]
+  const loops = size * Math.min(1, Math.max(0, (0.93 - share) * 14))
+  return { x: box.x + box.width * (0.13 + share * 0.5 - 0.032 * Math.sin(angle) * loops), y: box.y + box.height * (0.63 - 0.24 * (1 - Math.cos(angle)) * loops) }
+}
+
 /** Draws a signature with the mouse. */
 export async function drawSignature(page: Page): Promise<void> {
   const field = page.locator('.signature svg').first()
   await field.scrollIntoViewIfNeeded()
   const box = (await field.boundingBox())!
-  await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.6)
+  await page.mouse.move(penAt(box, 0).x, penAt(box, 0).y)
   await page.mouse.down()
-  for (let i = 1; i <= 30; i++) await page.mouse.move(box.x + box.width * (0.15 + i * 0.02), box.y + box.height * (0.5 + 0.22 * Math.sin(i / 2)))
+  for (let i = 1; i <= 70; i++) await page.mouse.move(penAt(box, i / 70).x, penAt(box, i / 70).y)
   await page.mouse.up()
 }
