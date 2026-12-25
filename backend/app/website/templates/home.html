@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "parts/title_block.html" import title_block %}
+{% from "parts/site.html" import moment_picture, picture, price_lines %}
 {% block body_class %}on-sheet home{% endblock %}
 {% block content %}
 <section class="hero" data-hero>
@@ -12,9 +13,9 @@
     <canvas aria-hidden="true"></canvas>
     <div class="hero-lines" data-lines hidden></div>
   </div>
-  <h1><span>Put your party</span> <span>on paper.</span></h1>
+  <h1{% if is_long %} class="is-long"{% endif %}>{% for line in headline %}<span>{{ line }}</span> {% endfor %}</h1>
   <div class="hero-side">
-    <p class="lead">Plan it to scale, see the price, book the date. We bring everything on the plan.</p>
+    <p class="lead">{{ t("lead") }}</p>
     <form class="sentence" action="/plan" method="get" data-sentence>
       <p>
         A <label><span class="hidden">Kind of event</span><select name="kind">{% for code, name in kinds.items() %}<option value="{{ code }}"{% if code == answers.kind %} selected{% endif %}>{{ name | lower }}</option>{% endfor %}</select></label>
@@ -29,5 +30,82 @@
     {% call title_block(plan, answers, guests_can_change=True) %}<a class="button button-block" data-action data-book href="/plan?kind={{ answers.kind }}&amp;guests={{ answers.guests }}&amp;date={{ answers.event_date }}&amp;zip={{ answers.zip }}&amp;book=1">Book this plan</a>{% endcall %}
   </div>
   <p class="hidden" role="status" data-say></p>
+</section>
+
+{% macro screen(name) %}{% set one = screens[name] %}<picture class="screen screen-{{ name }}"><source type="image/avif" srcset="/pictures/screens/{{ name }}.avif"><img src="/pictures/screens/{{ name }}.webp" alt="{{ one.alt }}" width="{{ one.width }}" height="{{ one.height }}" loading="lazy"></picture>{% endmacro %}
+<section class="journey paper-part" data-journey aria-labelledby="journey">
+  <header class="journey-head">
+    <h2 id="journey">{{ t("journey") }}</h2>
+    <p>{{ t("journey_text") }}</p>
+  </header>
+  <figure class="travel-sheet on-blue">
+    {{ drawing }}
+    <ol class="stamps" aria-label="What every department has written on this drawing">
+      {% for stamp in stamps %}<li class="stamp" data-stamp><b>{{ stamp.word }}</b> <span>{{ stamp.fact }}</span></li>{% endfor %}
+    </ol>
+    <figcaption><span>Plan {{ answers.event_date.strftime("%m%d") }}</span> <span>{{ plan.title }}</span> <span>{{ answers.guests }} guests</span> <span>{{ answers.event_date | cell_day }}</span> <span>{{ plan.scale }}</span></figcaption>
+  </figure>
+  <ol class="journey-steps">
+    {% for number in range(1, 6) %}
+    <li data-step>
+      <h3>{{ t("step%d_title" % number) }}</h3>
+      <p>{{ t("step%d_text" % number) }}</p>
+      {% if number == 1 %}<div class="price-paper">{{ price_lines(plan.price, 7) }}</div>
+      {% elif number == 2 %}<div class="pile">{{ screen("contract") }}{{ screen("sign") }}</div>
+      {% elif number == 3 %}<div class="pile">{{ screen("load-list") }}{{ screen("truck") }}</div>
+      {% elif number == 4 %}<div class="pile pile-phones">{{ screen("phone-list") }}{{ screen("phone-plan") }}</div>
+      {% else %}<div class="pile">{{ screen("invoice") }}{{ screen("answer") }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="parties on-blue" aria-labelledby="ideas">
+  <header>
+    <h2 id="ideas">{{ t("ideas") }}</h2>
+    <p class="lead">{{ t("ideas_text") }}</p>
+  </header>
+  <ul>
+    {% for card in ideas %}
+    <li><a href="{{ card.path }}">
+      {{ picture(card.picture, mode, "(max-width: 760px) 100vw, " ~ ("64vw" if loop.first else "32vw")) }}
+      <h3>{{ card.t("name") }}</h3>
+      {% if loop.first %}<p>{{ card.t("summary") }}</p>{% endif %}
+      <p><b>{{ card.plan.price.total | dollars }}</b> with delivery and tax</p>
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="legend-part paper-part" aria-labelledby="rentals">
+  <header>
+    <h2 id="rentals">{{ t("rentals") }}</h2>
+    <p>{{ t("rentals_text") }}</p>
+    <p><a href="/rentals">See all of them</a></p>
+  </header>
+  <ul>
+    {% for shelf in shelves %}
+    <li><a href="{{ shelf.path }}"><span class="legend-symbol">{{ shelf.symbol }}</span> <span class="legend-name">{{ shelf.group.name }}</span> <span class="legend-count">{{ shelf.cards | length }} kinds</span> <span class="legend-price">from <b>{{ shelf.cheapest.price | short_price }}</b></span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="around on-blue" aria-labelledby="areas">
+  <div class="map-frame">{{ map }}</div>
+  <div class="around-words">
+    <h2 id="areas">{{ t("areas") }}</h2>
+    <p>{{ t("areas_text") }}</p>
+    <ul>{% for town in towns %}<li data-town="{{ town.code }}"><a href="/areas/{{ town.slug }}">{{ town.name }}</a> <span>{{ town.price | short_price }}</span></li>{% endfor %}</ul>
+  </div>
+</section>
+
+<section class="goodnight" aria-labelledby="closing">
+  <div>
+    <h2 id="closing">{{ t("closing") }}</h2>
+    <p>{{ t("closing_text") }}</p>
+    <p class="goodnight-phone"><a href="{{ phone_link }}">{{ business.phone }}</a> <span>{{ business.hours }}</span></p>
+    <p class="goodnight-ways"><a class="button" href="/plan">Draw my event</a> <a href="/contact">or write to us</a></p>
+  </div>
+  {{ moment_picture("evening-party", "The same party at night: the tent glows from inside, and people dance below the light strings") }}
 </section>
 {% endblock %}

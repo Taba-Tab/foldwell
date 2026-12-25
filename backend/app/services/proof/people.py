@@ -12,13 +12,13 @@ from app.adapters.payments.simulator import pay_silently, signed
 from app.core.clock import at_local, first_saturday, utc_now
 from app.core.errors import not_found
 from app.domain.planning.rules import EventKind
+from app.domain.scribble import scribble
 from app.models import Payment, PaymentState, Stop, StopKind
 from app.schemas.plans import Answers, PlanDocument
 from app.services.context import Actor, Context, work_in
 from app.services.orders import order_by_code
 from app.services.plans import draw_event, look_at
 from app.services.proof.stage import Answer, Person, Stage
-from app.services.stand_in import scribble
 from app.services.stops import stops_of
 from app.services.tour import put_on_a_truck
 from app.services.trucks import crew_of

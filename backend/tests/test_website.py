@@ -7,20 +7,25 @@ from decimal import Decimal
 from urllib.parse import unquote
 
 import pytest
+from PIL import Image
 from sqlalchemy import select
 
-from app.core.clock import first_saturday
+from app.core.clock import day_text, first_saturday
 from app.core.errors import AppError
 from app.core.settings import ROOT
 from app.data.pictures import GOES_WITH, ITEM_PICTURES
 from app.data.website import ALL_PAGES, IDEAS
 from app.domain.planning.pieces import bill
+from app.domain.prices import dollars
 from app.models import Activity, EventIdea, GuideArticle, Inquiry, Item, ItemGroup, Member, MemberRole, StoredFile, Zone
 from app.services import addresses, page_texts
 from app.services.catalog import forget_catalog, load_catalog
 from app.services.context import Actor, CompanyFacts, Context, work_in
+from app.services.plans import draw_event, look_at
 from app.services.shop import free_weeks, need, tent_table
 from app.website import data
+from app.website.answers import first_answers
+from app.website.home import SCREENS
 from app.website.markup import formatted
 from app.website.service import all_paths
 from tests.helpers import book, document, pieces_only, saturday
@@ -105,6 +110,37 @@ def test_only_a_company_that_wants_it_is_listed(company: CompanyFacts, visitor: 
         assert listed == all_paths(ctx)
     # Nothing of the working parts is offered to search engines.
     assert not [path for path in listed if path.startswith(("/office", "/crew", "/portal", "/booking", "/api", "/plan"))]
+
+
+# ---------------------------------------------------------------- the home page
+
+
+def test_the_home_page_follows_one_drawing_through_the_company(company: CompanyFacts, visitor: Someone, ctx: Context) -> None:
+    """Price, deposit, weight and day on the stamps are the numbers of the plan above them."""
+    plan = look_at(ctx, draw_event(ctx, first_answers(ctx)), ways=False)
+    page = open_page(visitor, "/")
+    words = page.words()
+    items = load_catalog(ctx).items
+    weight = sum(count * items[code].weight_lb for code, count in plan.counts.items())
+    for stamp in (dollars(plan.price.total), f"{dollars(plan.price.deposit)} paid", f"{weight:,.0f} lb", day_text(plan.delivery_day)):
+        assert stamp in words
+    first = [line for line in plan.price.lines if line.kind == "item"][:3]
+    assert all(line.name in words and dollars(line.amount) in words for line in first)
+    assert [level for level, _ in page.headings].count(3) >= 5 + 6
+    # The owner may write a longer headline. Then the letters get smaller.
+    assert "is-long" not in page.html
+    with work_in(company) as change:
+        page_texts.publish(change, "home/headline", "Your garden is large enough.\nWe have measured.")
+    page = open_page(visitor, "/")
+    assert "Your garden is large enough." in page.words() and 'class="is-long"' in page.html
+
+
+def test_the_screens_on_the_home_page_have_the_size_that_the_page_names() -> None:
+    """Otherwise the page would jump while it loads."""
+    for screen in SCREENS.values():
+        for ending in ("avif", "webp"):
+            with Image.open(PUBLIC / "pictures" / "screens" / f"{screen.name}.{ending}") as picture:
+                assert picture.size == (screen.width, screen.height), screen.name
 
 
 # ---------------------------------------------------------------- structured data

@@ -159,6 +159,9 @@
 @media (max-width: 1180px) {
   .life-step { grid-template-columns: calc(var(--line) - 2.6rem) minmax(0, 1fr); }
   .life-drawing { grid-row: auto; grid-column: 2; margin-top: 1.4rem; }
+  /* The words need more room than the free corner of the picture has. */
+  .life-wide { padding-bottom: 36vw; }
+  .life-wide picture { inset: auto 0 0; height: 44.8vw; }
   .spec { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
   .spec > h2 { grid-row: span 2; }
   .spec-wide > h2 { grid-row: auto; }
@@ -177,7 +180,7 @@
   .life-drawing { grid-column: 1; }
   .life-wide { min-height: 0; padding: 1.5rem 0 0 calc(var(--edge) + 2.8rem); }
   .life-wide .life-words { padding-right: var(--edge); }
-  .life-wide picture { position: static; width: 100vw; margin-left: calc(-2.8rem - var(--edge)); }
+  .life-wide picture { position: static; width: 100vw; height: auto; margin-left: calc(-2.8rem - var(--edge)); }
   .life-wide img { height: auto; }
   .life-gap { margin-left: 0; height: 24rem; }
   .life-gap::before { display: none; }

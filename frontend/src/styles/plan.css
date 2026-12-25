@@ -10,5 +10,10 @@
 .plan-sheet .fill { fill: #fff; stroke: none; }
 .plan-sheet .yard { fill: none; stroke: var(--butter); stroke-width: 2px; stroke-dasharray: 12 5 2 5; }
 .plan-sheet .measure line { stroke: #fff; stroke-width: 1px; opacity: 0.8; }
-.plan-sheet .measure text { fill: #fff; font: 650 2px var(--text); text-anchor: middle; dominant-baseline: central; }
+.plan-sheet .measure text { fill: #fff; font-family: var(--text); font-weight: 650; text-anchor: middle; dominant-baseline: central; }
+/* The drawing of a single piece brings its own size along, because a chair and a tent need very different numbers. */
+.plan-sheet:not(.symbol) .measure text { font-size: 2px; }
+/* A single part brings the size of its numbers along, because a chair and a tent have different scales. */
+/* On a phone the whole plan is as wide as a hand. The numbers stay readable. */
+@media (max-width: 760px) { .plan-sheet { overflow: visible; } .plan-sheet:not(.symbol) .measure text { font-size: 3.3px; } }
 }

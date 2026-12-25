@@ -24,11 +24,13 @@ export function LoadList({ stop }: { stop: CrewStop }) {
         {stop.items.map((item) => {
           const [now, all] = [packs(item), item.packs.length]
           const isDone = now === all
+          // "12 of 12 stacks of 10", but "1 bag of 10 and 5 more"
+          const areEven = all > 1 && item.packs.at(-1) === item.packs[0]
           return (
             <li key={item.code} className={isDone ? 'is-done' : ''}>
               <button type="button" className="load-row" disabled={isDone} onClick={() => set(item, now + 1)} aria-label={`${item.count} ${item.name}, ${now} of ${all} loaded. ${isDone ? 'Complete' : `Add ${item.packs[now]}`}`}>
                 <span className="load-count">{item.count}</span>
-                <span className="load-name"><b>{item.name}</b>{item.words && <small>{all > 1 ? `${now} of ${item.words}` : item.words}</small>}</span>
+                <span className="load-name"><b>{item.name}</b>{item.words && <small>{areEven ? `${now} of ${item.words}` : item.words}</small>}</span>
                 <span className="load-tick">{isDone ? <Tick /> : all > 1 ? `+${item.packs[now]}` : ''}</span>
                 {all > 1 && <span className="load-packs" aria-hidden="true">{all <= 40 ? item.packs.map((_, i) => <i key={i} className={i < now ? 'is-on' : ''} />) : <i className="is-on" style={{ flexGrow: now }} />}{all > 40 && <i style={{ flexGrow: all - now }} />}</span>}
               </button>

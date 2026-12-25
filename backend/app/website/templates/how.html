@@ -1,6 +1,6 @@
 {# The life of one event along a measuring line, with the real days of an event in about six months #}
 {% extends "base.html" %}
-{% from "parts/site.html" import closing %}
+{% from "parts/site.html" import closing, moment_picture %}
 {% block body_class %}on-sheet how-page{% endblock %}
 {% block content %}
 <header class="page-top on-blue">
@@ -20,13 +20,7 @@
     <div class="life-drawing">{{ drawing }}</div>
     {% endif %}
     {% if moment %}
-    <picture>
-      {% for media, folder in (("(max-width: 760px)", "phone"), ("all", "life")) %}
-      <source media="{{ media }}" type="image/avif" srcset="/pictures/{{ folder }}/{{ moment.name }}.avif">
-      <source media="{{ media }}" type="image/webp" srcset="/pictures/{{ folder }}/{{ moment.name }}.webp">
-      {% endfor %}
-      <img src="/pictures/life/{{ moment.name }}.webp" alt="{{ moment.alt }}" width="1920" height="860" loading="lazy">
-    </picture>
+    {{ moment_picture(moment.name, moment.alt) }}
     {% endif %}
   </li>
   {% if step.days %}

@@ -44,13 +44,17 @@ export function App() {
 
 /** Many pickups happen after 10 pm. In the dark the view starts dark, and one tap changes it. */
 export function useNight(): [boolean, () => void] {
-  const [isNight, setNight] = useState(() => {
-    const chosen = localStorage.getItem('crew-night')
-    const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(phone.now()))
-    return chosen ? chosen === '1' : hour >= 20 || hour < 6
-  })
+  // The clock of the company is known after the first answer, so this is asked again with every change on the phone.
+  usePhone()
+  const [chosen, choose] = useState(() => localStorage.getItem('crew-night'))
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(phone.now()))
+  const isNight = chosen ? chosen === '1' : hour >= 20 || hour < 6
   useEffect(() => { document.documentElement.toggleAttribute('data-night', isNight) }, [isNight])
-  return [isNight, () => { localStorage.setItem('crew-night', isNight ? '0' : '1'); setNight(!isNight) }]
+  return [isNight, () => {
+    const next = isNight ? '0' : '1'
+    localStorage.setItem('crew-night', next)
+    choose(next)
+  }]
 }
 
 function Stage({ children }: { children: ReactNode }) {
@@ -98,7 +102,7 @@ export function Screen({ title, lead, back, bar, children }: { title: string; le
         <div><h1>{title}</h1>{lead && <p>{lead}</p>}</div>
       </header>
       <SyncStrip />
-      <main className="crew-main">{children}</main>
+      <div className="crew-main">{children}</div>
       {bar && <div className="crew-bar">{bar}</div>}
     </>
   )

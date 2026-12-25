@@ -50,7 +50,7 @@ picture, picture img { display: block; width: 100%; height: auto; }
 .table-frame { overflow-x: auto; }
 .sizes { width: 100%; min-width: 44rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sizes :is(th, td) { padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid var(--ink-line); text-align: right; font-weight: 500; }
-.sizes :is(th, td):first-child { text-align: left; font-weight: 650; }
+.sizes :is(th, td):first-child { text-align: left; font-weight: 650; white-space: nowrap; }
 .sizes thead th { vertical-align: bottom; border-bottom: var(--rule) solid var(--ink); color: var(--ink-soft); font-size: 0.9375rem; font-weight: 550; line-height: 1.25; }
 .sizes .is-here { background: var(--butter-soft); }
 .sizes .is-here th { box-shadow: -0.7rem 0 0 var(--butter-soft); }
@@ -61,6 +61,8 @@ picture, picture img { display: block; width: 100%; height: auto; }
 /* -------------------------------------------------------------- one item */
 .item-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 clamp(1.4rem, 3.4vw, 4rem); padding-right: var(--edge); color: var(--on-sheet); }
 .item-top header { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: end; padding: clamp(0.6rem, 2.4vh, 2rem) 0 0 var(--edge); }
+/* The tail of a letter lies on the picture, not below it. */
+:is(.item-top, .show) header { position: relative; z-index: 1; }
 .item-top h1 { font-size: clamp(3rem, 7.6vw, 7.8rem); }
 .item-top .lead { padding-bottom: 0.5rem; }
 /* The lines of the sheet run out instead of ending at the edge of the picture. */
@@ -195,11 +197,12 @@ picture, picture img { display: block; width: 100%; height: auto; }
   .item-top, .show { grid-template-columns: minmax(0, 1fr); padding-right: 0; }
   .item-top header, .show header { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding-inline: var(--edge); }
   .show-block { margin: 0.6rem var(--edge) 1.8rem; }
-  .item-side { padding: 0 var(--edge) 1.8rem; }
+  .item-side { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); align-items: end; padding: 0 var(--edge) 1.8rem; }
   .idea-body { display: grid; grid-template-columns: minmax(0, 1fr); }
   .idea-body > * { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
+  .item-side { grid-template-columns: minmax(0, 1fr); }
   .mosaic li, .mosaic li:is(:nth-child(1), :nth-child(4), :nth-child(5)) { grid-column: 1 / -1; }
   .mosaic-picture { margin-inline: calc(-1 * var(--edge)); }
   .area-notes { grid-template-columns: minmax(0, 1fr); }
@@ -208,7 +211,8 @@ picture, picture img { display: block; width: 100%; height: auto; }
   .rows > li { grid-template-columns: minmax(0, 8.4rem) minmax(0, 1fr); gap: 0.8rem 1rem; }
   .row-facts { grid-column: 1 / -1; grid-template-columns: 1fr 1.6fr; }
   .map text { font-size: 31px; }
-  .map .small { font-size: 25px; }
+  /* The minutes and prices stand in the list below. */
+  .map .small { display: none; }
   /* A table with four columns becomes a list. */
   .towns thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .towns tr { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; padding: 0.9rem 0; border-bottom: 1px solid var(--ink-line); }

@@ -6,15 +6,14 @@ Everything goes through the same services as the work of real customers, of the 
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
-from math import cos, pi, sin
 from pathlib import Path
-from random import Random
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy import select
 
 from app.core.clock import at_local
+from app.domain.scribble import scribble
 from app.models import Order, Photo, Stop, StopKind, StopState, Trip, Truck
 from app.services.context import Actor, Context
 from app.services.crew import Report, add_photo, take_report
@@ -104,18 +103,3 @@ def drive(ctx: Context, day: date, scene_of: Callable[[StopFacts], Scene] = usua
                 phone.work(scene_of(facts), facts.counts, plan.leaves_at, (arrival.start, arrival.leave, arrival.drive))
             if until and facts.stop.id == until.id:
                 break
-
-
-def scribble(name: str) -> list[list[list[float]]]:
-    """A signature that nobody has ever written. The same name always gives the same lines."""
-    dice = Random(name)  # noqa: S311
-    loops = 5 + len(name.split()[-1]) % 4
-    sizes = [0.3] + [dice.choice((0.07, 0.09, 0.12, 0.24)) for _ in range(loops)]
-    line = []
-    for i in range(loops * 14 + 1):
-        turn, part = divmod(i / 14, 1)
-        size = sizes[int(turn)] * (1 - part) + sizes[min(int(turn) + 1, loops)] * part
-        along = 0.1 + 0.74 * i / (loops * 14)
-        line.append([round(along + 0.035 * sin(2 * pi * part), 4), round(0.62 - size * (1 - cos(2 * pi * part)), 4)])
-    end = [[round(0.2 + 0.6 * i / 8, 4), round(0.78 - 0.05 * sin(pi * i / 8), 4)] for i in range(9)]
-    return [line, end] if dice.random() < 0.6 else [line]

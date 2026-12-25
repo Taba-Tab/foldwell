@@ -1,0 +1,146 @@
+/* The home page below the first screen. No layer, like every page of its own. */
+
+/* -------------------------------------------------------------- one drawing on its way: the sheet stays, and what it becomes passes by */
+.journey { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0 clamp(2rem, 5.4vw, 6.4rem); padding-block: clamp(3.6rem, 8vw, 8.4rem) clamp(3rem, 6vw, 6rem); }
+.journey-head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: end; padding-bottom: clamp(2.6rem, 5.6vw, 5.6rem); }
+.paper-part .journey-head h2 { font-size: clamp(3.2rem, 8.2vw, 8.4rem); line-height: 0.86; letter-spacing: -0.022em; }
+.journey-head p { max-width: 27rem; font-size: 1.3125rem; line-height: 1.45; }
+.travel-sheet { position: sticky; top: max(1.4rem + var(--tour, 0rem), 50vh - 17.5rem); align-self: start; display: grid; padding: 0.7rem; background: var(--sheet); color: #fff; }
+.travel-sheet > * { border: 1px solid rgb(255 255 255 / 0.55); }
+.travel-sheet .plan-sheet { border-bottom: 0; padding: 0.6rem 0.6rem 0; }
+.stamps { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0.7rem 1.1rem; min-height: 11.6rem; padding: 0.4rem 1rem 1.2rem; border-block: 0; }
+.stamp { display: grid; justify-items: center; min-width: 8rem; padding: 0.4rem 0.8rem 0.42rem; border: 3px solid var(--butter); color: var(--butter); line-height: 1.15; }
+.stamp:nth-child(1) { rotate: -4deg; }
+.stamp:nth-child(2) { rotate: 2.5deg; translate: 0 0.35rem; }
+.stamp:nth-child(3) { rotate: -2deg; }
+.stamp:nth-child(4) { rotate: 3.5deg; }
+.stamp:nth-child(5) { rotate: -3deg; translate: 0 0.3rem; }
+.stamp b { font: 800 1.55rem/1 var(--head); font-stretch: 75%; letter-spacing: 0.01em; text-transform: uppercase; }
+.stamp span { font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.travel-sheet figcaption { display: flex; }
+.travel-sheet figcaption span { flex: 1 1 auto; padding: 0.45rem 0.8rem; font-size: 0.9375rem; font-weight: 550; line-height: 1.25; white-space: nowrap; }
+.travel-sheet figcaption span + span { border-left: 1px solid rgb(255 255 255 / 0.55); }
+
+.journey-steps > li { display: grid; align-content: start; gap: 1.1rem; padding-bottom: clamp(5rem, 24vh, 15rem); }
+.journey-steps > li:last-child { padding-bottom: 6vh; }
+.journey-steps h3 { font-size: clamp(2.3rem, 4.3vw, 4.4rem); line-height: 0.94; letter-spacing: -0.016em; }
+.journey-steps li > p { max-width: 32rem; font-size: 1.1875rem; line-height: 1.5; }
+.price-paper { margin-top: 0.8rem; padding: 1.2rem 1.5rem 1.3rem; background: #fff; border: 1px solid var(--ink-line); box-shadow: 0.5rem 0.5rem 0 var(--paper-3); }
+.price-paper .more th { color: var(--ink-soft); }
+/* Papers and windows lie on each other as on a table. */
+.pile { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin-top: 0.8rem; }
+.pile > * { grid-row: 1; align-self: start; }
+.pile .screen img { border: 1px solid var(--ink-line); box-shadow: 0.5rem 0.5rem 0 var(--paper-3); }
+.pile > :first-child { grid-column: 1 / span 8; }
+.pile > :last-child { grid-column: 5 / -1; margin-top: 34%; }
+.pile > .screen:is(.screen-sign, .screen-truck, .screen-answer) img { border: 2px solid var(--ink); }
+.pile-phones .screen img { border: 0.5rem solid #0b1340; border-radius: 1.7rem; box-shadow: none; }
+.pile-phones > :first-child { grid-column: 1 / span 6; margin-top: 12%; }
+.pile-phones > :last-child { grid-column: 6 / span 6; margin-top: 0; }
+
+/* -------------------------------------------------------------- six parties: one large, five small */
+.parties { padding: clamp(3.4rem, 7vw, 7rem) var(--edge) clamp(3rem, 6vw, 6rem); background: var(--sheet); color: var(--on-sheet); }
+.parties header, .legend-part header { display: grid; }
+.parties header { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; gap: 1rem clamp(2rem, 6vw, 7rem); padding-bottom: clamp(1.6rem, 3.4vw, 3.4rem); }
+.parties h2, .around h2, .goodnight h2, .paper-part.legend-part h2 { font-size: clamp(3rem, 7.2vw, 7.4rem); line-height: 0.87; letter-spacing: -0.02em; }
+.parties ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.8rem, 3vw, 3.2rem) clamp(1rem, 1.8vw, 2rem); }
+.parties li:first-child { grid-area: span 2 / span 2; }
+.parties a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 0.9rem; height: 100%; text-decoration: none; }
+.parties picture { grid-column: 1 / -1; margin-bottom: 0.7rem; }
+.parties h3 { grid-column: 1 / -1; font-size: clamp(1.7rem, 2.3vw, 2.3rem); }
+.parties li:first-child a { grid-template-rows: minmax(0, 1fr); }
+.parties li:first-child p { max-width: 40rem; }
+.parties li:first-child h3 + p { margin: 0.35rem 0 0.2rem; }
+/* The blue of the picture is the blue of the page, so nobody sees where the picture ends. */
+.parties li:first-child :is(picture, img) { height: 100%; min-height: 0; object-fit: contain; object-position: bottom; }
+.parties li:first-child h3 { font-size: clamp(2rem, 4vw, 4rem); }
+.parties li p { grid-column: 1 / -1; color: var(--on-sheet-soft); }
+.parties li b { margin-right: 0.35rem; color: var(--on-sheet); font: 800 1.45rem/1.2 var(--head); font-stretch: 75%; }
+.parties a:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.1em; }
+
+/* -------------------------------------------------------------- everything to rent, as the legend beside a plan */
+.legend-part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 2rem clamp(2rem, 6vw, 7rem); padding-block: clamp(3.4rem, 7vw, 7rem); }
+.legend-part header { align-content: start; gap: 1.3rem; font-size: 1.1875rem; }
+.legend-part header p { max-width: 24rem; }
+.legend-part header a { font-weight: 650; }
+.legend-part ul { border-top: 3px solid var(--ink); }
+.legend-part li a { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) 6rem 8rem; align-items: center; gap: 0 1.4rem; padding: 0.5rem 0; border-bottom: 1px solid var(--ink-line); text-decoration: none; }
+.legend-symbol { display: grid; place-items: center; height: 4.1rem; background: var(--sheet); }
+.legend-symbol .symbol { width: 4.4rem; height: 3.2rem; }
+.legend-name { font: 800 clamp(1.5rem, 2.2vw, 2.1rem)/1 var(--head); font-stretch: 75%; letter-spacing: -0.01em; }
+.legend-count { color: var(--ink-soft); }
+.legend-price { text-align: right; color: var(--ink-soft); }
+.legend-price b { margin-left: 0.2rem; color: var(--ink); font: 800 1.7rem/1 var(--head); font-stretch: 75%; }
+.legend-part li a:hover { background: var(--butter-soft); }
+.legend-part li a:hover .legend-name { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.12em; }
+
+/* -------------------------------------------------------------- the map */
+.around { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: 2rem clamp(1.6rem, 4vw, 4.6rem); padding: clamp(3rem, 6vw, 6rem) var(--edge) clamp(3rem, 6vw, 6rem) 0; background: var(--sheet); color: var(--on-sheet); overflow: hidden; }
+.around-words { display: grid; gap: 1.3rem; }
+.around-words > p { max-width: 30rem; font-size: 1.1875rem; }
+.around h2 { font-size: clamp(3rem, 6vw, 6.2rem); }
+.around ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; margin-top: 0.6rem; }
+.around li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid rgb(255 255 255 / 0.3); font-size: 1.125rem; }
+.around li a { font-weight: 650; }
+
+/* -------------------------------------------------------------- the last word is a glowing tent, at any time of the day */
+.goodnight { position: relative; min-height: 44.8vw; background: #0d1650; color: #fff7e6; }
+.goodnight picture { position: absolute; inset: 0; }
+.goodnight img { width: 100%; height: 100%; object-fit: cover; object-position: right; }
+.goodnight > div { position: relative; z-index: 1; display: grid; justify-items: start; gap: 1.1rem; max-width: 46rem; padding: clamp(3rem, 6vw, 6rem) var(--edge); font-size: 1.1875rem; }
+.goodnight h2 { max-width: 9ch; }
+.goodnight > div > p { max-width: 19rem; }
+.goodnight-phone { display: grid; gap: 0.25rem; }
+.goodnight-phone a { font: 800 clamp(2.2rem, 3.8vw, 3.7rem)/1 var(--head); font-stretch: 75%; text-decoration-thickness: 3px; white-space: nowrap; }
+.goodnight-phone span { color: #d5defc; }
+.goodnight .button { margin-right: 1rem; }
+.goodnight > .goodnight-ways, .goodnight-ways { max-width: none; white-space: nowrap; }
+
+/* The next stamp comes down on the sheet when its step arrives. Without the script all five are there. */
+@media (min-width: 961px) {
+  .is-live .stamp { transition: opacity 0.12s, scale 0.16s cubic-bezier(0.3, 0, 0.9, 0.6); }
+  .is-live .stamp:not(.is-on) { opacity: 0; scale: 1.7; }
+}
+@media (max-width: 1180px) {
+  .legend-part li a { grid-template-columns: 5.6rem minmax(0, 1fr) 8rem; }
+  .legend-count { grid-column: 2; grid-row: 2; }
+  .legend-symbol, .legend-price { grid-row: span 2; }
+  /* The words stand above the tent and not on it. */
+  .goodnight > div { grid-template-columns: auto minmax(0, 1fr); gap: 1.1rem clamp(2rem, 7vw, 5rem); max-width: none; padding-bottom: 36vw; }
+  .goodnight h2 { grid-row: span 3; }
+  .goodnight picture { inset: auto 0 0; height: 44.8vw; }
+}
+@media (max-width: 960px) {
+  .journey, .parties header, .legend-part, .around { grid-template-columns: minmax(0, 1fr); }
+  .journey-head { gap: 1.2rem; padding-bottom: 1.8rem; }
+  .travel-sheet { position: static; margin-bottom: 3rem; }
+  .journey-steps > li { padding-bottom: 4rem; }
+  .journey-steps > li > .pile, .price-paper { max-width: 40rem; }
+  .around { padding-inline: var(--edge); }
+  /* Large, four small ones, large */
+  .parties ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .parties li:is(:first-child, :last-child) { grid-area: auto / span 2; }
+  .parties li:last-child h3 { font-size: clamp(2rem, 4vw, 4rem); }
+}
+@media (max-width: 760px) {
+  .stamps { min-height: 0; gap: 0.7rem 0.6rem; padding: 0.7rem 0.4rem 1.1rem; }
+  .stamp { min-width: 6.6rem; padding-inline: 0.5rem; border-width: 2.5px; }
+  .stamp b { font-size: 1.3rem; }
+  .stamp span { font-size: 0.875rem; }
+  .travel-sheet { margin-inline: calc(-0.55 * var(--edge)); padding: 0.45rem; }
+  .travel-sheet figcaption { flex-wrap: wrap; }
+  .travel-sheet figcaption span { padding: 0.35rem 0.6rem; }
+  .travel-sheet figcaption span:nth-child(4) { border-left: 0; }
+  .parties ul { gap: 1.8rem 0.9rem; }
+  .parties li:is(:first-child, :last-child) { margin-inline: calc(-1 * var(--edge)); }
+  .parties li:is(:first-child, :last-child) a > :not(picture) { padding-inline: var(--edge); }
+  .parties li p b { display: block; }
+  .legend-part li a { grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: 0 0.9rem; }
+  .legend-symbol { height: 3.6rem; }
+  .legend-symbol .symbol { width: 3.6rem; height: 2.7rem; }
+  .legend-price b { font-size: 1.4rem; }
+  .around ul { gap: 0 1.2rem; }
+  .goodnight { min-height: 0; }
+  .goodnight > div { grid-template-columns: minmax(0, 1fr); padding-bottom: 0.6rem; }
+  .goodnight picture { position: static; height: auto; }
+}

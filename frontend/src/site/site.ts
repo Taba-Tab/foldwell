@@ -5,6 +5,7 @@ import '@/styles/frame.css'
 import '@/styles/plan.css'
 import '@/styles/parts.css'
 import '@/styles/site.css'
+import '@/styles/home.css'
 import '@/styles/tour.css'
 import '@/styles/pay.css'
 import '@/styles/pages.css'
@@ -21,7 +22,7 @@ document.addEventListener('light', (event) => {
 })
 
 /** A town in the list lights up on the map. */
-for (const row of document.querySelectorAll<HTMLElement>('tr[data-town]')) {
+for (const row of document.querySelectorAll<HTMLElement>(':is(tr, li)[data-town]')) {
   const show = (isOn: boolean) => {
     for (const part of document.querySelectorAll(`.map [data-town='${row.dataset.town}'], .map [data-road='${row.dataset.town}']`)) part.classList.toggle('is-near', isOn)
   }
@@ -41,4 +42,5 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-go-as]'
 startFrame()
 if (document.querySelector('[data-ask]')) void import('./help').then((module) => module.start())
 if (document.querySelector('[data-hero]')) void import('./hero').then((module) => module.start())
+if (document.querySelector('[data-journey]')) void import('./journey').then((module) => module.start())
 if (document.querySelector('[data-open-step]')) void import('./tour').then((module) => module.startPage())

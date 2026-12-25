@@ -12,6 +12,17 @@
 {% endif %}
 {% endmacro %}
 
+{# One moment of a party. It belongs to its own time of the day, and phones get a picture of their own. #}
+{% macro moment_picture(name, alt) %}
+<picture>
+  {% for media, folder in (("(max-width: 760px)", "phone"), ("all", "life")) %}
+  <source media="{{ media }}" type="image/avif" srcset="/pictures/{{ folder }}/{{ name }}.avif">
+  <source media="{{ media }}" type="image/webp" srcset="/pictures/{{ folder }}/{{ name }}.webp">
+  {% endfor %}
+  <img src="/pictures/life/{{ name }}.webp" alt="{{ alt }}" width="1920" height="860" loading="lazy">
+</picture>
+{% endmacro %}
+
 {% macro tile(card, mode, level=3) %}
 <li><a class="tile" href="{{ card.path }}">
   <span class="tile-picture">{% if card.picture %}{{ picture(card.picture, mode, "(max-width: 700px) 46vw, 20rem") }}{% endif %}</span>

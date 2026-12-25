@@ -20,7 +20,7 @@ known-first-party = ["app", "evaluation", "scripts", "tests"]
 strict = true
 files = ["app", "evaluation", "scripts"]
 [[tool.mypy.overrides]]
-module = ["reportlab.*", "fontTools.*", "aiosmtpd.*"]
+module = ["reportlab.*", "fontTools.*", "aiosmtpd.*", "pypdfium2.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

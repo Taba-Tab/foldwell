@@ -15,7 +15,7 @@ from app.core.gate import Gate
 from app.core.logs import set_up_logs
 from app.core.settings import get_settings
 from app.jobs.worker import Worker
-from app.website import offer, pages, service, shells
+from app.website import home, offer, pages, service, shells
 from app.website.files import deliver
 
 
@@ -66,6 +66,7 @@ def unknown_route(path: str) -> None:
     raise not_found("address")
 
 
+app.include_router(home.router)
 app.include_router(pages.router)
 app.include_router(offer.router)
 app.include_router(service.router)

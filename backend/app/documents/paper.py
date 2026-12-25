@@ -1,6 +1,6 @@
 """Draws on US Letter paper: text, tables, the title block and the plan to scale. Knows nothing about orders."""
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from io import BytesIO
@@ -171,11 +171,13 @@ class Paper:
             self.put(line, self.left, self.y + size * 0.3, size, font, color)
         self.y -= gap
 
-    def headline(self, text: str, size: float = 15, gap: float = 5, keep: float = 40) -> None:
-        """Never stands alone at the end of a page."""
+    def headline(self, text: str, size: float = 15, gap: float = 5, keep: float = 40, beside: str = "") -> None:
+        """Never stands alone at the end of a page. A short note may stand beside it."""
         self.need(size + keep)
         self.y -= size
         self.put(text, self.left, self.y, size, HEAD)
+        if beside:
+            self.put(beside, self.width - self.left, self.y, 8.5, TEXT, SOFT, "right")
         self.y -= gap
 
     def rule(self, thickness: float = 0.8, gap: float = 8, color: Color = INK) -> None:
@@ -186,8 +188,9 @@ class Paper:
 
     # ---------------------------------------------------------------- tables
 
-    def table(self, columns: Sequence[Column], rows: Iterable[Sequence[str]], size: float = 9, tick: bool = False) -> None:
-        """Long texts wrap inside of their column. The names of the columns come again on every page. `tick` draws a box in front of each row."""
+    def table(self, columns: Sequence[Column], rows: Sequence[Sequence[str]], size: float = 9, tick: bool = False, keep: float = 0) -> None:
+        """Long texts wrap inside of their column. The names of the columns come again on every page. `tick` draws a box in front of each row.
+        `keep` is the height of what follows the last row, so that a sum never stands alone on the next page."""
         edges = [self.left]
         for column in columns:
             edges.append(edges[-1] + column.width * self.inner)
@@ -201,10 +204,10 @@ class Paper:
 
         self.need(46)
         names()
-        for row in rows:
+        for number, row in enumerate(rows, 1):
             cells = [wrap(text, TEXT, size, column.width * self.inner - (4 if column.right else 8)) for text, column in zip(row, columns, strict=True)]
-            height = max(len(cell) for cell in cells) * size * 1.3 + 6
-            if self.y - height < FOOT + 12:
+            height = max(len(cell) for cell in cells) * size * 1.3 + 5.5
+            if self.y - height - (keep if number == len(rows) else 0) < FOOT + 12:
                 self.next_page(self.wide)
                 names()
             for cell, column, start, end in zip(cells, columns, edges, edges[1:], strict=False):

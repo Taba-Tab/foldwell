@@ -156,6 +156,12 @@ class IdeaCard:
     plan: PlanOut
     picture: Picture
 
+    @property
+    def tents(self) -> str:
+        """ "40 × 60 ft tent", "two 30 × 60 ft tents" """
+        count = sum(piece["kind"] == "tent" for piece in self.plan.document["pieces"])
+        return f"{self.plan.tent} {'tent' if count == 1 else 'tents'}" if count else self.plan.tent.lower()
+
 
 def idea_card(request: Request, ctx: Context, idea: EventIdea, day: date) -> IdeaCard:
     """An idea with its real price of today, for a Saturday in about six months."""

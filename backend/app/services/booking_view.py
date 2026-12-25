@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app.core.settings import get_settings
 from app.data.terms import PERMIT_PAGE, permit_note
 from app.domain.prices import dollars
+from app.domain.scribble import scribble
 from app.models import Customer, Order, OrderState, Payment, PaymentState, Plan
 from app.services import order_view as view
 from app.services.booking import cancel_terms, example_details
@@ -19,7 +20,6 @@ from app.services.documents import tents_of, terms_of
 from app.services.holds import open_hold
 from app.services.orders import customer_of
 from app.services.payments import DEPOSIT, REST, due_now
-from app.services.stand_in import scribble
 
 
 def step_of(ctx: Context, order: Order) -> str:

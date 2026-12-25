@@ -29,6 +29,7 @@ from app.domain.planning.pieces import walls_for
 from app.domain.reading.evidence import check
 from app.domain.reading.hide import Hidden
 from app.domain.reading.reply import quote_words
+from app.domain.scribble import scribble
 from app.jobs.queue import run_all
 from app.models import Customer, Member, Order, OrderState, Plan, StockDay, StopKind, StopState, Trip, Truck
 from app.schemas.plans import Answers, Ground, PlanDocument
@@ -56,7 +57,7 @@ from app.services.returns import (
     save_counts,
     sent_pieces,
 )
-from app.services.stand_in import Phone, Scene, drive, scribble
+from app.services.stand_in import Phone, Scene, drive
 from app.services.stock_changes import add_partner_pieces, send_to_repair, set_owned
 from app.services.stops import stops_of
 from app.services.trucks import StopFacts, crew_of, fits, put_stop, set_trip, stop_facts

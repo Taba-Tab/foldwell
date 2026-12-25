@@ -15,6 +15,7 @@ from app.adapters.payments import get_provider
 from app.adapters.payments.simulator import Button, press
 from app.core.clock import DAYS, at_local, day_text, utc_now
 from app.core.errors import AppError, not_found
+from app.domain.scribble import scribble
 from app.models import Member, MemberRole, Order, OrderState, Payment, PaymentState, Stop, StopKind, StopState, Trip, TripCrew, Truck
 from app.schemas.plans import Answers
 from app.services.booking import book_plan, example_details, save_details
@@ -25,7 +26,7 @@ from app.services.orders import NotFree, customer_of, order_by_code
 from app.services.payments import check_payment, start_payment
 from app.services.plans import draw_event, save_plan
 from app.services.sessions import Browser, remember_booking, set_tour
-from app.services.stand_in import drive, scribble
+from app.services.stand_in import drive
 from app.services.stops import stops_of
 from app.services.trucks import crew_members, crew_of, fits, put_stop, set_trip
 from app.services.upkeep import look_after

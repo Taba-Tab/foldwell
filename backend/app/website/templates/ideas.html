@@ -13,7 +13,7 @@
     <div>
       <h2><a href="{{ card.path }}">{{ card.t("name") }}</a></h2>
       <p>{{ card.t("summary") }}</p>
-      <p class="mosaic-price"><b>{{ card.plan.price.total | dollars }}</b> <span>with delivery and tax, {{ card.plan.tent | lower }} ft tent</span></p>
+      <p class="mosaic-price"><b>{{ card.plan.price.total | dollars }}</b> <span>with delivery and tax, {{ card.tents }}</span></p>
     </div>
   </li>
   {% endfor %}

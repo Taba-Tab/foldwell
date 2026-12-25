@@ -98,6 +98,10 @@ def people(paper: Paper, facts: OrderFacts) -> None:
     paper.y = min(ends) - 16
 
 
+# The height of a sum below a table, with the gap between them
+TOTAL_LINE = 38
+
+
 def price_list(paper: Paper, facts: OrderFacts) -> None:
     columns = [Column("Number", 0.09), Column("What", 0.55), Column("Price for one", 0.16, True), Column("Amount", 0.2, True)]
     rows = []
@@ -105,12 +109,12 @@ def price_list(paper: Paper, facts: OrderFacts) -> None:
         is_piece = line.kind == "item"
         name = line.name + (f"\n{line.rule}" if line.rule and line.kind != "delivery" else "")
         rows.append((str(line.quantity) if is_piece else "", name, dollars(line.unit_price) if is_piece else "", dollars(line.amount)))
-    paper.table(columns, rows)
+    paper.table(columns, rows, keep=TOTAL_LINE)
     total_line(paper, "Total", facts.total)
 
 
 def total_line(paper: Paper, name: str, amount: Decimal, size: float = 15) -> None:
-    paper.need(30)
+    paper.need(TOTAL_LINE - 8)
     paper.y -= size
     paper.put(name, paper.left, paper.y, 11, BOLD)
     paper.put(dollars(amount), paper.width - paper.left, paper.y, size, HEAD, align="right")
@@ -210,10 +214,11 @@ def invoice(facts: OrderFacts, printed_on: date, entries: Sequence[Entry], balan
     paper = start(facts, "Final invoice" if is_final else "Invoice", printed_on)
     people(paper, facts)
     price_list(paper, facts)
-    paper.headline("Charges and payments", 13, 4, keep=70)
+    paper.headline("Charges and payments", 13, 4, keep=70, beside="Payments have a minus: they make smaller what is open.")
     paper.table(
         [Column("Day", 0.22), Column("What", 0.56), Column("Amount", 0.22, True)],
         [(day_text(entry.day, year=True), entry.label, dollars(entry.amount)) for entry in entries],
+        keep=TOTAL_LINE,
     )
     if balance > 0:
         total_line(paper, f"Open, due on {day_text(due_on, year=True)}", balance)
@@ -221,7 +226,6 @@ def invoice(facts: OrderFacts, printed_on: date, entries: Sequence[Entry], balan
         total_line(paper, "You get back", -balance)
     else:
         total_line(paper, "Everything is paid", Decimal(0))
-    paper.say("Payments have a minus, because they make smaller what you owe.", 8.5, color=SOFT)
     return paper.finish()
 
 

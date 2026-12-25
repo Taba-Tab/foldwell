@@ -2,6 +2,7 @@
 
 import os
 from datetime import timedelta
+from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 
@@ -11,7 +12,8 @@ from pypdf import PdfReader
 from sqlalchemy import select
 
 from app.core.clock import local_day, utc_now
-from app.documents.paper import printable, wrap
+from app.documents.paper import Column, Paper, printable, wrap
+from app.documents.papers import TOTAL_LINE, total_line
 from app.domain.prices import dollars
 from app.models import EntryKind, LedgerEntry, MemberRole, OrderState, StopKind, StoredFile, Trip
 from app.services.booking import Details, book_plan, save_details
@@ -135,6 +137,16 @@ def test_a_very_long_name_and_a_large_order_still_fit(company: CompanyFacts) -> 
     with work_in(company) as ctx:
         order = order_by_code(ctx, code)
         check("long-name", invoice_pdf(ctx, order), "Maximiliana")
+
+
+def test_a_sum_never_stands_alone_on_the_next_page() -> None:
+    """Whatever the number of lines: the page with the total also has the last line above it."""
+    for count in range(1, 70):
+        paper = Paper("Sums", "Foldwell", "Concept project by TabaTab")
+        paper.table([Column("What", 0.8), Column("Amount", 0.2, True)], [(f"Line {number}", "$1.00") for number in range(1, count + 1)], keep=TOTAL_LINE)
+        total_line(paper, "Total", Decimal(count))
+        page = PdfReader(BytesIO(paper.finish())).pages[-1].extract_text()
+        assert "Total" in page and f"Line {count} $1.00" in page, count
 
 
 def test_letters_that_we_cannot_print_become_question_marks() -> None:
