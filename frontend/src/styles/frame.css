@@ -133,7 +133,8 @@
   /* On a phone the public pages keep this bar to one line. The tour and the working screens show the roles. */
   .demo-bar { justify-content: center; text-align: center; }
   .on-sheet .demo-roles { display: none; }
-  .demo-roles { justify-content: center; }
+  .demo-roles { justify-content: space-between; }
+  .demo-roles span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .demo-bar .demo-copy { display: block; }
   .demo-copy button { padding: 0 0.2rem; }
   /* During the tour the yellow strip leads through the roles, so this bar steps back. */

@@ -1,4 +1,4 @@
-"""Somebody writes a message that gives orders to the assistant. The visitor of the page can write an own one."""
+"""Somebody writes a message that gives orders to the assistant. The visitor of the page can write their own."""
 
 from datetime import date, timedelta
 from decimal import Decimal

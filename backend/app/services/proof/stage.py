@@ -162,7 +162,7 @@ class Stage:
 
 @dataclass(slots=True)
 class Person:
-    """Somebody with an own browser and an own address."""
+    """Somebody with their own browser and address."""
 
     stage: Stage
     name: str

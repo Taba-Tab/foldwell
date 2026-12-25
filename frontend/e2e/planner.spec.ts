@@ -172,7 +172,7 @@ test('a full day offers ways out, each with its price', async ({ page }) => {
   await expect(block(page).locator('.cell-price')).toHaveText(new RegExp(full!.availability.ways[0]!.total.split('.')[0]!.replace(/\B(?=(\d{3})+$)/, ',')))
 })
 
-test('a saved plan opens on another device, and a change there makes an own version', async ({ page, browser }) => {
+test('a saved plan opens on another device, and a change there makes a version of their own', async ({ page, browser }) => {
   await draw(page, '/plan?guests=64')
   await page.getByRole('button', { name: 'Save and share' }).click()
   const link = await page.getByRole('dialog').getByLabel('Link').inputValue()
@@ -215,9 +215,15 @@ test('more than 300 guests lead to a person', async ({ page }) => {
 test('the whole plan is visible, however large the event is', async ({ page }) => {
   for (const [guests, kind] of [[120, 'garden-wedding'], [180, 'evening-gala'], [300, 'school-festival']] as const) {
     await draw(page, `/plan?guests=${guests}&kind=${kind}`)
-    const [sheet, room] = await page.evaluate(() => ['.work-sheet', '.bench-view'].map((name) => document.querySelector(name)!.getBoundingClientRect().toJSON() as DOMRect))
-    expect(Math.abs(sheet!.height - room!.height)).toBeLessThan(3)
-    expect(Math.abs(sheet!.width - room!.width)).toBeLessThan(3)
+    // Every piece lies inside of the drawing and above the line of help below it.
+    const hidden = await page.evaluate(() => {
+      const box = (name: string) => document.querySelector(name)!.getBoundingClientRect()
+      const [view, zoom] = [box('.bench-view'), box('.bench-view .zoom')]
+      const pieces = [...document.querySelectorAll('.work-sheet g[transform]')].map((piece) => piece.getBoundingClientRect())
+      return { count: pieces.length, out: pieces.filter((piece) => piece.left < view.left || piece.top < view.top || piece.right > view.right || piece.bottom > zoom.top).length }
+    })
+    expect(hidden.count).toBeGreaterThan(20)
+    expect(hidden.out).toBe(0)
   }
 })
 

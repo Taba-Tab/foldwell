@@ -5,7 +5,7 @@
 .journey-head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: end; padding-bottom: clamp(2.6rem, 5.6vw, 5.6rem); }
 .paper-part .journey-head h2 { font-size: clamp(3.2rem, 8.2vw, 8.4rem); line-height: 0.86; letter-spacing: -0.022em; }
 .journey-head p { max-width: 27rem; font-size: 1.3125rem; line-height: 1.45; }
-.travel-sheet { position: sticky; top: max(1.4rem + var(--tour, 0rem), 50vh - 17.5rem); align-self: start; display: grid; padding: 0.7rem; background: var(--sheet); color: #fff; }
+.travel-sheet { position: sticky; top: max(1.4rem + var(--tour, 0rem), 50vh - 17.5rem); align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); padding: 0.7rem; background: var(--sheet); color: #fff; }
 .travel-sheet > * { border: 1px solid rgb(255 255 255 / 0.55); }
 .travel-sheet .plan-sheet { border-bottom: 0; padding: 0.6rem 0.6rem 0; }
 .stamps { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0.7rem 1.1rem; min-height: 11.6rem; padding: 0.4rem 1rem 1.2rem; border-block: 0; }
@@ -17,7 +17,7 @@
 .stamp:nth-child(5) { rotate: -3deg; translate: 0 0.3rem; }
 .stamp b { font: 800 1.55rem/1 var(--head); font-stretch: 75%; letter-spacing: 0.01em; text-transform: uppercase; }
 .stamp span { font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.travel-sheet figcaption { display: flex; }
+.travel-sheet figcaption { display: flex; flex-wrap: wrap; overflow: hidden; }
 .travel-sheet figcaption span { flex: 1 1 auto; padding: 0.45rem 0.8rem; font-size: 0.9375rem; font-weight: 550; line-height: 1.25; white-space: nowrap; }
 .travel-sheet figcaption span + span { border-left: 1px solid rgb(255 255 255 / 0.55); }
 

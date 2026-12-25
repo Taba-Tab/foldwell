@@ -55,8 +55,16 @@ export interface Yard { width: number; depth: number; x: number; y: number }
 export type Frame = [x: number, y: number, width: number, height: number]
 
 /** The part of the sheet that shows everything, with some free paper around it. */
+/** An umbrella reaches this far over the edge of its high table. */
+const UMBRELLA = 3.4
+
 export function frameOf(pieces: Piece[], yard: Yard | null = null, edge = 6): Frame {
   let [left, top, right, bottom] = extent(pieces)
+  for (const piece of pieces) {
+    if (piece.size !== 'umbrella') continue
+    const [l, t, r, b] = extent([piece])
+    ;[left, top, right, bottom] = [Math.min(left, l - UMBRELLA), Math.min(top, t - UMBRELLA), Math.max(right, r + UMBRELLA), Math.max(bottom, b + UMBRELLA)]
+  }
   if (yard) {
     left = Math.min(left, yard.x - yard.width / 2)
     right = Math.max(right, yard.x + yard.width / 2)

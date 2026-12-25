@@ -51,7 +51,7 @@ def planner(request: Request, ctx: PublicRead) -> Response:
 
 @router.get("/plan/{code}")
 def saved_plan(code: str, request: Request, ctx: PublicRead) -> Response:
-    """A shared plan. It may live in the private copy of somebody else, then it opens as a starting point for an own one."""
+    """A shared plan. It may live in the private copy of somebody else, then it opens as a starting point for a new one."""
     own = plan_by_code(ctx, code)
     if own:
         return planner_page(request, ctx, seen(ctx, own, True))

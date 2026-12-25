@@ -1,6 +1,6 @@
 """Questions of visitors. The guide is the only source: the three best articles at once, or an answer of the assistant that names them.
 
-A question about an own order never goes to the assistant. When the guide knows nothing, the page says so and passes the
+A question about the visitor's own order never goes to the assistant. When the guide knows nothing, the page says so and passes the
 question on to a person.
 """
 

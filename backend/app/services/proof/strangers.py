@@ -26,7 +26,7 @@ def foreign_order(stage: Stage) -> None:
     event = f"/portal/events/{owner.order_id}"
     contract = next(paper["file"] for paper in owner.person.get(event)["documents"] if paper["file"].startswith("contract"))
     places = {"Event": event, "Contract": f"{event}/documents/{contract}", "Photo": f"/portal/files/{photo_id}"}
-    stage.begin(f"{FIRST} and {SECOND} are both signed in, each with an own event. {SECOND} has found the direct links to the other event.")
+    stage.begin(f"{FIRST} and {SECOND} are both signed in, each with their own event. {SECOND} has found the direct links to the other event.")
     stage.sent(f"{SECOND} opens three of them: the event, its contract and its photo.")
     refused = stage.together(stranger.person.ask("GET", path) for path in places.values())
     show(stage, "Stranger", places, refused, 404)

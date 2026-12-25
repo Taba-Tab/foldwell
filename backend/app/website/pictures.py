@@ -1,4 +1,4 @@
-"""Which picture a page shows: an own one that the owner has uploaded, or the picture of the paper model."""
+"""Which picture a page shows: the owner's own upload, or the picture of the paper model."""
 
 from dataclasses import dataclass
 

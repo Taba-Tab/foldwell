@@ -3,7 +3,7 @@ import { accessible, expect, role, test } from './fixtures'
 // The frames of the letters run no scripts, and Chrome reports that when the accessibility check tries.
 test.use({ allowed: /Blocked script execution/ })
 
-test('the owner invites somebody, and the new person starts with an own password', async ({ page, browser, baseURL }) => {
+test('the owner invites somebody, and the new person starts with a password of their own', async ({ page, browser, baseURL }) => {
   await role(page, 'owner')
   await page.goto('/office/team')
   await expect(page.getByRole('row', { name: /Dele Okoro/ })).toContainText('In the team')

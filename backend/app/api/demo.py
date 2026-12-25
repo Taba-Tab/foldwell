@@ -129,7 +129,7 @@ def move(wish: ClockIn, browser: SavingVisitor) -> dict[str, str]:
 
 @router.get("/letters")
 def mailbox(ctx: PublicRead) -> list[dict[str, Any]]:
-    """What the app has written since this visitor works in an own copy. A real company shows its outbox to the office only."""
+    """What the app has written since this visitor works in their own copy. A real company shows its outbox to the office only."""
     demo_only()
     since = copied_at(ctx)
     return letters(ctx, since=since) if since else []

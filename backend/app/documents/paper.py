@@ -190,7 +190,7 @@ class Paper:
 
     def table(self, columns: Sequence[Column], rows: Sequence[Sequence[str]], size: float = 9, tick: bool = False, keep: float = 0) -> None:
         """Long texts wrap inside of their column. The names of the columns come again on every page. `tick` draws a box in front of each row.
-        `keep` is the height of what follows the last row, so that a sum never stands alone on the next page."""
+        `keep` is the height of what follows, so that a sum never stands on the next page with less than three rows above it."""
         edges = [self.left]
         for column in columns:
             edges.append(edges[-1] + column.width * self.inner)
@@ -204,10 +204,13 @@ class Paper:
 
         self.need(46)
         names()
-        for number, row in enumerate(rows, 1):
-            cells = [wrap(text, TEXT, size, column.width * self.inner - (4 if column.right else 8)) for text, column in zip(row, columns, strict=True)]
-            height = max(len(cell) for cell in cells) * size * 1.3 + 5.5
-            if self.y - height - (keep if number == len(rows) else 0) < FOOT + 12:
+        written = [
+            [wrap(text, TEXT, size, column.width * self.inner - (4 if column.right else 8)) for text, column in zip(row, columns, strict=True)] for row in rows
+        ]
+        heights = [max(len(cell) for cell in cells) * size * 1.3 + 5.5 for cells in written]
+        for number, (cells, height) in enumerate(zip(written, heights, strict=True)):
+            is_near_end = keep and number >= len(rows) - 3
+            if self.y - (sum(heights[number:]) + keep if is_near_end else height) < FOOT + 12:
                 self.next_page(self.wide)
                 names()
             for cell, column, start, end in zip(cells, columns, edges, edges[1:], strict=False):

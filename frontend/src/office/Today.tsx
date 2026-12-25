@@ -46,6 +46,9 @@ function Page({ facts }: { facts: Facts }) {
 }
 
 /** The kind stands once at the left, like the margin of a list on paper. */
+/** Order numbers stay in one line: a browser may break after the hyphen of F-1069. */
+const unbroken = (text: string) => text.split(/(\bF-\d+)/).map((part, i) => (i % 2 ? <span key={i} className="nowrap">{part}</span> : part))
+
 function Tasks({ tasks, isNow = false }: { tasks: Task[]; isNow?: boolean }) {
   const kinds = [...new Set(tasks.map((task) => task.kind))]
   return (
@@ -58,7 +61,7 @@ function Tasks({ tasks, isNow = false }: { tasks: Task[]; isNow?: boolean }) {
             <ul>
               {mine.map((task) => (
                 <li key={task.link + task.title}>
-                  <div><p className="task-title">{task.title}</p><p>{task.text}</p></div>
+                  <div><p className="task-title">{task.title}</p><p>{unbroken(task.text)}</p></div>
                   <Link className="small-button" to={task.link}>{task.button}</Link>
                 </li>
               ))}

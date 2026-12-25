@@ -29,7 +29,7 @@ export function Team() {
   const sending = useSend(({ id }: TeamMember) => post(`/office/team/${id}/link`, {}), (_, { email }) => setSaid(`A new link is on its way to ${email}. Older links stop working.`))
   return (
     <>
-      <PageHead title="Team" lead="Everybody has an own sign-in, so the activity shows who did what."><button type="button" className="small-button is-main" onClick={() => setOpen('new')}>Invite somebody</button></PageHead>
+      <PageHead title="Team" lead="Everybody has their own sign-in, so the activity shows who did what."><button type="button" className="small-button is-main" onClick={() => setOpen('new')}>Invite somebody</button></PageHead>
       <Loaded from={found}>
         {({ people, history, has_mailbox }) => (
           <>

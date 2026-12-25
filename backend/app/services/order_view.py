@@ -243,9 +243,10 @@ def steps_of(now: Situation) -> list[dict[str, Any]]:
     is_booked = order.state in OPEN_STATES
     after_delivery = order.state in (OrderState.DELIVERED, OrderState.PICKED_UP, OrderState.CLOSED)
     signed = next((contract for contract in now.contracts if contract.version == order.version), None)
+    signed_on = local_day(min(contract.signed_at for contract in now.contracts)) if signed else None  # a changed plan is signed again
     rows = [
         ("Plan drawn", True, local_day(order.created_at), ""),
-        ("Contract signed", signed is not None, local_day(signed.signed_at) if signed else None, signed.signer if signed else ""),
+        ("Contract signed", signed is not None, signed_on, signed.signer if signed else ""),
         ("Date booked", is_booked, local_day(order.booked_at) if order.booked_at else None, ""),
         ("Everything paid", is_booked and money.balance <= 0, None if money.balance <= 0 else now.due_on, "" if money.balance <= 0 else dollars(money.balance)),
         ("Set up", after_delivery, delivery.day if delivery else order.delivery_day, step_words(delivery.state, False) if delivery else ""),

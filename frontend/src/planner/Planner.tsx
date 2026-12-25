@@ -181,7 +181,7 @@ function Share({ code, name, onName, onClose }: { code: string; name: string; on
   }
   return (
     <Dialog title="Your plan is saved." onClose={onClose}>
-      <p>Whoever has this link can look at the plan and start an own version from it. Nobody can guess it, and nothing is held yet.</p>
+      <p>Whoever has this link can look at the plan and start their own version from it. Nobody can guess it, and nothing is held yet.</p>
       <label className="field"><span>Link</span><input id={field} readOnly value={link} onFocus={(event) => event.target.select()} /></label>
       <div className="dialog-buttons">
         <button type="button" className="button" onClick={() => void copy()}>Copy the link</button>

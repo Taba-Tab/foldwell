@@ -91,7 +91,7 @@ def people(paper: Paper, facts: OrderFacts) -> None:
     name = facts.customer + (f", {facts.company_name}" if facts.company_name else "")
     for x, title, words in (
         (paper.left, "For", [name or "Not filled in yet", facts.address or "The address follows"]),
-        (paper.left + half, "Days", [f"Delivery {day_text(facts.delivery_day)}, pickup {day_text(facts.pickup_day, year=True)}", facts.title]),
+        (paper.left + half, "Days", [f"Delivery {day_text(facts.delivery_day, year=True)}\nPickup {day_text(facts.pickup_day, year=True)}", facts.title]),
     ):
         paper.put(title, x, paper.y - 8, 7.8, TEXT, SOFT)
         y = paper.y - 10
@@ -181,18 +181,22 @@ class Signed:
     lines: Sequence[Sequence[Sequence[float]]] = ()
 
 
+# The height of the signature with its headline and its two lines
+SIGNATURE = 136
+
+
 def contract(facts: OrderFacts, terms: Sequence[tuple[str, str]], signed: Signed) -> bytes:
     paper = start(facts, "Contract", local(signed.at).date())
     people(paper, facts)
     who = f"{facts.business.name} rents these pieces to {facts.customer} and brings them to the address above."
     paper.say(f"{who} The plan on the last page is part of this contract.", 10)
     price_list(paper, facts)
-    paper.headline("Terms in plain words", 15, 8)
+    paper.headline("Terms in plain words", 15, 8, keep=62)
     for number, (title, text) in enumerate(terms, 1):
-        paper.need(44)
+        paper.need(44 if number < len(terms) else 44 + SIGNATURE)  # a signature never stands alone on a page
         paper.say(f"{number}. {title}", 10, BOLD, gap=0)
         paper.say(text, 9.5, gap=7)
-    paper.need(120)
+    paper.need(SIGNATURE)
     paper.y -= 10
     paper.headline("Signed", 13, 4)
     moment = local(signed.at)
@@ -297,6 +301,8 @@ def load_list(truck: str, day: date, crew: str, stops: Sequence[LoadStop], busin
     paper.rule(2, 8)
     paper.say(load, 9.5, gap=2)
     paper.say("Load the last stop first, then nobody has to climb over chairs.", 9.5, color=SOFT, gap=10)
+    if not stops:
+        paper.say("Nothing to load. This truck has no stop on this day.", 11, BOLD)
     for number, stop in enumerate(stops, 1):
         _load_stop(paper, number, stop)
     for stop in stops:

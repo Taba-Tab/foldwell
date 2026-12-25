@@ -420,15 +420,21 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
 }
 @media (max-width: 1180px) {
   .today, .dossier { grid-template-columns: minmax(0, 1fr); }
-  .dossier-side { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; align-items: start; }
+  .dossier-side { display: grid; grid-template: auto 1fr / 1fr 1fr; gap: 0 1.6rem; align-items: start; }
   .dossier-side > .plan-sheet { grid-column: 1; }
   .dossier-side > .title-block { grid-column: 1; }
   .dossier-contact { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
   .four-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 1120px) {
+  /* One day at a time, and forms in one column: beside the menu there is not enough room for both. */
+  .truck-board { grid-template-columns: 6rem minmax(0, 1fr); }
+  .stop-card { font-size: 0.9375rem; }
+  .customer-page, .item-page:has(.settings-form) { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 900px) {
   .list-table :is(th, td) { padding-right: 0.7rem; }
-  .office-frame { grid-template-columns: minmax(0, 1fr); }
+  .office-frame { grid-template: auto 1fr / minmax(0, 1fr); }
   .rail { position: static; height: auto; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.7rem var(--edge); border-right: 0; border-bottom: var(--rule) solid var(--ink); }
   .rail .wordmark { padding: 0; }
   .rail-toggle { display: inline-flex; min-height: 2.6rem; }
@@ -440,8 +446,6 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
   .desk { padding: 1.2rem var(--edge) 3rem; }
   .needs li { grid-template-columns: minmax(0, 1fr); }
   .needs li > div { justify-content: flex-start; }
-  .truck-board { grid-template-columns: 6rem minmax(0, 1fr); }
-  .stop-card { font-size: 0.9375rem; }
   .stock-table :is(tbody th, thead tr > :first-child) { min-width: 9.5rem; max-width: 9.5rem; }
   .stock-day, .old-version, .item-page, .page-lists, .import-start { grid-template-columns: minmax(0, 1fr); }
   .stepper { margin-left: 0; }
@@ -495,7 +499,8 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
   .statement :is(th, td) { padding-inline: 0 0.6rem; font-size: 0.9375rem; }
   .folder .statement td:first-child { padding-right: 0.6rem; }
   .three-fields { grid-template-columns: minmax(0, 1fr); }
-  .save-bar p { flex-basis: 100%; }
+  .save-bar:has(.button ~ .button) p { flex-basis: 100%; }
+  .save-bar p { flex-basis: 8rem; }
   .count-table thead { position: absolute; clip-path: inset(50%); }
   .history li, .inbox-list li, .question-list li { grid-template-columns: minmax(0, 1fr); }
   .correction-table td::before { color: var(--ink-soft); }

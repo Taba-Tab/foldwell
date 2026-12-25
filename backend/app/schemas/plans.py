@@ -266,7 +266,7 @@ class PlanOut(BaseModel):
     code: str = ""
     name: str = ""
     version: int = 0
-    # False when the plan lives in the copy of somebody else. Then it can be looked at, and copied into an own plan.
+    # False when the plan lives in the copy of somebody else. Then it can be looked at, and copied into a plan of one's own.
     is_own: bool = True
 
 

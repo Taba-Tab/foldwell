@@ -70,7 +70,7 @@ interface WeekProps { board: Board; path: string; chosen: number | null; day: st
 
 function Week({ board, path, chosen, day, onChosen }: WeekProps) {
   const queries = useQueryClient()
-  const isNarrow = useMedia('(max-width: 900px)')
+  const isNarrow = useMedia('(max-width: 1120px)')
   const [shownDay, setShownDay] = useState(board.days.includes(day) ? day : board.days.includes(board.today) ? board.today : board.first)
   const [held, setHeld] = useState<Held | null>(null)
   const [crew, setCrew] = useState<{ truck: Truck; day: string } | null>(null)

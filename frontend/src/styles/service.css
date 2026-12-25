@@ -1,6 +1,8 @@
 /* How it works, prices and terms, questions, contact, privacy, and the page about this project */
 
-.how-page .page-top h1, .prices-page .page-top h1, .privacy-page .page-top h1, .about-page .page-top h1 { max-width: 9ch; }
+.prices-page .page-top h1, .privacy-page .page-top h1 { max-width: 9ch; }
+.how-page .page-top h1 { max-width: 20ch; }
+.about-page .page-top h1 { max-width: 15ch; }
 
 /* -------------------------------------------------------------- the life of one event along a measuring line */
 .life { --line: clamp(3.4rem, 22vw, 23rem); position: relative; padding: 1.4rem var(--edge) clamp(4rem, 9vw, 8rem); color: var(--on-sheet); }
