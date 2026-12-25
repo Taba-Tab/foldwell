@@ -1,4 +1,5 @@
-# All checks and tests on every push. Written for GitHub, but never run there, because this repository was not published.
+# Checks and tests on every push. The browser tests are not here: they need Chrome with a real graphics card.
+# Run them on your own computer with "npm run e2e".
 name: Tests
 
 on: [push, pull_request]
@@ -6,10 +7,21 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  tests:
+  server:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Rules, database and server", tests: "not story" }
+          - { name: "90-day story of the company", tests: "story" }
     services:
       postgres:
         image: postgres:17
@@ -36,25 +48,36 @@ jobs:
           docker restart "$(docker ps -q --filter ancestor=postgres:17)"
           until pg_isready -h 127.0.0.1; do sleep 1; done
           psql -h 127.0.0.1 -U postgres -c "CREATE ROLE foldwell_owner LOGIN CREATEDB CREATEROLE PASSWORD 'only-for-this-test'"
-          for name in foldwell foldwell_test foldwell_e2e; do createdb -h 127.0.0.1 -U postgres -O foldwell_owner "$name"; done
+          createdb -h 127.0.0.1 -U postgres -O foldwell_owner foldwell
 
-      - name: Install
+      - name: Install, and build the website that the server sends
         run: |
           pip install -r backend/requirements-dev.txt
           cd frontend && npm ci && npm run build
 
-      - name: Style and types
-        run: |
-          cd backend && ruff check . && ruff format --check . && mypy
-          cd ../frontend && npm run types && npm run lint
-
-      - name: Backend
+      - name: Tests
         working-directory: backend
         run: |
           python -m scripts.create_roles
-          pytest tests -n 4 --dist worksteal
+          pytest tests -m "${{ matrix.tests }}" -n 4 --dist worksteal
 
+  code:
+    name: Style, types and browser code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14", cache: pip, cache-dependency-path: backend/requirements-dev.txt }
+      - uses: actions/setup-node@v4
+        with: { node-version: 26, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Server code
+        working-directory: backend
+        run: |
+          pip install -r requirements-dev.txt
+          ruff check . && ruff format --check . && mypy
       - name: Browser code
         working-directory: frontend
-        run: npm test
-      # The browser tests are not here: they need Chrome with a real graphics card. Run them on your own computer with "npm run e2e".
+        run: |
+          npm ci
+          npm run types && npm run lint && npm test

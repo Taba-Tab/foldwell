@@ -1,7 +1,7 @@
 # Publishing the demo
 
-**Nothing has been published.** No account was created and nothing was paid. This file prepares the step. The files `render.yaml` and
-`.github/workflows/tests.yml` were written from the documentation and have never run there. Prices were read on 25 December 2026 and can change.
+**The code is on GitHub, but the application is not online yet.** No hosting account was created and nothing was paid. This file prepares the step.
+`render.yaml` was written from the documentation and has never run at Render. Prices were read on 25 December 2026 and can change.
 
 ## What the server needs
 
