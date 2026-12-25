@@ -17,6 +17,7 @@ from app.models import Customer, Member, MemberRole, Order, OrderVersion, Stop, 
 from app.schemas.plans import PlanDocument
 from app.services.catalog import WAREHOUSE, driving_times, load_catalog
 from app.services.context import Context
+from app.services.orders import Contact, contact_of
 
 FIXED = (StopState.ON_THE_WAY, StopState.ARRIVED, StopState.WORK_DONE, StopState.DONE)
 
@@ -34,7 +35,7 @@ class StopFacts:
 
     stop: Stop
     order: Order
-    customer: Customer | None
+    customer: Contact | None
     zone: Zone | None
     document: PlanDocument
     counts: dict[str, int]
@@ -74,7 +75,7 @@ def stop_facts(ctx: Context, stops: Iterable[Stop]) -> list[StopFacts]:
         furniture = document.answers.options.set_up_furniture
         found.append(
             StopFacts(
-                stop, order, customers.get(order.customer_id or 0), zones.get(order.zone_id or 0), document, counts, load_of(counts, items),
+                stop, order, contact_of(order, customers.get(order.customer_id or 0)), zones.get(order.zone_id or 0), document, counts, load_of(counts, items),
                 work_of(counts, items, furniture, stop.kind == StopKind.PICKUP),
             )
         )  # fmt: skip

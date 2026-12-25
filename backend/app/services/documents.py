@@ -13,7 +13,7 @@ from app.services.company_settings import with_agreed
 from app.services.context import Context
 from app.services.ledger import entries, money_of
 from app.services.letters import link
-from app.services.orders import customer_of, document_of, due_day, version_of
+from app.services.orders import contact_of, customer_of, document_of, due_day, version_of
 from app.services.pricing import Quote, price_out, quote_for, tent_sqft
 
 
@@ -23,7 +23,7 @@ def order_number(order: Order) -> str:
 
 def facts_of(ctx: Context, order: Order, version: OrderVersion | None = None) -> OrderFacts:
     version = version or version_of(ctx, order)
-    customer, price = customer_of(ctx, order), version.price
+    contact, price = contact_of(order, customer_of(ctx, order)), version.price
     return OrderFacts(
         business=ctx.terms.business,
         number=order_number(order),
@@ -32,8 +32,8 @@ def facts_of(ctx: Context, order: Order, version: OrderVersion | None = None) ->
         event_date=order.event_date,
         delivery_day=order.delivery_day,
         pickup_day=order.pickup_day,
-        customer=customer.name if customer else "",
-        company_name=customer.company_name if customer else "",
+        customer=contact.name if contact else "",
+        company_name=contact.company_name if contact else "",
         address=order.address,
         version=version.number,
         lines=[LineOut.model_validate(line) for line in price["lines"]],

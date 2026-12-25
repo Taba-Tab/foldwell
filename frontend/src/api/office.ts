@@ -27,7 +27,7 @@ export type OrderStop = StopCard & { needs_truck: boolean; truck: string; crew: 
 export interface HistoryLine { id: number; at: string; actor: string; action: string; old: string; new: string }
 export interface SentItem { item_id: number; code: string; name: string; count: number }
 export interface OfficeOrder extends OrderFacts {
-  source: string; customer: CustomerFacts | null; address: string; place: Place; place_notes: string[]; ground: string; options: Record<string, boolean>
+  source: string; customer: CustomerFacts | null; contact: { name: string; phone: string; company_name: string } | null; address: string; place: Place; place_notes: string[]; ground: string; options: Record<string, boolean>
   discount: { percent: string; reason: string }; most_discount: string; plan: PlanFacts; steps: StepFacts[]; money: Money & { can_refund: string; reminded_at: string | null }; documents: DocumentFacts[]
   is_signed: boolean; hold: { until: string; kind: string; reason: string } | null; quote_ends_on: string | null; stops: OrderStop[]
   points: { id: number; kind: string; text: string; at: string; is_solved: boolean }[]; photos: PhotoFacts[]

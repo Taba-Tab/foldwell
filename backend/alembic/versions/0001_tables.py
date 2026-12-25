@@ -488,6 +488,7 @@ def upgrade() -> None:
         sa.Column("plan_id", sa.BigInteger(), nullable=True),
         sa.Column("zone_id", sa.BigInteger(), nullable=True),
         sa.Column("zip", sa.Text(), nullable=False),
+        sa.Column("contact", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("address", sa.Text(), nullable=False),
         sa.Column("ground", sa.Text(), nullable=False),
         sa.Column("place", postgresql.JSONB(astext_type=sa.Text()), nullable=False),

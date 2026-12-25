@@ -19,7 +19,7 @@ import { useOrderForm } from './order'
 interface Props { order: OfficeOrder; onClose: () => void }
 
 export function EditContact({ order, onClose }: Props) {
-  const customer = order.customer!
+  const customer = order.contact ?? order.customer!
   const { errors, isBusy, form, note } = useOrderForm(order, 'contact', (values, revision) => ({
     name: read(values, 'name'), phone: read(values, 'phone'), company_name: read(values, 'company_name'), address: read(values, 'address'), title: read(values, 'title'),
     place: placeOf(values), revision,

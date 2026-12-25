@@ -143,7 +143,8 @@ def example_details(ctx: Context, order: Order) -> Details:
 def save_details(ctx: Context, order: Order, details: Details) -> tuple[Customer, bool]:
     """Returns the customer, and whether this booking has created them.
 
-    A typed email address proves nothing. So an existing customer record is linked, but never changed or shown.
+    A typed email address proves nothing. So an existing customer record is linked, but never changed or shown. What was typed
+    stays with this order.
     """
     if order.state != OrderState.HELD:
         raise AppError(409, "wrong_step", f"This order is {STATE_WORDS[order.state].lower()}. The details cannot change here any more.")
@@ -158,6 +159,8 @@ def save_details(ctx: Context, order: Order, details: Details) -> tuple[Customer
         ctx.db.add(customer)
         ctx.db.flush()
     order.customer_id, order.address, order.place = customer.id, details.address, details.place
+    typed = {"name": details.name, "phone": details.phone, "company_name": details.company_name}
+    order.contact = {} if all(getattr(customer, name) == value for name, value in typed.items()) else typed
     order.title = details.title or order.title
     if details.ground != order.ground:
         document = document_of(version_of(ctx, order))

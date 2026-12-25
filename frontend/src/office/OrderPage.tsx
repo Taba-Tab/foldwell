@@ -133,12 +133,18 @@ const POINT_TITLES: Record<string, string> = {
 // -------------------------------------------------------------- the customer
 
 function Contact({ order, onEdit }: { order: OfficeOrder; onEdit: () => void }) {
-  const { customer } = order
+  const { customer, contact } = order
   if (!customer) return <p className="dossier-end">The customer has not given a name yet.</p>
   return (
     <section className="dossier-contact" aria-label="Customer">
       <dl className="plain-facts">
         <div><dt>Customer</dt><dd><Link to={`/office/customers/${customer.id}`}>{customer.name}</Link>{customer.company_name && <><br />{customer.company_name}</>}</dd></div>
+        {contact && (
+          <div>
+            <dt>For this event</dt>
+            <dd>{contact.name}{contact.company_name && `, ${contact.company_name}`}<br /><a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a><span className="line fine">Typed with the booking. We know this email with other details.</span></dd>
+          </div>
+        )}
         <div><dt>Phone</dt><dd>{customer.phone ? <a href={`tel:${customer.phone.replace(/[^+\d]/g, '')}`}>{customer.phone}</a> : 'None yet'}</dd></div>
         <div><dt>Email</dt><dd>{customer.email}</dd></div>
         <div><dt>Place</dt><dd>{order.address || 'No address yet'}, on {order.ground}</dd></div>

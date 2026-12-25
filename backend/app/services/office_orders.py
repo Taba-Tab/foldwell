@@ -154,6 +154,8 @@ def detail(ctx: Context, order: Order) -> dict[str, Any]:
     return view.order_facts(order) | {
         "source": order.source,
         "customer": customer_facts(customer) if customer else None,
+        # Typed for this event only. The office decides whether the record of the customer has to change.
+        "contact": order.contact or None,
         "address": order.address,
         "place": order.place,
         "place_notes": place_notes(order.place),
@@ -426,13 +428,18 @@ def solve_point(ctx: Context, point_id: int, note: str = "") -> int | None:
 
 def save_contact(ctx: Context, order: Order, values: Mapping[str, Any]) -> None:
     """Name, phone, address and the answers for the crew. Every real change is written into the history."""
-    customer = customer_of(ctx, order)
+    customer, contact = customer_of(ctx, order), dict(order.contact)
     for thing, names in ((customer, ("name", "phone", "company_name")), (order, ("address", "title"))):
         for name in names:
-            old = getattr(thing, name, None)
-            if thing is not None and old != values[name]:
-                ctx.record("order", order.id, name.replace("_", " "), old, values[name])
+            old = contact.get(name, getattr(thing, name, None))
+            if thing is None or old == values[name]:
+                continue
+            ctx.record("order", order.id, name.replace("_", " "), old, values[name])
+            if name in contact:
+                contact[name] = values[name]
+            else:
                 setattr(thing, name, values[name])
+    order.contact = contact
     if order.place != values["place"]:
         ctx.record("order", order.id, "answers for the crew", "; ".join(place_notes(order.place)), "; ".join(place_notes(values["place"])))
         order.place = dict(values["place"])

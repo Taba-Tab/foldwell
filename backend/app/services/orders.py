@@ -74,6 +74,22 @@ def customer_of(ctx: Context, order: Order) -> Customer | None:
     return ctx.db.get(Customer, (ctx.workspace_id, order.customer_id)) if order.customer_id else None
 
 
+@dataclass(frozen=True, slots=True)
+class Contact:
+    """Whom the crew meets, and whose name stands on the contract."""
+
+    name: str
+    phone: str
+    company_name: str
+
+
+def contact_of(order: Order, customer: Customer | None) -> Contact | None:
+    """What was typed for this event comes first. Otherwise it is what we know about the customer."""
+    if customer is None:
+        return None
+    return Contact(**order.contact) if order.contact else Contact(customer.name, customer.phone, customer.company_name)
+
+
 # ---------------------------------------------------------------- making and changing
 
 

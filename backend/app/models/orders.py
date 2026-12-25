@@ -69,6 +69,8 @@ class Order(CompanyRow, Base):
     plan_id: Mapped[int | None]
     zone_id: Mapped[int | None]
     zip: Mapped[str] = mapped_column(default="")
+    # Name, phone and company as they were typed for this event, when our record of the customer says something else.
+    contact: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     address: Mapped[str] = mapped_column(default="")
     ground: Mapped[str] = mapped_column(default="grass")
     # Answers for the crew: gate width, slope, power, parking, notes.
