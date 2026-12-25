@@ -22,8 +22,8 @@ OWED = (EntryKind.CHARGE, EntryKind.FEE, EntryKind.CORRECTION)
 LABELS = {"name": "name", "company_name": "company", "email": "email", "phone": "phone", "kind": "kind", "language": "language", "note": "note"}
 
 
-def listing(ctx: Context, text: str = "", kind: str = "", sort: str = "", page: int = 1) -> dict[str, Any]:
-    """One page of customers with the number of their events and all their money, added up by the database."""
+def with_money() -> Any:
+    """Customers with the number of their events and all their money, added up by the database."""
     events = (
         select(Order.customer_id, func.count().label("count"), func.max(Order.event_date).label("last"))
         .where(Order.state.in_(BOOKED)).group_by(Order.customer_id).subquery()
@@ -34,14 +34,17 @@ def listing(ctx: Context, text: str = "", kind: str = "", sort: str = "", page: 
             func.sum(LedgerEntry.amount).filter(LedgerEntry.kind.in_(OWED)).label("total"),
         ).join(LedgerEntry, LedgerEntry.order_id == Order.id).group_by(Order.customer_id).subquery()
     )  # fmt: skip
-    count, last = func.coalesce(events.c.count, 0), events.c.last
-    total, balance = func.coalesce(money.c.total, ZERO), func.coalesce(money.c.open, ZERO)
-    found: Any = (
-        select(Customer, count.label("events"), last.label("last"), total.label("total"), balance.label("open"))
+    count, total, balance = func.coalesce(events.c.count, 0), func.coalesce(money.c.total, ZERO), func.coalesce(money.c.open, ZERO)
+    return (
+        select(Customer, count.label("events"), events.c.last.label("last"), total.label("total"), balance.label("open"))
         .outerjoin(events, events.c.customer_id == Customer.id)
         .outerjoin(money, money.c.customer_id == Customer.id)
     )
-    found = found.where(*fits(text, Customer.name, Customer.company_name, Customer.email, Customer.phone))
+
+
+def listing(ctx: Context, text: str = "", kind: str = "", sort: str = "", page: int = 1) -> dict[str, Any]:
+    found = with_money().where(*fits(text, Customer.name, Customer.company_name, Customer.email, Customer.phone))
+    last, total, balance = (found.selected_columns[name] for name in ("last", "total", "open"))
     if kind in KINDS:
         found = found.where(Customer.kind == kind)
     elif kind == "open":

@@ -28,6 +28,9 @@ class Money:
         return self.paid - self.refunded
 
 
+NOTHING = Money(ZERO, ZERO, ZERO, ZERO)
+
+
 def add_entry(
     ctx: Context,
     order_id: int,

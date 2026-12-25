@@ -126,3 +126,15 @@ export interface ActivityPage {
   /** `name` and `link` lead to the thing that was changed */
   lines: (Change & { id: number; name: string; link: string })[]
 }
+
+// ---------------------------------------------------------------- reports
+
+export interface MonthOfMoney { month: string; name: string; booked: string; paid: string; orders: number }
+
+export interface ReportFacts {
+  months: number
+  money: MonthOfMoney[]
+  open: { total: string; orders: number; too_much: string; too_much_orders: number; parts: { key: string; name: string; amount: string; orders: number }[] }
+  busy: { from: string; saturdays: number; items: { code: string; name: string; owned: number; percent: number; full_days: number }[] }
+  refused: { code: string; name: string; tries: number; days: number; short: number; lost: string; cost: string }[]
+}
