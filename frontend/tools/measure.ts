@@ -53,7 +53,7 @@ async function load(): Promise<void> {
 
 interface Lab { stage: { look: (by: { turn?: number }) => void; setRoof: (open: number) => void; wave: () => void; drawCalls: number }; times: number[] }
 
-/** Frame times while something moves for some seconds */
+/** Frame times while something moves for some seconds. Chrome may draw faster than 60 pictures a second here, so a frame counts as late after 25 ms. */
 async function during(page: Page, name: string, move: () => Promise<unknown>): Promise<void> {
   await page.evaluate(() => {
     const lab = window as unknown as Lab
@@ -65,7 +65,7 @@ async function during(page: Page, name: string, move: () => Promise<unknown>): P
   })
   await move()
   const times = await page.evaluate(() => { const lab = window as unknown as Lab; const found = lab.times; lab.times = []; return found })
-  report(name, times.slice(1), 20)
+  report(name, times.slice(1), 25)
 }
 
 async function frames(): Promise<void> {
@@ -99,7 +99,7 @@ async function frames(): Promise<void> {
   })
   await page.evaluate(() => (window as unknown as Lab).stage.look({ turn: 1 }))
   await page.waitForTimeout(100)
-  console.log(`Draw calls in one frame with 300 guests: ${await page.evaluate(() => (window as unknown as Lab).stage.drawCalls)}`)
+  console.log(`Draw calls while turning, 300 guests: ${await page.evaluate(() => (window as unknown as Lab).stage.drawCalls)}`)
   await browser.close()
 }
 

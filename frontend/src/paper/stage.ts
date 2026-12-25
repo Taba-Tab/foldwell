@@ -171,6 +171,7 @@ export class Stage {
     const still = instantly || Boolean(this.options.calm)
     const isFirst = this.pieces.length === 0
     this.pieces = pieces
+    this.hasShadows = false
     this.yard = yard
     this.close = close
     this.scenery.ground = ground
@@ -211,6 +212,7 @@ export class Stage {
     values.uHalo!.value = look.halo
     ;(values.uTones!.value as Color[]).forEach((tone, i) => tone.copy(look.tones[i]!))
     this.mode = mode
+    this.hasShadows = false
     this.writeLamps()
     this.restart()
   }
@@ -226,6 +228,7 @@ export class Stage {
 
   setRoof(open: number, instantly = false): void {
     this.crowd.setRoof(open, now(), instantly || Boolean(this.options.calm))
+    this.hasShadows = false
     this.restart()
   }
 
@@ -240,6 +243,7 @@ export class Stage {
     this.lens.view = { ...FIRST_VIEW, ...this.options.view, ...view }
     this.writeWords()
     this.frameEvent()
+    this.hasShadows = false
     this.restart()
   }
 
@@ -371,7 +375,7 @@ export class Stage {
       this.follow()
       this.added = 0
       this.fade = 0
-      this.live()
+      this.live(folds)
     } else if (this.added < this.samples || this.fade < 1) {
       if (!this.added) this.follow()
       const started = performance.now()
@@ -428,18 +432,24 @@ export class Stage {
   }
 
   private calls = 0
+  /** Both shadow maps fit to the pieces as they stand now. They do not depend on the camera, so turning can use them again. */
+  private hasShadows = false
 
-  private live(): void {
+  private live(folds = false): void {
     const { values, renderer } = this
     const before = renderer.info.render.calls
     const look = LOOKS[this.mode]
     values.uDirA!.value.copy(look.main)
     values.uScale!.value = this.lens.scale
     this.lens.jitter(0, 0)
-    this.aim(this.sun, look.main)
-    this.shadow(this.sun, this.mapA, values.uToA!.value)
-    this.aim(this.sky, UP)
-    this.shadow(this.sky, this.mapB, values.uToB!.value)
+    if (folds || !this.hasShadows) {
+      this.aim(this.sun, look.main)
+      this.shadow(this.sun, this.mapA, values.uToA!.value)
+      this.aim(this.sky, UP)
+      this.shadow(this.sky, this.mapB, values.uToB!.value)
+    }
+    // The last step of a fold is written after the picture that was still moving.
+    this.hasShadows = !folds
     values.uPass!.value = 0
     renderer.setRenderTarget(null)
     renderer.render(this.scene, this.lens.camera)
@@ -450,6 +460,7 @@ export class Stage {
   private add(): void {
     const { values, renderer } = this
     const [sample, sum] = this.targets()
+    this.hasShadows = false
     const i = this.added
     const [a, b, c, d] = [spread(i, 2), spread(i, 3), spread(i, 5), spread(i, 7)]
     const evening = this.mode === 'evening'
