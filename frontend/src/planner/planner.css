@@ -1,6 +1,6 @@
 /* The planner: a blue sheet to work on, and a column of paper with everything that follows from it */
 
-.workbench { display: grid; grid-template-columns: minmax(0, 1fr) clamp(22.5rem, 28.5vw, 29rem); height: max(40rem, calc(100svh - 5.9rem - var(--tour, 0rem))); color: var(--on-sheet); }
+.workbench { display: grid; grid-template-columns: minmax(0, 1fr) clamp(22.5rem, 28.5vw, 29rem); height: max(40rem, calc(100svh - 6.35rem - var(--tour, 0rem))); color: var(--on-sheet); }
 .bench { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .bench-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.6rem; padding: 0.1rem 1.4rem 0.75rem var(--edge); }
 .plan-sentence p { font-size: clamp(1.2rem, 1.5vw, 1.72rem); line-height: 1.65; letter-spacing: -0.006em; }

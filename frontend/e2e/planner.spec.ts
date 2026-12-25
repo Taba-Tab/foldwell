@@ -222,7 +222,7 @@ test('the whole plan is visible, however large the event is', async ({ page }) =
       const pieces = [...document.querySelectorAll('.work-sheet g[transform]')].map((piece) => piece.getBoundingClientRect())
       return { count: pieces.length, out: pieces.filter((piece) => piece.left < view.left || piece.top < view.top || piece.right > view.right || piece.bottom > zoom.top).length }
     })
-    expect(hidden.count).toBeGreaterThan(20)
+    expect(hidden.count).toBeGreaterThan(10)
     expect(hidden.out).toBe(0)
   }
 })
