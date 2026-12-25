@@ -94,7 +94,7 @@ def write_ideas(ctx: Context) -> None:
 def write_guide(ctx: Context) -> None:
     ctx.db.add_all(
         GuideArticle(
-            workspace_id=ctx.workspace_id, slug=article.slug, topic=article.topic, title=article.title, body=article.body.strip(), position=position,
+            workspace_id=ctx.workspace_id, slug=article.slug, topic=article.topic, title=article.title, body=article.body.strip(), words=article.words, position=position,
             updated_at=ctx.now,
         )
         for position, article in enumerate(ARTICLES)

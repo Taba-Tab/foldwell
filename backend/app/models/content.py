@@ -71,10 +71,12 @@ class GuideArticle(CompanyRow, Base):
     topic: Mapped[str]
     title: Mapped[str]
     body: Mapped[str]
+    # Other words that people use when they ask, for example "bbq". Nobody reads them, but they find the article.
+    words: Mapped[str] = mapped_column(default="")
     position: Mapped[int]
     updated_at: Mapped[datetime]
     search: Mapped[Any] = mapped_column(
-        TSVECTOR, Computed("setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', body), 'B')", persisted=True)
+        TSVECTOR, Computed("setweight(to_tsvector('english', title || ' ' || words), 'A') || setweight(to_tsvector('english', body), 'B')", persisted=True)
     )
 
 
@@ -82,12 +84,15 @@ class Question(CompanyRow, Base):
     """A question from the help page and what happened with it."""
 
     __tablename__ = "question"
-    __table_args__ = (company(), link("inquiry_id", "inquiry"), Index("ix_question_state", "workspace_id", "state"))
+    __table_args__ = (company(), UniqueConstraint("workspace_id", "code"), link("inquiry_id", "inquiry"), Index("ix_question_state", "workspace_id", "state"))
+    # The answer has its own address, and nobody else can guess it
+    code: Mapped[str]
     text: Mapped[str]
-    answer: Mapped[str] = mapped_column(default="")
-    # The slugs of the articles that the answer is taken from
-    sources: Mapped[list[Any]] = mapped_column(JSONB, default=list)
-    # "waiting" while a job looks for an answer, then "answered", "nothing" or "own_order"
+    # The slugs of the best articles at that moment
+    articles: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    # Only from an assistant: [{"text": "Rain is fine.", "sources": ["rain"]}, ...]
+    answer: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    # "waiting" while a job asks the assistant, then "answered" or "nothing". Without an assistant "articles". Or "own_order".
     state: Mapped[str]
     # The message to the office, when the visitor has passed the question on to a person
     inquiry_id: Mapped[int | None]

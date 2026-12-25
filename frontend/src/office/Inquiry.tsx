@@ -18,6 +18,7 @@ import { messageTone, senderOf } from './Inbox'
 import { PageHead } from './Shell'
 
 const NEEDED = ['kind', 'guests', 'date', 'place']
+const ARRIVED: Record<string, string> = { website: ', from the website', help: ', from the help page' }
 const CHOICES: Record<string, Record<string, string>> = {
   kind: KIND_NAMES,
   ground: { grass: 'Grass', gravel: 'Gravel', asphalt: 'Asphalt', concrete: 'Concrete' },
@@ -55,7 +56,7 @@ function Page({ message }: { message: MessageDetail }) {
             <div><dt>From</dt><dd>{senderOf(message)}</dd></div>
             {message.email && message.name && <div><dt>Email</dt><dd>{message.email}</dd></div>}
             {message.phone && (message.name || message.email) && <div><dt>Phone</dt><dd>{message.phone}</dd></div>}
-            <div><dt>Arrived</dt><dd>{momentText(message.received_at)}{message.source === 'website' ? ', from the website' : ''}</dd></div>
+            <div><dt>Arrived</dt><dd>{momentText(message.received_at)}{ARRIVED[message.source] ?? ''}</dd></div>
             {message.subject.length > 0 && <div><dt>Subject</dt><dd lang={message.language}><Marked parts={message.subject} marks={marks} /></dd></div>}
           </dl>
           <div className="letter-body" lang={message.language}><Marked parts={message.body} marks={marks} /></div>

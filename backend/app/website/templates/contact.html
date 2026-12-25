@@ -1,0 +1,35 @@
+{# The form is the ruled box of an architect's plan, with empty cells. It needs no JavaScript. #}
+{% extends "base.html" %}
+{% block body_class %}on-sheet contact-page{% endblock %}
+{% macro cell(size, name, label, kind="text", value="", more="") %}
+<label class="cell {{ size }}{% if name in problems %} is-wrong{% endif %}"><span>{{ label }}</span><input name="{{ name }}" type="{{ kind }}" value="{{ value }}" {{ more | safe }}{% if name in problems %} aria-invalid="true" aria-describedby="problem-{{ name }}"{% if name == (problems | first) %} autofocus{% endif %}{% endif %}>{% if name in problems %}<em id="problem-{{ name }}">{{ problems[name] }}</em>{% endif %}</label>
+{% endmacro %}
+{% block content %}
+<div class="contact on-blue">
+  <header>
+    <h1>{{ t("thanks") if is_sent else t("headline") }}</h1>
+    <p class="lead">{{ t("thanks_text") if is_sent else t("large") if is_large else t("lead") }}</p>
+    {% if is_sent and demo %}
+    <p class="contact-demo"><button class="button button-second" type="button" data-go-as="office" data-goal="/office/inbox" hidden>See it as the office</button> <span>In this demo your message waits in the inbox of your own copy.</span></p>
+    {% endif %}
+    <p class="contact-phone"><a href="{{ phone_link }}">{{ business.phone }}</a><span>{{ business.hours }}</span></p>
+    <address>{{ business.street }}, {{ business.city }}<br><a href="mailto:{{ business.email }}">{{ business.email }}</a></address>
+  </header>
+  {% if is_sent %}
+  <div class="contact-sent"><p><a class="button" href="/plan">Draw an event</a></p></div>
+  {% else %}
+  <form class="title-block contact-form" action="/contact" method="post" novalidate>
+    <label class="cell cell-text{% if 'text' in problems %} is-wrong{% endif %}"><span>What do you plan?</span><textarea name="text" rows="6" required{% if 'text' in problems %} aria-invalid="true" aria-describedby="problem-text"{% if 'text' == (problems | first) %} autofocus{% endif %}{% endif %}>{{ values.get("text", "") }}</textarea>{% if "text" in problems %}<em id="problem-text">{{ problems.text }}</em>{% endif %}</label>
+    <label class="cell cell-kind"><span>Kind of event</span><select name="kind"><option value="">Something else</option>{% for code, name in kinds.items() %}<option value="{{ code }}"{% if code == values.get("kind") %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    {{ cell("cell-people", "guests", "Guests", "number", values.get("guests", ""), 'inputmode="numeric" min="1" max="20000"') }}
+    {{ cell("cell-when", "date", "Date", "date", values.get("date", "")) }}
+    {{ cell("cell-zip", "zip", "ZIP code", "text", values.get("zip", ""), 'inputmode="numeric" pattern="[0-9]{5}" maxlength="5"') }}
+    {% if values.get("ground") %}<input type="hidden" name="ground" value="{{ values.ground }}">{% endif %}
+    {{ cell("cell-name", "name", "Your name", "text", values.get("name", ""), 'required autocomplete="name"') }}
+    {{ cell("cell-email", "email", "Email", "email", values.get("email", ""), 'required autocomplete="email"') }}
+    {{ cell("cell-phone", "phone", "Phone, if you like", "tel", values.get("phone", ""), 'autocomplete="tel"') }}
+    <p class="cell cell-send"><button class="button button-block">Send it</button></p>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

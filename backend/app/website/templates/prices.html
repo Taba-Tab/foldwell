@@ -1,0 +1,84 @@
+{# Every rule behind a price, like the specification beside an architect's plan. All numbers come from the settings. #}
+{% extends "base.html" %}
+{% from "parts/site.html" import closing %}
+{% block body_class %}on-sheet prices-page{% endblock %}
+{% macro line(name, value, note="") %}
+<tr><th scope="row">{{ name }}{% if note %}<small>{{ note }}</small>{% endif %}</th><td>{{ value }}</td></tr>
+{% endmacro %}
+{% block content %}
+<header class="page-top on-blue">
+  <h1>{{ t("headline") }}</h1>
+  <p class="lead">{{ t("lead") }}</p>
+</header>
+<div class="paper-part">
+  <section class="spec" aria-labelledby="days">
+    <h2 id="days">{{ t("days") }}</h2>
+    <div><p>The time counts from the delivery to the pickup. Every further day costs {{ rules.extra_day_percent | percent }} of the price. An event from Monday to Thursday costs {{ rules.weekday_percent | percent }} less.</p></div>
+    <table class="price-table">
+      <caption>The {{ tent.name | lower }}, for example</caption>
+      {% for price in extra_days %}{{ line("%s days" % (rules.included_days | int + loop.index0), price | dollars) }}{% endfor %}
+      {{ line("%s days, for an event on a Wednesday" % (rules.included_days | int), weekday_price | dollars) }}
+    </table>
+  </section>
+  <section class="spec" aria-labelledby="setup">
+    <h2 id="setup">{{ t("setup") }}</h2>
+    <div><p>We always build what needs tools: tents, floors, stages, lights, bars and heaters. That is part of their price. Tables and chairs come in stacks. You can set them up yourself, or we do it for a price per piece.</p>
+    <p>On grass and gravel a tent is held by stakes. On concrete and asphalt it needs weights, {{ rules.weights_per_sqft | dollars }} for every square foot of tent.</p></div>
+    <table class="price-table">
+      {{ line(table.name ~ ", set up", table.setup_price | dollars, "on top of %s for the table" % (table.price | dollars)) }}
+      {{ line(chair.name ~ ", set up", chair.setup_price | dollars, "on top of %s for the chair" % (chair.price | dollars)) }}
+      {{ line("Weights for the " ~ tent.name | lower, weights | dollars) }}
+      {{ line("Every chair above the first %s" % (rules.chairs_at_full_price | int), "%s less" % (rules.more_chairs_percent | percent)) }}
+    </table>
+  </section>
+  <section class="spec" aria-labelledby="delivery">
+    <h2 id="delivery">{{ t("delivery") }}</h2>
+    <div><p>Delivery and pickup together, the same for one table and for five tents. You choose the morning or the afternoon.</p>
+    <p>Your town is not on the list? <a href="/contact">Write to us</a>, and we tell you whether a truck can come.</p></div>
+    <table class="price-table">
+      {% for town in towns %}
+      <tr><th scope="row"><a href="/areas/{{ town.slug }}">{{ town.name }}</a></th><td>{{ town.price | dollars }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+  <section class="spec" aria-labelledby="extras">
+    <h2 id="extras">{{ t("extras") }}</h2>
+    <div><p>None of these is switched on before you switch it on. The damage waiver pays for repairs, but not for pieces that do not come back.</p></div>
+    <table class="price-table">
+      {{ line("We come at an exact hour", rules.exact_window | dollars) }}
+      {{ line("Pickup after 10 pm", rules.late_pickup | dollars) }}
+      {{ line("Damage waiver", rules.waiver_percent | percent, "of everything you rent") }}
+    </table>
+  </section>
+  <section class="spec" aria-labelledby="payment">
+    <h2 id="payment">{{ t("payment") }}</h2>
+    <div><p>{{ booking.deposit_percent | percent }} when you book, and the rest {{ booking.balance_due_days }} days before the delivery. If the event is less than {{ booking.full_payment_days }} days away, everything is due at once.</p>
+    <p>Sales tax of {{ rules.tax_percent | percent }} is already in every total that you see.</p></div>
+    <table class="price-table">
+      <caption>{{ plan.title }} on {{ event | long_day }}</caption>
+      {{ line("Today, when you book", plan.price.deposit | dollars) }}
+      {{ line("Until " ~ (due | month_day), (plan.price.total - plan.price.deposit) | dollars) }}
+      <tfoot>{{ line("Everything, with tax", plan.price.total | dollars) }}</tfoot>
+    </table>
+  </section>
+  <section class="spec spec-wide" aria-labelledby="cancel">
+    <h2 id="cancel">{{ t("cancel") }}</h2>
+    <div><p>The same garden wedding, with a deposit of {{ plan.price.deposit | dollars }}. The amount that comes back stands on the page before you confirm.</p></div>
+    <ol class="refunds">
+      {% for part in refunds %}
+      <li><b>{{ part.refund | short_price }}</b><p>{{ part.words }}</p>{% if part.until %}<span>{{ part.days }} days before<br>{{ part.until | month_day }}</span>{% else %}<span>The event<br>{{ event | month_day }}</span>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </section>
+  <section class="contract" aria-labelledby="contract">
+    <header><h2 id="contract">{{ t("contract") }}</h2><p>{{ t("contract_text") }}</p></header>
+    <div class="contract-parts">
+      {% for title, text in sections %}
+      <section><h3>{{ title }}</h3><p>{{ text }}{% if title == "Permit" %} <a href="{{ permit_page }}">The rules of the fire department</a>{% endif %}</p></section>
+      {% endfor %}
+    </div>
+    <p class="contract-note">{{ t("lawyer") }}</p>
+  </section>
+</div>
+{{ closing("The plan does this arithmetic for you.", business, phone_link) }}
+{% endblock %}

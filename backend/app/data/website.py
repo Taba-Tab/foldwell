@@ -112,6 +112,7 @@ PAGES: list[PageFact] = [
         Field("setup", "Setup, headline", "What setting up costs"),
         Field("delivery", "Delivery, headline", "One price for every town"),
         Field("payment", "Payment, headline", "When you pay"),
+        Field("extras", "Extras, headline", "Only if you want it"),
         Field("cancel", "Cancellation, headline", "If it does not happen"),
         Field("contract", "Contract, headline", "The whole contract"),
         Field("contract_text", "Contract, text", "These are the terms you sign, filled in for an event on {example_day}.", TEXT, 300),

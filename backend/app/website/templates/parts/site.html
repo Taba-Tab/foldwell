@@ -1,13 +1,14 @@
 {# Parts that several public pages share #}
 
-{# A picture of the paper model by day or in the evening, or an own picture of the owner. site.ts changes it together with the light. #}
-{% macro picture(pic, mode, sizes="100vw", eager=False) %}
+{# A picture of the paper model by day or in the evening, or an own picture of the owner. site.ts changes it together with the light, #}
+{# except when the picture belongs to one time of the day. #}
+{% macro picture(pic, mode, sizes="100vw", eager=False, fixed=False) %}
 {% if pic.file_id %}
 <img class="own-picture" src="/api/files/{{ pic.file_id }}" alt="{{ pic.alt }}"{% if not eager %} loading="lazy"{% endif %}>
 {% else %}
 {% set width, height, small = pic.size %}
 {% set stem = "/pictures/%s/%s-%s" % (pic.folder, mode, pic.code) %}
-<picture data-by-light><source type="image/avif" srcset="{{ stem }}-small.avif {{ small }}w, {{ stem }}.avif {{ width }}w" sizes="{{ sizes }}"><img src="{{ stem }}.webp" alt="{{ pic.alt }}" width="{{ width }}" height="{{ height }}"{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %}></picture>
+<picture{% if not fixed %} data-by-light{% endif %}><source type="image/avif" srcset="{{ stem }}-small.avif {{ small }}w, {{ stem }}.avif {{ width }}w" sizes="{{ sizes }}"><img src="{{ stem }}.webp" alt="{{ pic.alt }}" width="{{ width }}" height="{{ height }}"{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %}></picture>
 {% endif %}
 {% endmacro %}
 

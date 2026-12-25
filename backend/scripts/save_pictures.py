@@ -13,6 +13,8 @@ SIZES = {
     "ideas": [(1920, "", "avif"), (960, "-small", "avif"), (1280, "", "webp")],
     "areas": [(1920, "", "avif"), (960, "-small", "avif"), (1280, "", "webp")],
     "wide": [(1920, "", "avif"), (960, "-small", "avif"), (1280, "", "webp")],
+    "life": [(1920, "", "avif"), (1280, "", "webp")],
+    "phone": [(960, "", "avif"), (960, "", "webp")],
 }
 
 

@@ -1,0 +1,53 @@
+{# Search in the guide, and all articles below it. The search is a plain form, so it works without JavaScript. #}
+{% extends "base.html" %}
+{% from "parts/site.html" import closing %}
+{% from "parts/help.html" import ask_a_person, short_article %}
+{% block body_class %}on-sheet questions-page{% endblock %}
+{% block content %}
+<header class="ask on-blue">
+  <h1>{{ t("headline") }}</h1>
+  <p class="lead">{{ t("lead") }}</p>
+  <form class="ask-form" action="/questions" method="get" role="search" data-ask>
+    <label class="hidden" for="question">Your question</label>
+    <input id="question" name="q" type="search" value="{{ found.text if found else '' }}" placeholder="What happens if it rains?" minlength="3" maxlength="600" required autocomplete="off">
+    <button class="button">Look it up</button>
+  </form>
+  <p class="notice notice-act" role="alert" data-problem hidden></p>
+</header>
+{% if is_sent %}
+<section class="answer" aria-labelledby="answer"><h2 id="answer" tabindex="-1" autofocus>{{ thanks("thanks") }}</h2><p>{{ thanks("thanks_text") }}</p></section>
+{% elif found %}
+<section class="answer" aria-labelledby="answer"{% if found.state == "waiting" %} data-waiting="{{ found.code }}"{% endif %}>
+  {% if found.state == "own_order" %}
+  <h2 id="answer">About your own event</h2>
+  <p>{{ t("own_order") }}</p>
+  <p><a class="button button-second" href="/portal">Open my event</a></p>
+  {% elif found.state == "nothing" %}
+  <h2 id="answer">{{ t("nothing") }}</h2>
+  <p>Somebody in the office knows it. Leave us your address, and the question goes to them together with this page.</p>
+  {% elif found.state == "answered" %}
+  <h2 id="answer">From our guide</h2>
+  <p class="answer-words">{% for one in found.answer %}{{ one.text }}{% for slug in one.sources %}<a class="source" href="/questions/{{ slug }}" aria-label="Source {{ numbers[slug] }}">{{ numbers[slug] }}</a>{% endfor %} {% endfor %}</p>
+  <p class="fine">Written by an assistant that may read nothing but these articles. The numbers lead to them.</p>
+  <ol class="sources">{% for article in found.articles %}<li><a href="/questions/{{ article.slug }}">{{ article.title }}</a></li>{% endfor %}</ol>
+  {% else %}
+  <h2 id="answer">{% if found.state == "waiting" %}Looking it up in the guide…{% elif found.articles | length == 1 %}This page of our guide fits{% else %}These pages of our guide fit{% endif %}</h2>
+  {% for article in found.articles %}{{ short_article(article, bodies[article.slug], is_open=loop.first) }}{% endfor %}
+  {% endif %}
+  {% if not found.is_passed_on %}
+  {{ ask_a_person(found, values, problems, is_open=found.state == "nothing" or problems) }}
+  {% else %}
+  <p>This question is already with a person in our office.</p>
+  {% endif %}
+</section>
+{% endif %}
+<div class="paper-part">
+  {% for topic, articles in topics.items() %}
+  <section class="topic" aria-labelledby="topic-{{ loop.index }}">
+    <h2 id="topic-{{ loop.index }}">{{ topic }}</h2>
+    <div>{% for article, body in articles %}{{ short_article(article, body) }}{% endfor %}</div>
+  </section>
+  {% endfor %}
+</div>
+{{ closing("Some things are easier to say than to type.", business, phone_link, "/contact", "Write to us") }}
+{% endblock %}

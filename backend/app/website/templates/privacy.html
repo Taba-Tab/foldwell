@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "parts/site.html" import closing %}
+{% block body_class %}on-sheet privacy-page{% endblock %}
+{% block content %}
+<header class="page-top on-blue">
+  <h1>{{ t("headline") }}</h1>
+  <p class="lead">{{ t("lead") }}</p>
+</header>
+<div class="paper-part">
+  {% if demo %}
+  <p class="notice privacy-demo">This is a demo with an invented company. What you type here lands in your own copy, only you can see it, and it is deleted after {{ hours }} hours.</p>
+  {% endif %}
+  {% for name, title in (("plans", "Your drawings"), ("booking", "Your booking"), ("payment", "Your payment"), ("cookies", "Cookies"), ("assistant", "Your messages"), ("rights", "Your rights")) %}
+  <section class="spec spec-text" aria-labelledby="{{ name }}"><h2 id="{{ name }}">{{ title }}</h2><p>{{ t(name) }}</p></section>
+  {% endfor %}
+</div>
+{{ closing("Something is missing here? Ask us.", business, phone_link, "/contact", "Write to us") }}
+{% endblock %}

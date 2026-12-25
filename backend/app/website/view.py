@@ -15,7 +15,7 @@ from markupsafe import Markup
 from app.core.clock import MONTHS, clock_text, day_text, local
 from app.core.settings import get_settings
 from app.domain.planning.sheet import svg
-from app.domain.prices import dollars
+from app.domain.prices import dollars, percent
 from app.models import MemberRole
 from app.schemas.plans import PlanDocument
 from app.services.catalog import load_catalog
@@ -55,6 +55,7 @@ TEMPLATES.filters |= {
     "dollars": dollars,
     # $140 instead of $140.00, for prices that the company has set itself
     "short_price": plain_dollars,
+    "percent": percent,
     "formatted": formatted,
     "day": day_text,
     # Long names of months do not fit into the title block.
@@ -159,7 +160,7 @@ def texts(request: Request, ctx: Context, key: str) -> Words:
 
 
 # What every page may say about itself, and what counts when it does not
-NORMAL: dict[str, Any] = {"title": "", "description": "", "picture": "", "manifest": "", "crumbs": [], "data": [], "is_preview": False}
+NORMAL: dict[str, Any] = {"title": "", "description": "", "share": "", "manifest": "", "crumbs": [], "data": [], "is_preview": False}
 
 
 def page(request: Request, ctx: Context, template: str, *, entry: str = "src/site/site.ts", status: int = 200, **values: Any) -> HTMLResponse:

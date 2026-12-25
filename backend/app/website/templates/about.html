@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body_class %}on-sheet about-page{% endblock %}
+{% block content %}
+<header class="page-top on-blue">
+  <h1>{{ t("headline") }}</h1>
+  <p class="lead">{{ t("lead") }}</p>
+</header>
+<div class="paper-part about-body">
+  <section><h2>The problem</h2><p>{{ t("why") }}</p></section>
+  <section><h2>The idea</h2><p>{{ t("idea") }}</p></section>
+  <figure class="idea-plan">{{ drawing }}<figcaption>{{ plan.words }} From this one drawing come {{ plan.price.lines | length }} lines of the price, {{ pieces }} pieces for the truck, the contract, the setup plan and the final invoice.</figcaption></figure>
+  <section class="real" aria-labelledby="real">
+    <h2 id="real">What is real here, and what is not</h2>
+    <table>
+      <thead><tr><th scope="col">Part</th><th scope="col">In this project</th><th scope="col">What that means</th></tr></thead>
+      <tbody>
+        {% for part in facts %}
+        <tr><th scope="row">{{ part.name }}</th><td><span class="state state-{{ part.tone }}">{{ part.word }}</span></td><td>{{ part.words }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% if demo %}
+<aside class="closing on-blue">
+  <p>Look behind the drawing.</p>
+  <p class="closing-ways"><a class="button" href="/tour">Take the two-minute tour</a> <a class="button button-second" href="/proof">Try to break it</a></p>
+</aside>
+{% endif %}
+{% endblock %}

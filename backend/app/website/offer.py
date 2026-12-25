@@ -104,7 +104,7 @@ def rental_group(group: str, request: Request, ctx: PublicRead) -> Response:
     name = shelf.group.name
     return page(
         request, ctx, "group.html", shelf=shelf, others=[one for one in shelves(ctx) if one.path != shelf.path],
-        tents=tents_and_paths(ctx) if shelf.group.code == "tents" else [], picture=share_of(shelf.picture),
+        tents=tents_and_paths(ctx) if shelf.group.code == "tents" else [], share=share_of(shelf.picture),
         title=f"{name} to rent in San Diego | Foldwell", crumbs=[("Rentals", "/rentals"), (name, shelf.path)],
         description=f"{shelf.group.summary} {len(shelf.cards)} kinds with size, price and the number we own.",
     )  # fmt: skip
@@ -138,7 +138,7 @@ def rental_item(group: str, slug: str, request: Request, ctx: PublicRead) -> Res
         need_path=card_of(ctx, count.other).path if count.other else "", kind_name=KIND_NAMES[count.kind].lower(), rules=ctx.terms.prices,
         others=[card_of(ctx, one) for one in goes_with(ctx, item)], tents=tents_and_paths(ctx) if item.code.startswith("tent-") else [],
         symbol=Markup(symbol_svg(item.paper_model, catalog.sizes[item.code], unit_of(item.size_text))),  # noqa: S704
-        title=f"{item.name} to rent, {dollars(item.price)} | Foldwell", picture=share,
+        title=f"{item.name} to rent, {dollars(item.price)} | Foldwell", share=share,
         description=f"{item.summary} {item.size_text}. We own {item.owned} and bring them to you in San Diego County.",
         crumbs=[("Rentals", "/rentals"), (shelf.name, f"/rentals/{shelf.slug}"), (item.name, card.path)],
         data=[data.product(item, shelf.name, card.path, share, site())],
@@ -187,7 +187,7 @@ def event_idea(slug: str, request: Request, ctx: PublicRead) -> Response:
     return page(
         request, ctx, "idea.html", t=card.t, card=card, plan=card.plan, answers=first_answers(ctx, **document["answers"]),
         others=[(f"/event-ideas/{one.slug}", texts(request, ctx, f"idea/{one.code}")("name")) for one in ideas if one.id != idea.id],
-        drawing=drawing_of(ctx, document, card.plan.words), picture=card.picture.share, crumbs=[("Event ideas", "/event-ideas"), (card.t("name"), card.path)],
+        drawing=drawing_of(ctx, document, card.plan.words), share=card.picture.share, crumbs=[("Event ideas", "/event-ideas"), (card.t("name"), card.path)],
     )  # fmt: skip
 
 
@@ -214,6 +214,6 @@ def area(slug: str, request: Request, ctx: PublicRead) -> Response:
     seen = picture_of_page(t, "areas", town.code, f"Paper model of the plan for {town.name}: {plan.words}")
     return page(
         request, ctx, "area.html", t=t, town=town, plan=plan, answers=answers, drawing=drawing_of(ctx, plan.document, plan.words), seen=seen,
-        picture=seen.share, map=service_map(towns, town.code),
+        share=seen.share, map=service_map(towns, town.code),
         others=[one for one in towns if one.id != town.id], crumbs=[("Service area", "/areas"), (town.name, f"/areas/{town.slug}")],
     )  # fmt: skip

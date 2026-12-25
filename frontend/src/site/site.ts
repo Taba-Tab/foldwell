@@ -8,8 +8,9 @@ import '@/styles/site.css'
 import '@/styles/tour.css'
 import '@/styles/pay.css'
 import '@/styles/pages.css'
+import '@/styles/service.css'
 
-import { startFrame } from './frame'
+import { goAs, startFrame } from './frame'
 
 /** Every picture of the paper model exists by day and in the evening. */
 document.addEventListener('light', (event) => {
@@ -28,6 +29,16 @@ for (const row of document.querySelectorAll<HTMLElement>('tr[data-town]')) {
   for (const name of ['pointerleave', 'focusout']) row.addEventListener(name, () => show(false))
 }
 
+/** Shows the same thing with the eyes of somebody else, for example a new message in the inbox of the office. */
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-go-as]')) {
+  button.hidden = false
+  button.addEventListener('click', () => {
+    button.disabled = true
+    goAs(button.dataset.goAs!, button.dataset.goal).catch(() => { button.disabled = false })
+  })
+}
+
 startFrame()
+if (document.querySelector('[data-ask]')) void import('./help').then((module) => module.start())
 if (document.querySelector('[data-hero]')) void import('./hero').then((module) => module.start())
 if (document.querySelector('[data-open-step]')) void import('./tour').then((module) => module.startPage())

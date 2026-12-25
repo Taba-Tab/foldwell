@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "parts/site.html" import closing %}
+{% block body_class %}on-sheet article-page{% endblock %}
+{% block content %}
+<header class="page-top article-top on-blue"><h1>{{ article.title }}</h1></header>
+<div class="paper-part article-body">
+  <div class="guide-text">{{ body | formatted }}</div>
+  <aside>
+    {% if others %}
+    <nav aria-label="More articles"><h2>{{ article.topic }}</h2><ul>{% for other in others %}<li><a href="/questions/{{ other.slug }}">{{ other.title }}</a></li>{% endfor %}</ul></nav>
+    {% endif %}
+    <form action="/questions" method="get" role="search" data-ask>
+      <label for="question">Another question?</label>
+      <div><input id="question" name="q" type="search" minlength="3" maxlength="600" required autocomplete="off"><button class="button button-second">Look it up</button></div>
+    </form>
+  </aside>
+</div>
+{{ closing("Some things are easier to say than to type.", business, phone_link, "/contact", "Write to us") }}
+{% endblock %}

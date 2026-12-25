@@ -166,7 +166,7 @@ def publish(ctx: Context, key: str, value: str | None = None) -> None:
         return
     row.published = value
     ctx.db.add(PageTextVersion(workspace_id=ctx.workspace_id, page_text_id=row.id, value=value, published_at=ctx.now, member_id=ctx.actor.member_id))
-    ctx.record("page_text", row.id, f"published {page.name}: {field.label}", {"text": old}, {"text": value})
+    ctx.record("page_text", row.id, f"published {page.name}: {field.label}", old, value)
     ctx.db.flush()
 
 

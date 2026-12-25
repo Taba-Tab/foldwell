@@ -198,12 +198,13 @@ def upgrade() -> None:
         sa.Column("topic", sa.Text(), nullable=False),
         sa.Column("title", sa.Text(), nullable=False),
         sa.Column("body", sa.Text(), nullable=False),
+        sa.Column("words", sa.Text(), nullable=False),
         sa.Column("position", sa.BigInteger(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column(
             "search",
             postgresql.TSVECTOR(),
-            sa.Computed("setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', body), 'B')", persisted=True),
+            sa.Computed("setweight(to_tsvector('english', title || ' ' || words), 'A') || setweight(to_tsvector('english', body), 'B')", persisted=True),
             nullable=False,
         ),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
@@ -989,9 +990,10 @@ def upgrade() -> None:
     op.create_index("ix_photo_order", "photo", ["workspace_id", "order_id"], unique=False)
     op.create_table(
         "question",
+        sa.Column("code", sa.Text(), nullable=False),
         sa.Column("text", sa.Text(), nullable=False),
-        sa.Column("answer", sa.Text(), nullable=False),
-        sa.Column("sources", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("articles", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("answer", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("inquiry_id", sa.BigInteger(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
@@ -1000,6 +1002,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["workspace_id", "inquiry_id"], ["inquiry.workspace_id", "inquiry.id"], name=op.f("fk_question_workspace_id_inquiry_id")),
         sa.ForeignKeyConstraint(["workspace_id"], ["workspace.id"], name=op.f("fk_question_workspace_id")),
         sa.PrimaryKeyConstraint("workspace_id", "id", name=op.f("pk_question")),
+        sa.UniqueConstraint("workspace_id", "code", name=op.f("uq_question_workspace_id_code")),
     )
     op.create_index("ix_question_state", "question", ["workspace_id", "state"], unique=False)
     op.create_table(

@@ -91,7 +91,7 @@ async function bench(width: number, height: number, ratio: number): Promise<Page
   return page
 }
 
-interface Shot { pieces: { x: number }[]; mode: string; scene?: Partial<Scene>; scenery?: object; edge?: number; sides?: number; box?: [x: number, y: number, w: number, h: number]; ground?: string; yard?: object | null }
+interface Shot { pieces: { x: number }[]; mode: string; scene?: Partial<Scene>; scenery?: object; edge?: number; sides?: number; box?: [x: number, y: number, w: number, h: number]; ground?: string; yard?: object | null; texts?: [x: number, y: number, w: number, h: number][] }
 
 /** Shows pieces on the stage and returns the finished picture. */
 const picture = (page: Page, shot: Shot) => page.evaluate((shot) => {
@@ -102,7 +102,10 @@ const picture = (page: Page, shot: Shot) => page.evaluate((shot) => {
   Object.assign(stage.options, { edge: shot.edge ?? 0, sides: shot.sides ?? 0, room: (w: number, h: number) => ({
     box: { x: w * box[0], y: h * box[1], w: w * box[2], h: h * box[3] },
     // A tree that would be cut by the edge of the picture is left out.
-    keepOut: [{ x: -9e3, y: -9e3, w: 2e4, h: 9e3 + 4 }, { x: -9e3, y: 0, w: 9e3 + 4, h }, { x: w - 4, y: 0, w: 9e3, h }],
+    keepOut: [
+      { x: -9e3, y: -9e3, w: 2e4, h: 9e3 + 4 }, { x: -9e3, y: 0, w: 9e3 + 4, h }, { x: w - 4, y: 0, w: 9e3, h },
+      ...(shot.texts ?? []).map(([left, top, wide, high]) => ({ x: w * left, y: h * top, w: w * wide, h: h * high })),
+    ],
   }) })
   Object.assign(stage.scenery, { trees: false, truck: false, wood: undefined, people: scene.people ?? false }, shot.scenery)
   stage.crowd.roof = scene.roof ?? 1
@@ -164,10 +167,30 @@ const VIEWS: Record<string, { turn?: number; tilt?: number; roof?: number; wood?
   'areas/chula-vista': { turn: -40, tilt: 35, roof: 1, wood: [2, 3, 2], truck: false, box: [0.12, 0.24, 0.76, 0.7] },
 }
 
-/** The events of the ideas and of the towns: the same plans that their pages show, drawn by the server. */
+interface Plan { pieces: { x: number }[]; yard: object | null; ground: string }
+
+/** The same plans that the pages of ideas and towns show, drawn by the server */
+const plansOfPages = () =>
+  JSON.parse(execFileSync('.venv/Scripts/python.exe', ['-m', 'scripts.export_scenes'], { cwd: '../backend', encoding: 'utf8', maxBuffer: 1e8 })) as Record<string, Plan>
+
+/** The garden wedding while the crew builds it and while the guests dance. The words of the page stand in the upper left corner. */
+async function life(): Promise<void> {
+  const plan = plansOfPages()['ideas/wedding']!
+  const [wide, phone] = await Promise.all([bench(1440, 645, 4 / 3), bench(780, 540, 1.25)])
+  const moments = {
+    'day-building': { mode: 'day', scene: { turn: -20, tilt: 26, roof: 0.5 }, scenery: { trees: true, wood: [2, 1, 2], truck: true, people: 'crew' } },
+    'evening-party': { mode: 'evening', scene: { turn: -26, tilt: 29, roof: 1, people: true }, scenery: { trees: true, wood: [2, 1, 2], truck: false } },
+  }
+  for (const [name, moment] of Object.entries(moments)) {
+    save(`life/${name}`, await picture(wide, { ...plan, ...moment, edge: 30, sides: 30, box: [0.29, 0.03, 0.69, 0.94], texts: [[0, 0, 0.6, 0.35]] }))
+    save(`phone/${name}`, await picture(phone, { ...plan, ...moment, edge: 30, sides: 0, box: [0.03, 0.05, 0.94, 0.9] }))
+  }
+  await Promise.all([wide.context().close(), phone.context().close()])
+}
+
+/** The events of the ideas and of the towns */
 async function events(): Promise<void> {
-  const text = execFileSync('.venv/Scripts/python.exe', ['-m', 'scripts.export_scenes'], { cwd: '../backend', encoding: 'utf8', maxBuffer: 1e8 })
-  const plans = JSON.parse(text) as Record<string, { pieces: { x: number }[]; yard: object | null; ground: string }>
+  const plans = plansOfPages()
   const [page, small] = await Promise.all([bench(1280, 720, 1.5), bench(1200, 630, 1)])
   const only = wanted.filter((name) => name in VIEWS)
   for (const [name, plan] of Object.entries(plans)) {
@@ -184,6 +207,7 @@ rmSync(RAW, { recursive: true, force: true })
 if (makes('items')) await items()
 if (makes('portrait')) await portrait()
 if (makes('events')) await events()
+if (makes('life')) await life()
 if (makes('first')) await first()
 if (makes('icons')) await icons()
 if (makes('share')) await share()

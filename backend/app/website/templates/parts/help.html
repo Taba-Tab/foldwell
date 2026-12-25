@@ -1,0 +1,24 @@
+{# One article of the guide that opens, and the form that passes a question on to a person #}
+
+{% macro short_article(article, body, is_open=False) %}
+<details class="article"{% if is_open %} open{% endif %}>
+  <summary>{{ article.title }}</summary>
+  <div class="guide-text">{{ body | formatted }}<p><a href="/questions/{{ article.slug }}">Open this page</a></p></div>
+</details>
+{% endmacro %}
+
+{% macro ask_a_person(found, values, problems, is_open=False) %}
+{% macro field(name, label, kind="text", auto="") %}
+<label class="field{% if name in problems %} is-wrong{% endif %}"><span>{{ label }}</span><input name="{{ name }}" type="{{ kind }}" value="{{ values.get(name, '') }}" autocomplete="{{ auto }}" required{% if name in problems %} aria-invalid="true" aria-describedby="problem-{{ name }}"{% if name == (problems | first) %} autofocus{% endif %}{% endif %}>{% if name in problems %}<span class="field-problem" id="problem-{{ name }}">{{ problems[name] }}</span>{% endif %}</label>
+{% endmacro %}
+<details class="ask-person"{% if is_open %} open{% endif %}>
+  <summary>{% if found.state == "nothing" %}Pass the question on{% else %}Not what you were looking for? Ask a person{% endif %}</summary>
+  <form action="/questions" method="post">
+    <input type="hidden" name="code" value="{{ found.code }}">
+    <label class="field field-question{% if 'text' in problems %} is-wrong{% endif %}"><span>Your question</span><textarea name="question" rows="3" required{% if 'text' in problems %} aria-invalid="true" aria-describedby="problem-text"{% if 'text' == (problems | first) %} autofocus{% endif %}{% endif %}>{{ values.get("question") or found.text }}</textarea>{% if "text" in problems %}<span class="field-problem" id="problem-text">{{ problems.text }}</span>{% endif %}</label>
+    {{ field("name", "Your name", auto="name") }}
+    {{ field("email", "Email", "email", "email") }}
+    <button class="button">Send it to the office</button>
+  </form>
+</details>
+{% endmacro %}

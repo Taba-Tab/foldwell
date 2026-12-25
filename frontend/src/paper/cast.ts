@@ -36,7 +36,8 @@ export interface Scenery {
   trees: boolean
   /** Which trees, one after the other: 1 cypress, 2 round tree, 3 palm */
   wood?: readonly number[]
-  people: boolean
+  /** Guests and crew, or only the crew at work before the guests come */
+  people: boolean | 'crew'
   truck: boolean
   ground: Ground
 }
@@ -62,7 +63,7 @@ export function castOf(pieces: Piece[], scenery: Scenery): Cast {
   const [left, back, right, front] = extent(pieces)
   if (scenery.truck) cast.standing.push(truckOf(pieces, left))
   if (scenery.trees) trees(cast, left, back, right, front, scenery.wood ?? [3, 2, 1, 2, 1, 2])
-  if (scenery.people) people(cast, pieces)
+  if (scenery.people) people(cast, pieces, scenery.people === 'crew')
   highTables(cast, pieces)
   return cast
 }
@@ -162,8 +163,15 @@ function trees(cast: Cast, left: number, back: number, right: number, front: num
 
 const CLOTHES = [5, 6, 7, 8, 5, 10, 9, 6]
 
+/** One at a corner of the tent, two in front of it, and one on the side where the next piece is unfolded */
+function crewAtWork(put: (key: string, x: number, z: number, variant: number, turn: number) => void, tent: Piece, inside: (dx: number, dy: number) => readonly [number, number]): void {
+  const [width, length] = TENTS[tent.size]!
+  const places = [[length * 0.2, width / 2 + 6, 0.5], [length * 0.2 + 3, width / 2 + 5, -0.6], [length / 2 + 5, width * 0.1, -0.4], [-length / 2 - 4, width * 0.18, 0.5]] as const
+  places.forEach(([dx, dy, turn], i) => put(`crew/${tent.id}/${i}`, ...inside(dx, dy), 10, turn))
+}
+
 /** Small groups where people really stand: on the dance floor, at the bar, at high tables, beside the tent. */
-function people(cast: Cast, pieces: Piece[]): void {
+function people(cast: Cast, pieces: Piece[], onlyCrew: boolean): void {
   const put = (key: string, x: number, z: number, variant: number, turn: number, scale = 1) => {
     const roll = (what: string) => chance(key + what)
     const tint: [number, number, number] = [Math.floor(roll('skin') * 5), CLOTHES[Math.floor(roll('clothes') * CLOTHES.length)]!, 11 + Math.floor(roll('hair') * 2.4)]
@@ -173,6 +181,10 @@ function people(cast: Cast, pieces: Piece[]): void {
     const inside = (dx: number, dy: number) => {
       const [x, y] = turned(dx, dy, piece.turn)
       return [piece.x + x, piece.y + y] as const
+    }
+    if (onlyCrew) {
+      if (piece.kind === 'tent') crewAtWork(put, piece, inside)
+      continue
     }
     const dice = (what: string) => chance(piece.id + what)
     if (piece.kind === 'dance-floor') {
@@ -214,7 +226,7 @@ function people(cast: Cast, pieces: Piece[]): void {
     cast.lamps.push({ x: truck.x + 8, y: 18, z: truck.z + 5, power: 0.6 }, { x: truck.x + 14, y: 8, z: truck.z + 8, power: 0.42 }, { x: truck.x - 8, y: 9, z: truck.z + 8, power: 0.42 })
     put('crew1', truck.x + 21.5, truck.z + 3.2, 10, 0.5)
     put('crew2', truck.x - 14.6, truck.z + 3.4, 10, 0.2)
-    // Our people always wear tomato.
-    for (const item of cast.standing) if (item.key.startsWith('person/crew')) item.tint = [item.tint![0], 5, 11]
   }
+  // Our people always wear tomato.
+  for (const item of cast.standing) if (item.key.startsWith('person/crew')) item.tint = [item.tint![0], 5, 11]
 }

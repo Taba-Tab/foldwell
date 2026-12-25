@@ -7,11 +7,13 @@ from app.core.errors import not_found
 from app.core.settings import get_settings
 from app.data.checks_by_hand import BY_HAND
 from app.domain.planning.rules import KIND_NAMES
+from app.services.catalog import zones
 from app.services.plans import draw_event, look_at
 from app.services.proof import CARDS, attack_words, records
 from app.services.tour import STEPS, first_event
+from app.website import data
 from app.website.answers import first_answers
-from app.website.view import page
+from app.website.view import page, site
 
 router = APIRouter(include_in_schema=False)
 
@@ -75,4 +77,5 @@ def home(request: Request, ctx: PublicRead, browser: Visitor) -> Response:
         shapes=SHAPES,
         # The still pictures of the model exist for these two plans.
         still="tour" if is_tour else "first",
+        data=[data.company(ctx.terms.business, zones(ctx), site())],
     )

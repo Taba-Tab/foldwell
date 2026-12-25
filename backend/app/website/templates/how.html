@@ -1,0 +1,42 @@
+{# The life of one event along a measuring line, with the real days of an event in about six months #}
+{% extends "base.html" %}
+{% from "parts/site.html" import closing %}
+{% block body_class %}on-sheet how-page{% endblock %}
+{% block content %}
+<header class="page-top on-blue">
+  <h1>{{ t("headline") }}</h1>
+  <p class="lead">{{ t("lead") }}</p>
+</header>
+<ol class="life on-blue">
+  {% for step in steps %}
+  {% set moment = moments.get(loop.index) %}
+  <li class="life-step{% if moment %} life-wide{% if moment.is_night %} is-night{% endif %}{% endif %}">
+    <p class="life-day"><b>{{ step.large }}</b> <span>{{ step.small }}</span></p>
+    <div class="life-words">
+      <h2>{{ t("step%d_title" % loop.index) }}</h2>
+      <p>{{ t("step%d_text" % loop.index) }}</p>
+    </div>
+    {% if loop.first %}
+    <div class="life-drawing">{{ drawing }}</div>
+    {% endif %}
+    {% if moment %}
+    <picture>
+      {% for media, folder in (("(max-width: 760px)", "phone"), ("all", "life")) %}
+      <source media="{{ media }}" type="image/avif" srcset="/pictures/{{ folder }}/{{ moment.name }}.avif">
+      <source media="{{ media }}" type="image/webp" srcset="/pictures/{{ folder }}/{{ moment.name }}.webp">
+      {% endfor %}
+      <img src="/pictures/life/{{ moment.name }}.webp" alt="{{ moment.alt }}" width="1920" height="860" loading="lazy">
+    </picture>
+    {% endif %}
+  </li>
+  {% if step.days %}
+  <li class="life-gap"><p><b>{{ step.days }} days</b> <span>Drawn to scale, they would need a longer page.</span></p></li>
+  {% endif %}
+  {% endfor %}
+</ol>
+<div class="paper-part prepare">
+  <h2>{{ t("prepare") }}</h2>
+  <ul>{% for line in t.lines("prepare_list") %}<li>{{ line }}</li>{% endfor %}</ul>
+</div>
+{{ closing("The first step takes one minute.", business, phone_link) }}
+{% endblock %}
