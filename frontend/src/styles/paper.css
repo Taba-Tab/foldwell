@@ -88,8 +88,10 @@
 .letters li button:hover { background: var(--butter-soft); }
 .letters li button[aria-current='true'] { background: #fff; box-shadow: inset 5px 0 0 var(--sheet); }
 .letters article { display: flex; flex-direction: column; min-width: 0; min-height: 40rem; }
-.letters article header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.5rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--ink-line); }
-.letters article header .switch { margin-left: auto; }
+.letters article header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0.5rem 1.5rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--ink-line); }
+.letters article header > div { flex: 1 1 14rem; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.2rem; }
+.letters article header p { flex-basis: 100%; overflow-wrap: anywhere; }
+.private-letter { padding: 1.6rem 1.2rem; }
 .letters iframe { flex: 1; width: 100%; border: 0; background: #e8ecfb; }
 .letters pre { flex: 1; margin: 0; padding: 1.4rem 1.6rem; background: #fff; font: 0.9375rem/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 

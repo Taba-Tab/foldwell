@@ -158,7 +158,7 @@ def add_items(ctx: Context, forms: Sequence[NewItemIn]) -> list[Item]:
     position, items = ctx.db.scalar(select(func.max(Item.position))) or 0, []
     for number, form in enumerate(forms, 1):
         values = {column: getattr(form, name) for name, column in COLUMNS.items()}
-        code, slug = new_code(form.code, form.name, codes), _free_address(form.address or form.name, slugs)
+        code, slug = new_code(form.code, form.name, codes), addresses.free_slug(form.address or form.name, slugs)
         item = Item(
             workspace_id=ctx.workspace_id, code=code, slug=slug, group_id=_group(ctx, form.group).id, owned=form.owned, paper_model=_pattern(form),
             position=position + number, **values,
@@ -293,11 +293,6 @@ def new_code(wish: str, name: str, known: Collection[str]) -> str:
     if wish:
         raise AppError(409, "code_taken", f"The code {code} belongs to another item.", {"code": "Another item has this code."})
     return next(other for number in range(2, 1000) if (other := f"{code[: LONGEST_CODE - 4]}-{number}") not in known)
-
-
-def _free_address(text: str, known: Collection[str]) -> str:
-    slug = addresses.slug_of(text) or "item"
-    return slug if slug not in known else next(other for number in range(2, 1000) if (other := f"{slug[:76]}-{number}") not in known)
 
 
 def _group(ctx: Context, code: str) -> ItemGroup:

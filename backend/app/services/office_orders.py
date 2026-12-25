@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy import String, cast, func, select
 
-from app.core.clock import day_text
+from app.core.clock import day_text, local_day, moment_text
 from app.core.errors import AppError, not_found
 from app.domain.orders import STATE_WORDS
 from app.domain.prices import ZERO, dollars
@@ -38,7 +38,7 @@ from app.services.booking import cancel_terms
 from app.services.confirm import book
 from app.services.context import Context
 from app.services.contracts import contract_of
-from app.services.emails import write
+from app.services.emails import last_written, write
 from app.services.holds import hold_by_office, open_hold
 from app.services.inbox import mark_answered
 from app.services.ledger import money_of, money_of_many
@@ -149,6 +149,7 @@ def detail(ctx: Context, order: Order) -> dict[str, Any]:
     now, customer, hold = view.situation_of(ctx, order), customer_of(ctx, order), open_hold(ctx, order.id)
     terms = cancel_terms(ctx, order) if order.state in (OrderState.BOOKED, OrderState.EXPIRED, OrderState.HELD, OrderState.QUOTE) else None
     contract = contract_of(ctx, order)
+    reminded = last_written(ctx, "reminder", [order.id]).get(order.id)
     is_owner = ctx.actor.role == MemberRole.OWNER
     return view.order_facts(order) | {
         "source": order.source,
@@ -162,7 +163,11 @@ def detail(ctx: Context, order: Order) -> dict[str, Any]:
         "most_discount": "100" if is_owner else str(ctx.terms.prices.office_discount_max),
         "plan": view.plan_facts(ctx, order),
         "steps": view.steps_of(now),
-        "money": view.money_facts(ctx, order) | {"can_refund": str(sum((left for _, left in refundable(ctx, order.id)), ZERO))},
+        "money": view.money_facts(ctx, order)
+        | {
+            "can_refund": str(sum((left for _, left in refundable(ctx, order.id)), ZERO)),
+            "reminded_at": reminded.isoformat() if reminded else None,
+        },
         "documents": view.document_facts(now),
         "is_signed": contract is not None,
         "hold": {"until": hold.until.isoformat(), "kind": hold.kind, "reason": hold.reason} if hold else None,
@@ -369,6 +374,9 @@ def refund(ctx: Context, order: Order, amount: Decimal, reason: str) -> None:
 
 def remind(ctx: Context, order: Order) -> str:
     """One friendly email about the most important open thing. Returns what it was about."""
+    last = last_written(ctx, "reminder", [order.id]).get(order.id)
+    if last and local_day(last) == ctx.today:
+        raise AppError(409, "reminded_today", f"They got a reminder today at {moment_text(last)}. One a day is enough.")
     money, total = money_of(ctx, order.id), version_of(ctx, order).total
     if order.state == OrderState.BOOKED and contract_of(ctx, order) is None:
         _tell(ctx, order, "reminder", letters.to_sign(order, total))

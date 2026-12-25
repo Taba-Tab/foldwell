@@ -63,6 +63,7 @@ def is_built() -> bool:
 
 def main() -> None:
     from alembic.config import Config
+    from sqlalchemy import text
 
     from alembic import command
     from app.core.clock import utc_now
@@ -77,7 +78,9 @@ def main() -> None:
         FILES.mkdir(parents=True)
         config = Config(str(ROOT / "backend" / "alembic.ini"))
         config.attributes["quiet"] = True
-        command.downgrade(config, "base")
+        with open_session(Role.OWNER) as db, db.begin():  # works even when a migration was changed since the last run
+            db.execute(text("DROP SCHEMA public CASCADE"))
+            db.execute(text("CREATE SCHEMA public"))
         command.upgrade(config, "head")
         build_company()
         with open_session(Role.APP) as db, db.begin():

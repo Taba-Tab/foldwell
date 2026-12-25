@@ -23,7 +23,7 @@ test('a text goes from the draft over the preview to the website, and back again
 
   const [preview] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: 'Preview' }).click()])
   await expect(preview.getByRole('heading', { level: 1 })).toContainText('in feet and inches.')
-  await expect(preview.getByText('You see drafts that nobody else can see.')).toBeVisible()
+  await expect(preview.getByText('Nobody else can see this page yet.')).toBeVisible()
   await preview.goto('/')
   await expect(preview.getByRole('heading', { level: 1 })).toContainText('on paper.')
 

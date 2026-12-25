@@ -73,6 +73,28 @@ class GroupIn(Strict):
     address: Address = ""
 
 
+class ArticleIn(Strict):
+    title: Annotated[str, words(120, 5)]
+    topic: Annotated[str, words(60, 2)]
+    # Paragraphs, lists with "- ", [links](/address), **strong** words, and {numbers} from the settings
+    body: Annotated[str, words(6000, 20)]
+    # Words that visitors use when they ask. They find the article, and nobody reads them.
+    other_words: Annotated[str, words(1000)] = ""
+    address: Address = ""
+
+    @field_validator("body")
+    @classmethod
+    def with_plain_line_ends(cls, text: str) -> str:
+        return text.replace("\r\n", "\n")
+
+
+class TeachIn(Strict):
+    """An article gets more words, so that a question finds it from now on."""
+
+    article: int
+    other_words: Annotated[str, words(300)] = ""
+
+
 class PageTextsIn(Strict):
     """The texts of one page. As a draft only the owner sees them, published they are on the website at once."""
 

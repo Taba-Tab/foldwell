@@ -54,7 +54,11 @@ export interface Booking extends OrderFacts {
 export interface PaymentState { state: 'open' | 'paid' | 'declined' | 'expired'; amount: string; is_rest: boolean; order_state: string; needs_person: string; is_final: boolean }
 
 export interface Session { role: 'visitor' | 'customer' | 'crew' | 'office' | 'owner'; name: string; customer_id: number | null; csrf: string; is_copy: boolean; copy_ends_at: string | null; demo: boolean; bookings: string[] }
-export interface Letter { id: number; kind: string; to_name: string; to_address: string; subject: string; text: string; state: string; at: string; sent_at: string | null; order_id: number | null }
+export interface Letter {
+  id: number; kind: string; to_name: string; to_address: string; subject: string; text: string; state: string; at: string; sent_at: string | null; order_id: number | null
+  /** Its link opens an account, so the office cannot read it. */
+  is_private: boolean
+}
 
 // -------------------------------------------------------------- moments, always in the time of San Diego
 

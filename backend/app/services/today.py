@@ -19,6 +19,8 @@ from app.models import (
     Contract,
     Damage,
     DamageState,
+    Email,
+    EmailState,
     Inquiry,
     InquiryState,
     OpenPoint,
@@ -31,6 +33,7 @@ from app.models import (
     ThreadMessage,
 )
 from app.services.context import Context
+from app.services.emails import last_written
 from app.services.ledger import money_of_many
 from app.services.order_view import OPEN_STATES, due_day, window_text
 from app.services.returns import answer_until
@@ -53,7 +56,7 @@ class Task:
 
 
 def today(ctx: Context) -> dict[str, Any]:
-    now = (_lost_payments, _short_items, _crew_points, _without_truck, _unsigned, _overdue, _inquiries)
+    now = (_lost_payments, _short_items, _crew_points, _without_truck, _unsent, _unsigned, _overdue, _inquiries)
     soon = (_changes, _damages, _messages, _to_count)
     return {
         "today": ctx.today.isoformat(),
@@ -100,6 +103,13 @@ def _short_items(ctx: Context) -> Iterator[Task]:
         yield Task("stock", f"{first.name}: {most} missing", text, "See who needs it", f"/office/stock?item={first.code}&day={first.day.isoformat()}")
 
 
+def _unsent(ctx: Context) -> Iterator[Task]:
+    """The mail server has refused an email five times, so the customer does not know what they should."""
+    if count := ctx.db.scalar(select(func.count()).select_from(Email).where(Email.state == EmailState.FAILED)):
+        title = "An email could not be sent" if count == 1 else f"{count} emails could not be sent"
+        yield Task("email", title, "Check the address, or call.", "See which one" if count == 1 else "See them", "/office/outbox?state=failed")
+
+
 POINT_TITLES = {
     "nobody": "Nobody was there",
     "changed_meanwhile": "Finished work does not fit the new plan",
@@ -144,12 +154,14 @@ def _unsigned(ctx: Context) -> Iterator[Task]:
 def _overdue(ctx: Context) -> Iterator[Task]:
     last_day = ctx.today + timedelta(days=ctx.terms.booking.balance_due_days)
     orders = list(ctx.db.scalars(select(Order).where(Order.state.in_(OPEN_STATES), Order.delivery_day < last_day).order_by(Order.delivery_day, Order.id)))
-    money = money_of_many(ctx, [order.id for order in orders])
+    money, reminded = money_of_many(ctx, [order.id for order in orders]), last_written(ctx, "reminder", [order.id for order in orders])
     for order in orders:
         balance = money[order.id].balance if order.id in money else ZERO
         if balance > 0:
-            since = f"Due since {day_text(due_day(order, ctx.terms))}."
-            yield Task("money", f"{dollars(balance)} are overdue", f"{_about(order)}. {since}", "Remind the customer", _order_link(order, "money"), order.id)
+            since = f"Due since {day_text(due_day(order, ctx.terms))}"
+            button = "Call them" if order.id in reminded else "Remind the customer"
+            since += f", reminded on {day_text(local_day(reminded[order.id]))}." if order.id in reminded else ", nobody has reminded them yet."
+            yield Task("money", f"{dollars(balance)} are overdue", f"{_about(order)}. {since}", button, _order_link(order, "money"), order.id)
 
 
 def _inquiries(ctx: Context) -> Iterator[Task]:

@@ -41,10 +41,10 @@ def look_up(ctx: Context, text: str) -> Help:
     return Help(text, OWN_ORDER if is_about_own_order(text) else ARTICLES if found else NOTHING, found, [])
 
 
-def ask_guide(ctx: Context, text: str) -> Question:
+def ask_guide(ctx: Context, text: str, may_cost: bool = True) -> Question:
     """Keeps the question, so that the owner can see what the guide does not know yet. An assistant answers in the background."""
     found = look_up(ctx, text)
-    can_answer = found.state == ARTICLES and get_assistant().can_answer and this_month().state != "stopped"
+    can_answer = may_cost and found.state == ARTICLES and get_assistant().can_answer and this_month().state != "stopped"
     question = Question(
         workspace_id=ctx.workspace_id, code=new_code(14), text=text, articles=[article.slug for article in found.articles],
         state=WAITING if can_answer else found.state, created_at=ctx.now,

@@ -12,7 +12,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import func, select
 
-from app.core.clock import local_day, utc_now
+from app.core.clock import local_day, seconds_to, utc_now
 from app.core.errors import AppError
 from app.domain.crew import furthest
 from app.domain.trucks import Heavy, Load, TruckSize, Visit, load_of, most_load, plan_day, work_of
@@ -225,9 +225,7 @@ def test_the_crew_sees_its_day_without_any_price(company: CompanyFacts, crew: Ac
     code = booked(company, document(saturday(TODAY, 1)), "today@example.com")
     on_truck(company, code, [crew])
     day = stop_of(company, code).day
-    with work_in(company) as ctx:
-        shift = (day - ctx.today).days * 86400
-    moved = CompanyFacts(company.id, company.kind, company.clock_shift + shift, company.ends_at)
+    moved = CompanyFacts(company.id, company.kind, seconds_to(day), company.ends_at)
     with work_in(moved, crew) as ctx:
         mine = day_of(ctx, crew.member_id or 0)
     stop = mine["trips"][0]["stops"][0]
@@ -335,9 +333,7 @@ def test_nobody_at_home_and_a_problem_reach_the_office(company: CompanyFacts, cr
 
 def test_the_customer_hears_that_the_truck_is_coming(company: CompanyFacts, crew: Actor, order_code: str) -> None:
     stop = stop_of(company, order_code)
-    with work_in(company) as ctx:
-        shift = (stop.day - ctx.today).days * 86400
-    moved = CompanyFacts(company.id, company.kind, company.clock_shift + shift, company.ends_at)
+    moved = CompanyFacts(company.id, company.kind, seconds_to(stop.day), company.ends_at)
     take_reports(moved, crew, [report(moved, stop, "leave"), report(moved, stop, "leave")])
     with work_in(company) as ctx:
         assert ctx.db.scalar(select(func.count()).select_from(Email).where(Email.kind == "on_the_way", Email.order_id == stop.order_id)) == 1

@@ -160,6 +160,8 @@ The same 16 questions afterwards. They show that the changes work, and nothing m
 
 They were measured once, and 4 of 8 were right. After that only one thing was added: a question with the number of an order
 leads to the own event page. The other mistakes were left as they are, because they show what to expect from new words.
+Much later, "Is a photo booth possible?" led to the article about slopes, which says "send us a photo". Since then the word
+"photo" counts for nothing. The numbers of both lists stayed the same.
 
 <!-- rules later questions -->
 | Question | Led to | |

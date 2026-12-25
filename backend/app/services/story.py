@@ -17,8 +17,9 @@ from typing import ClassVar
 from sqlalchemy import func, select
 
 from app.adapters.payments.simulator import Button, press
-from app.core.clock import at_local, first_saturday, local, local_day, utc_now
+from app.core.clock import at_local, first_saturday, local, local_day, seconds_to, utc_now
 from app.core.security import new_code
+from app.data.asked import ASKED
 from app.data.messages import MESSAGES, Written
 from app.data.people import PLANNER, Person
 from app.data.places import PLACES
@@ -30,8 +31,8 @@ from app.domain.reading.evidence import check
 from app.domain.reading.hide import Hidden
 from app.domain.reading.reply import quote_words
 from app.domain.scribble import scribble
-from app.jobs.queue import run_all
-from app.models import Customer, Member, Order, OrderState, Plan, StockDay, StopKind, StopState, Trip, Truck
+from app.jobs.queue import run_all, run_one
+from app.models import Customer, Email, EmailState, Member, Order, OrderState, Plan, StockDay, StopKind, StopState, Trip, Truck
 from app.schemas.plans import Answers, Ground, PlanDocument
 from app.services import office_orders as office
 from app.services.booking import Details, book_plan, book_quote, cancel, save_details
@@ -39,7 +40,8 @@ from app.services.catalog import load_catalog
 from app.services.context import SYSTEM, Actor, CompanyFacts, Context, work_in
 from app.services.contracts import sign
 from app.services.drafts import SAMPLE, draft_of, known, save_draft, shop_of, text_of
-from app.services.inbox import close, get_inquiry, receive, send_reply
+from app.services.help import ask_guide
+from app.services.inbox import close, correct, get_inquiry, receive, send_reply
 from app.services.ledger import money_of
 from app.services.orders import NotFree, document_of, lock_order, order_by_code, version_of
 from app.services.payments import start_payment
@@ -81,6 +83,11 @@ class Course:
     order_id: int = 0
     tries: int = 0
     inquiry_id: int = 0
+
+
+def message_of(case: Case) -> Written | None:
+    """The message that this event has begun with, if there was one."""
+    return next((message for message in MESSAGES if message.case == case.key), None)
 
 
 class Story:
@@ -128,6 +135,7 @@ class Story:
         for case in all_cases(self.today, self.dice):
             self.begin_later(case)
         self.plan_messages()
+        self.plan_questions()
         self.plan_stock_changes()
         self.plan_refusals()
         for day in range(FIRST_DAY, 0):
@@ -140,7 +148,7 @@ class Story:
             self.clock(moment)
             action()
             run_all(self.company.id)
-        self.company = move_clock(self.company, 86400 * (self.today - local_day(utc_now())).days)
+        self.company = move_clock(self.company, seconds_to(self.today))
         return self.company
 
     # ------------------------------------------------------------ booking
@@ -148,7 +156,7 @@ class Story:
     def begin_later(self, case: Case) -> None:
         course = Course(case, event_day(case, self.today))
         minute = case.minute or 520 + sum(map(ord, case.key)) % 700
-        if message := next((message for message in MESSAGES if message.case == case.key), None):
+        if message := message_of(case):
             self.at(-case.booked, minute - 95, lambda: self.receive(message, course))
         self.at(-case.booked, minute, lambda: self.quote(course) if case.by_office else self.book(course))
 
@@ -171,6 +179,9 @@ class Story:
         with self.work(self.clerk(course)) as ctx:
             percent, reason = case.discount
             inquiry = get_inquiry(ctx, course.inquiry_id, lock=True) if course.inquiry_id else None
+            if inquiry and (message := message_of(case)):
+                for name, value in message.corrected.items():
+                    correct(ctx, inquiry, name, value)
             words = quote_words(known(inquiry, draft_of(ctx, inquiry)), shop_of(ctx)) if inquiry else WORDS
             order = office.make_quote(ctx, draw_event(ctx, self.answers(course)), contact, Decimal(percent), reason, words, inquiry)
             order.title = case.title
@@ -206,6 +217,15 @@ class Story:
             course.inquiry_id = number
         elif message.after:
             self.at(message.day, message.minute + message.after, lambda: self.settle_message(message, number))
+
+    def plan_questions(self) -> None:
+        """What visitors have asked on the help page. Building the demo never costs money, so the guide answers alone."""
+        for day, minute, text in ASKED:
+            self.at(day, minute, lambda text=text: self.ask_the_guide(text))  # type: ignore[misc]
+
+    def ask_the_guide(self, text: str) -> None:
+        with self.work(VISITOR) as ctx:
+            ask_guide(ctx, text, may_cost=False)
 
     def settle_message(self, message: Written, inquiry_id: int) -> None:
         with self.work(self.clerks[len(message.name) % 2]) as ctx:
@@ -352,6 +372,10 @@ class Story:
     def drive(self, day: date) -> None:
         with self.work() as ctx:
             drive(ctx, day, self.scene)
+            written = ctx.db.scalars(select(Email.created_at).where(Email.state == EmailState.WAITING).order_by(Email.id)).all()
+        for moment in written:  # "Our truck is on the way" leaves in the morning, not at the end of the day
+            self.clock(moment)
+            run_one(self.company.id)
 
     def scene(self, facts: StopFacts) -> Scene:
         case = self.courses[facts.order.id].case
@@ -436,9 +460,6 @@ class Story:
     def hold(self, ctx: Context, order: Order, turn: Turn) -> None:
         office.hold_quote(ctx, order, turn.facts["days"], turn.text)
 
-    def remind(self, ctx: Context, order: Order, turn: Turn) -> None:
-        office.remind(ctx, order)
-
     def ask(self, ctx: Context, order: Order, turn: Turn) -> None:
         damage = damages_of(ctx, order.id)[0]
         ask_customer(ctx, order, damage, Decimal(turn.facts["amount"]), turn.text, turn.facts["days"], LATER)
@@ -453,7 +474,7 @@ class Story:
         close_order(ctx, order)
 
     turns: ClassVar[dict[str, Callable[..., None]]] = {
-        "message": message, "answer": answer, "walls": walls, "change": change, "wish": wish, "yes": yes, "cancel": cancel, "hold": hold, "remind": remind,
+        "message": message, "answer": answer, "walls": walls, "change": change, "wish": wish, "yes": yes, "cancel": cancel, "hold": hold,
         "ask": ask, "reply": reply, "charge": charge, "close": close,
     }  # fmt: skip
 

@@ -5,7 +5,6 @@ import { Link, useParams } from 'react-router'
 
 import { put, remove } from '@/api/client'
 import type { PageRow, PageTexts, TextFact, TextVersion } from '@/api/company'
-import { momentText } from '@/api/orders'
 import { Loaded, useRead, useSend } from '@/components/data'
 import { Dialog } from '@/components/Dialog'
 import { Area, type Errors, Input, read, useForm } from '@/components/Fields'
@@ -14,6 +13,7 @@ import { State } from '@/components/State'
 
 import { PageHead } from './Shell'
 import { PictureButton } from './Upload'
+import { VersionList } from './history'
 import { SaveBar, useChanges } from './saving'
 
 const KINDS: [PageRow['kind'], string][] = [['page', 'Pages'], ['idea', 'Event ideas'], ['area', 'Service area']]
@@ -101,11 +101,8 @@ function TextForm({ page, said, hasDrafts, onSaid }: FormProps) {
     onSaid(isPublic ? 'Published. The website shows it now.' : 'Draft saved. Only you can see it.')
   })
   function use(field: TextFact, value: string): void {
-    const control = changes.form.ref.current?.elements.namedItem(field.name) as HTMLInputElement
-    control.value = value
-    control.dispatchEvent(new Event('input', { bubbles: true }))
     setOld(null)
-    control.focus()
+    changes.put(field.name, value)
   }
   return (
     <form className="form long-form" {...form} {...changes.form} onReset={() => { changes.form.onReset(); setRound(round + 1) }}>
@@ -162,23 +159,12 @@ function PictureField({ field, errors, children }: FieldProps) {
   )
 }
 
-/** Everything that was published here. The original words are always the last entry. */
 function Versions({ page, field, onUse, onClose }: { page: PageTexts; field: TextFact; onUse: (value: string) => void; onClose: () => void }) {
   const found = useRead<{ versions: TextVersion[] }>(`/office/website/history/${page.key}/${field.name}`)
   return (
     <Dialog title={field.label} onClose={onClose}>
       <Loaded from={found}>
-        {({ versions }) => (
-          <ol className="versions">
-            {versions.map(({ value, at, by }, i) => (
-              <li key={at ?? 'original'}>
-                <span className="fine">{at ? `${momentText(at)}, ${by}` : 'The original'}{i === 0 && ', on the website now'}</span>
-                {field.kind === 'picture' ? (value ? <img src={`/api/files/${value}`} alt="" width={240} height={135} /> : <p>The paper model</p>) : <blockquote>{value}</blockquote>}
-                <button type="button" className="text-button" onClick={() => onUse(value)}>Use this one</button>
-              </li>
-            ))}
-          </ol>
-        )}
+        {({ versions }) => <VersionList versions={versions} isPicture={field.kind === 'picture'} onUse={onUse} />}
       </Loaded>
     </Dialog>
   )

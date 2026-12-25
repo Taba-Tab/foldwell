@@ -21,13 +21,13 @@ from app.models import Activity, EventIdea, GuideArticle, Inquiry, Item, ItemGro
 from app.services import addresses, page_texts
 from app.services.catalog import forget_catalog, load_catalog
 from app.services.context import Actor, CompanyFacts, Context, work_in
+from app.services.links import public_paths
 from app.services.plans import draw_event, look_at
 from app.services.shop import free_weeks, need, tent_table
 from app.website import data
 from app.website.answers import first_answers
 from app.website.home import SCREENS
 from app.website.markup import formatted
-from app.website.service import all_paths
 from tests.helpers import book, document, pieces_only, saturday
 from tests.pages import Page
 from tests.web import Someone
@@ -57,7 +57,7 @@ def open_page(who: Someone, path: str, status: int = 200) -> Page:
 def test_every_public_page_is_complete_without_javascript(company: CompanyFacts, visitor: Someone) -> None:
     """Title, description, one large headline, pictures with words, and no text that was forgotten."""
     with work_in(company) as ctx:
-        paths = all_paths(ctx)
+        paths = public_paths(ctx)
     assert len(paths) == 10 + 8 + 46 + 6 + 8 + 25
     titles, descriptions, links = {}, {}, {}
     for path in paths:
@@ -107,7 +107,7 @@ def test_only_a_company_that_wants_it_is_listed(company: CompanyFacts, visitor: 
     assert "Sitemap: http://testserver/sitemap.xml" in robots and "Disallow: /office" in robots and "Disallow: /booking/" in robots
     listed = re.findall(r"<loc>http://testserver(/[^<]*)</loc>", visitor.get("/sitemap.xml").text)
     with work_in(company) as ctx:
-        assert listed == all_paths(ctx)
+        assert listed == public_paths(ctx)
     # Nothing of the working parts is offered to search engines.
     assert not [path for path in listed if path.startswith(("/office", "/crew", "/portal", "/booking", "/api", "/plan"))]
 

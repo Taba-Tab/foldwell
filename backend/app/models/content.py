@@ -97,6 +97,8 @@ class Question(CompanyRow, Base):
     # The message to the office, when the visitor has passed the question on to a person
     inquiry_id: Mapped[int | None]
     created_at: Mapped[datetime]
+    # When the owner has dealt with it: the guide knows the answer now, or it is no question for a guide
+    settled_at: Mapped[datetime | None]
 
 
 class AssistantCall(CompanyRow, Base):

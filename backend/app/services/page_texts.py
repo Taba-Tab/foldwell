@@ -17,6 +17,7 @@ from app.domain.prices import dollars, percent
 from app.models import EventIdea, Item, Member, PageText, PageTextVersion, StoredFile, Truck, Zone
 from app.services import addresses
 from app.services.context import Context
+from app.services.links import mistake_in
 
 NUMBERS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
 
@@ -65,6 +66,12 @@ def facts(ctx: Context) -> dict[str, str]:
 def fill(text: str, known: Mapping[str, str]) -> str:
     """Puts the facts into a text. A word in braces that we do not know stays as it is, so a typing error never breaks a page."""
     return re.sub(r"\{(\w+)\}", lambda match: known.get(match[1], match[0]), text)
+
+
+def plain(text: str) -> str:
+    """A text without its signs for links, lists and strong words."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    return re.sub(r"\s+", " ", re.sub(r"\*\*|(?m:^- )", "", text)).strip()
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +168,8 @@ def checked(ctx: Context, field: Field, value: str) -> str:
         raise AppError(422, "long_text", f"This place has room for {field.most} characters.", {field.name: f"Please shorten it by {len(value) - field.most}."})
     if "\n" in value and field.kind not in (LIST, "text"):
         raise AppError(422, "one_line", "This place has room for one line only.", {field.name: "Please remove the line break."})
+    if mistake := mistake_in(ctx, value, facts(ctx)):
+        raise AppError(422, "wrong_text", mistake, {field.name: mistake})
     return value
 
 

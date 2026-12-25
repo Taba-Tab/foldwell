@@ -37,6 +37,8 @@ class Written:
     reply: str = ""
     is_closed: bool = False
     after: int = 0
+    # What a person has learned on the phone and put right before the quote
+    corrected: dict[Name, str | int] = field(default_factory=dict)
 
     @property
     def email(self) -> str:
@@ -126,7 +128,7 @@ Carmen Ibarra""",
         },
         (Wish("mesas largas", "table-long-8"), Wish("manteles", "cloth-long-8"), Wish("pista de baile", "dance-panel"), Wish("luces", "string-50")),
         ("¿Hasta qué hora podemos llamarles?",),
-        language="es", case="quote 6",
+        language="es", case="quote 6", corrected={TIME: "17:00-22:00"},
     ),
     Written(
         "Family day at Fieldnote",
@@ -180,7 +182,7 @@ Clara Benítez""",
         },
         (Wish("a stage", "stage-deck"), Wish("round tables", "table-round-60")),
         ("Do you have a discount for a youth orchestra?",),
-        case="held",
+        case="held", corrected={COVER: "tent"},
     ),
     Written(
         "School festival at Quail Hollow",
@@ -197,7 +199,7 @@ Quail Hollow Elementary School""",
             PLACE: ("Escondido", "Escondido"), GROUND: ("grass", "lawn"),
         },
         (Wish("a stage", "stage-deck"),),
-        case="three versions",
+        case="three versions", corrected={TIME: "12:00-17:00"},
     ),
     # -------------------------------------------- answered without a quote
     Written(

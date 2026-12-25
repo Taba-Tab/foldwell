@@ -72,7 +72,7 @@
 {% endblock %}
 <main id="content" tabindex="-1">
 {% if is_preview %}
-<p class="preview" role="status">Preview. You see drafts that nobody else can see. <a href="/office/website/{{ page_key }}">Back to the texts</a></p>
+<p class="preview" role="status">Preview. Nobody else can see this page yet.{% if page_key %} <a href="/office/website/{{ page_key }}">Back to the texts</a>{% endif %}</p>
 {% endif %}
 {% if crumbs %}
 <nav class="crumbs on-blue" aria-label="Where you are"><ol>{% for name, href in crumbs %}<li>{% if loop.last %}<span aria-current="page">{{ name }}</span>{% else %}<a href="{{ href }}">{{ name }}</a>{% endif %}</li>{% endfor %}</ol></nav>

@@ -87,10 +87,7 @@ AROUND_TODAY = [
         Turn(-1, "pay"),
     )),
     Case("no truck", who("Fatima Rahimi"), "backyard-birthday", 44, 5, 12, "Nadia turns 16", truck="none"),
-    Case("overdue", who("Winston Achebe"), "conference-lunch", 80, 6, 58, "Members’ lunch of Old Orchard", by_office=True, ends="rest open", truck="Pleat",
-         turns=(
-             Turn(-1, "remind"),
-         )),
+    Case("overdue", who("Winston Achebe"), "conference-lunch", 80, 6, 58, "Members’ lunch of Old Orchard", by_office=True, ends="rest open", truck="Pleat"),
     Case("small one", who("Yuki Tanabe"), "backyard-birthday", 28, 7, 20, "Aunt Emi turns 60", answers={"cover": "sky"}, truck="Gusset"),
     Case("not counted", who("Colin Baxter"), "company-picnic", 50, -3, 33, "Open house at Sandpiper", ends="not counted",
          returned=("chair-folding", 3, 0, ""), truck="Gusset"),

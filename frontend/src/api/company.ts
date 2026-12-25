@@ -1,6 +1,7 @@
 /** What the server tells about the company itself: items, texts, customers, reports. The same names as in backend/app/services. */
 
 import type { Listed, MessageFacts } from './office'
+import type { Letter } from './orders'
 
 /** One line of a history, for example a price before and after */
 export interface Change { at: string; actor: string; action: string; old: string; new: string }
@@ -52,6 +53,32 @@ export interface PageTexts {
 
 export interface TextVersion { value: string; at: string | null; by: string }
 
+// ---------------------------------------------------------------- guide and assistant
+
+export interface ArticleRow { id: number; title: string; path: string; start: string; /** Questions in the last 90 days */ asked: number }
+export interface GuidePage { topics: { name: string; articles: ArticleRow[] }[] }
+export interface ArticleFields { title: string; topic: string; body: string; other_words: string; address: string }
+export interface ArticleChoices { topics: string[]; facts: Record<string, string> }
+export interface ArticleDetail extends ArticleChoices { id: number; path: string; fields: ArticleFields; versions: TextVersion[]; history: Change[] }
+
+export interface OpenQuestion {
+  id: number; text: string; at: string
+  /** The words of the question that say something about its subject */
+  words: string
+  /** The message in the inbox, when the visitor has passed the question on */
+  inquiry: number | null
+  shown: string[]
+}
+export interface OpenQuestions { count: number; page: number; pages: number; questions: OpenQuestion[] }
+export interface Taught { text: string; is_settled: boolean; finds: string[] }
+
+export interface AssistantPage {
+  state: { provider: string; model: string; spent: string; limit: string; percent: number; state: 'ok' | 'warning' | 'stopped' | 'off'; is_demo: boolean }
+  calls: { name: string; count: number; failed: number; cost: string; seconds: number }[]
+  readers: { label: string; messages: number; values: number; wrong: number; missed: number }[]
+  corrections: { inquiry: number; title: string; at: string; field: string; read: string; right: string }[]
+}
+
 // ---------------------------------------------------------------- lists from a spreadsheet
 
 export type RowAction = 'new' | 'change' | 'same' | 'wrong' | 'open'
@@ -87,6 +114,10 @@ export interface CustomerPage {
 export interface CustomerDetail extends CustomerFields {
   id: number; since: string; orders: Listed[]; messages: MessageFacts[]; history: Change[]; choices: { kinds: Choice[]; languages: Choice[] }
 }
+
+// ---------------------------------------------------------------- emails
+
+export interface OutboxPage { count: number; page: number; pages: number; letters: Letter[]; kinds: Choice[]; failed: number; really_sends: boolean }
 
 // ---------------------------------------------------------------- everything that was changed
 

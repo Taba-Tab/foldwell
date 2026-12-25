@@ -139,6 +139,7 @@ OfficeRead = Annotated[Context, _context(Needs(Access.OFFICE))]
 OfficeWrite = Annotated[Context, _context(Needs(Access.OFFICE, saves=True))]
 OwnerRead = Annotated[Context, _context(Needs(Access.OWNER))]
 OwnerWrite = Annotated[Context, _context(Needs(Access.OWNER, saves=True))]
+OwnerForm = Annotated[Context, _context(Needs(Access.OWNER, by_form=True))]
 
 
 def limited(action: str, most: Callable[[], int]) -> Any:

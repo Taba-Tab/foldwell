@@ -22,7 +22,9 @@ KINDS = {"decimal": "Please enter a number.", "int": "Please enter a whole numbe
 
 def field_words(error: Any) -> tuple[str, str]:
     """The place of the mistake and a sentence without technical words."""
-    places = [str(part) for part in error["loc"] if part not in ("body", "query", "path")]
+    where = error["loc"]
+    # The first part says how the value came to us. A field may have the same name, so only the first one goes.
+    places = [str(part) for part in (where[1:] if where and where[0] in ("body", "query", "path") else where)]
     kind = str(error["type"])
     if error.get("input") == "" and kind != "value_error":
         message = "Please fill this in."

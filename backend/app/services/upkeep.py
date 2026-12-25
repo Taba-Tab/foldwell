@@ -7,11 +7,12 @@ from datetime import timedelta
 
 from sqlalchemy import func, or_, select
 
-from app.core.clock import local, utc_now
+from app.core.clock import local, local_day, utc_now
 from app.core.database import Role, open_session
 from app.domain.orders import balance_due_on
 from app.models import Email, Order, OrderState, Workspace, WorkspaceKind
 from app.services.context import CompanyFacts, Context, work_in
+from app.services.emails import last_written
 from app.services.holds import release_expired
 from app.services.ledger import money_of
 from app.services.office_orders import remind
@@ -39,7 +40,9 @@ def remind_of_balances(ctx: Context) -> None:
     """One email three days before the rest is due, and one more when the day has passed. Reminders of the office count too."""
     days = ctx.terms.booking.balance_due_days
     soon = select(Order.id).where(Order.state == OrderState.BOOKED, Order.delivery_day <= ctx.today + timedelta(days=days + REMIND_BEFORE))
-    for order_id in ctx.db.scalars(soon.order_by(Order.id)).all():
+    order_ids = ctx.db.scalars(soon.order_by(Order.id)).all()
+    today = {order_id for order_id, at in last_written(ctx, "reminder", order_ids).items() if local_day(at) == ctx.today}
+    for order_id in [one for one in order_ids if one not in today]:
         order = lock_order(ctx, order_id)
         wanted = 1 if ctx.today <= balance_due_on(order.delivery_day, days) else 2
         sent = ctx.db.scalar(select(func.count()).select_from(Email).where(Email.order_id == order_id, Email.kind == "reminder")) or 0

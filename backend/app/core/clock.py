@@ -18,6 +18,14 @@ def local_day(moment: datetime) -> date:
     return local(moment).date()
 
 
+def seconds_to(day: date) -> int:
+    """How far the clock has to move to show the time of now on another day. Between winter and summer that is an hour more or less."""
+    now = utc_now().replace(microsecond=0)
+    wall = datetime.combine(day, local(now).time()).replace(tzinfo=LOCAL)
+    # Python compares two times of the same zone without the change of the clocks, so both have to be in UTC.
+    return round((wall.astimezone(UTC) - now).total_seconds())
+
+
 def at_local(day: date, minute: int) -> datetime:
     """The moment so many minutes after midnight on the wall clock. Correct on the two days when the clocks change too."""
     wall = datetime.combine(day, time(minute // 60 % 24, minute % 60)) + timedelta(days=minute // 1440)
@@ -34,6 +42,12 @@ def clock_text(minute: int) -> str:
     """450 is "7:30 am"."""
     hour, rest = divmod(minute % 1440, 60)
     return f"{hour % 12 or 12}{f':{rest:02d}' if rest else ''} {'am' if hour < 12 else 'pm'}"
+
+
+def moment_text(moment: datetime) -> str:
+    """The time of the day in San Diego, for example "8 am"."""
+    there = local(moment)
+    return clock_text(there.hour * 60 + there.minute)
 
 
 def day_text(day: date, year: bool = False) -> str:

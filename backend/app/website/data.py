@@ -6,6 +6,7 @@ from typing import Any
 
 from app.models import GuideArticle, Item, Zone
 from app.services.company_settings import Business
+from app.services.page_texts import plain
 
 type Data = dict[str, Any]
 CONTEXT = "https://schema.org"
@@ -51,12 +52,6 @@ def product(item: Item, group: str, path: str, picture: str, site: str) -> Data:
             "businessFunction": "http://purl.org/goodrelations/v1#LeaseOut", "seller": {"@id": f"{site}/#company"},
         },
     }  # fmt: skip
-
-
-def plain(text: str) -> str:
-    """A text of the guide without its signs for links, lists and strong words."""
-    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
-    return re.sub(r"\s+", " ", re.sub(r"\*\*|(?m:^- )", "", text)).strip()
 
 
 def questions(articles: Sequence[tuple[GuideArticle, str]]) -> Data:

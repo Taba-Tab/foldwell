@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from collections.abc import Collection
 
 from sqlalchemy import delete, select, update
 
@@ -16,6 +17,12 @@ def slug_of(text: str) -> str:
     """ "Tent 40 by 60 ft" becomes "tent-40-by-60-ft"."""
     plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:80].strip("-")
+
+
+def free_slug(text: str, known: Collection[str]) -> str:
+    """The address for a new page. When another one has it already, a number makes the difference."""
+    slug = slug_of(text) or "page"
+    return slug if slug not in known else next(other for number in range(2, 10_000) if (other := f"{slug[:74]}-{number}") not in known)
 
 
 def path_of(ctx: Context, row: Named) -> str:

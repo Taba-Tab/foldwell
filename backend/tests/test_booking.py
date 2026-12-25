@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import select
 
+from app.core.clock import seconds_to
 from app.core.errors import AppError
 from app.models import Customer, EntryKind, LedgerEntry, Member, Order, OrderLine, OrderState, Refusal, SimulatorPage, StockDay, Stop, StopKind
 from app.schemas.plans import Ground
@@ -167,9 +168,8 @@ def test_the_customer_gets_exactly_the_amount_that_was_shown(company: CompanyFac
     code = booked(company, pieces_only(day, {"tent-20x20": 1}))
     with work_in(company) as ctx:
         shown = cancel_terms(ctx, order_by_code(ctx, code)).refund
-        days = (day - ctx.today).days
     # In the meantime the 30 days have passed, so only half of the deposit would come back.
-    later = move_clock(company, (days - 29) * 86400)
+    later = move_clock(company, seconds_to(day - timedelta(days=29)))
     with pytest.raises(AppError) as other:
         cancel_by_customer(later, SYSTEM, code, shown)
     assert other.value.code == "other_amount" and Decimal(other.value.details["refund"]) < shown

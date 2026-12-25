@@ -410,6 +410,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["workspace_id"], ["workspace.id"], name=op.f("fk_activity_workspace_id")),
         sa.PrimaryKeyConstraint("workspace_id", "id", name=op.f("pk_activity")),
     )
+    op.create_index("ix_activity_at", "activity", ["workspace_id", "at"], unique=False)
     op.create_index("ix_activity_subject", "activity", ["workspace_id", "subject", "subject_id"], unique=False)
     op.create_table(
         "import_batch",
@@ -997,6 +998,7 @@ def upgrade() -> None:
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("inquiry_id", sa.BigInteger(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("settled_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("id", sa.BigInteger(), server_default=sa.text("nextval('entity_ids')"), autoincrement=False, nullable=False),
         sa.ForeignKeyConstraint(["workspace_id", "inquiry_id"], ["inquiry.workspace_id", "inquiry.id"], name=op.f("fk_question_workspace_id_inquiry_id")),
@@ -1117,6 +1119,7 @@ def downgrade() -> None:
     op.drop_table("item")
     op.drop_table("import_batch")
     op.drop_index("ix_activity_subject", table_name="activity")
+    op.drop_index("ix_activity_at", table_name="activity")
     op.drop_table("activity")
     op.drop_table("zone")
     op.drop_table("truck")

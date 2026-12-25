@@ -29,8 +29,15 @@ export function useChanges() {
       document.removeEventListener('click', clicked, true)
     }
   }, [count])
+  /** Writes into a field as if somebody had typed it. */
+  function put(name: string, value: string): void {
+    const field = form.current!.elements.namedItem(name) as HTMLInputElement
+    field.value = value
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    field.focus()
+  }
   return {
-    count,
+    count, put,
     form: { ref: form, onInput: look, onReset: () => requestAnimationFrame(look) },
   }
 }

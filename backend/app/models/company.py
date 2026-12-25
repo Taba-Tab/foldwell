@@ -144,7 +144,12 @@ class Activity(CompanyRow, Base):
     """Who changed what, with the old and the new value."""
 
     __tablename__ = "activity"
-    __table_args__ = (company(), Index("ix_activity_subject", "workspace_id", "subject", "subject_id"), link("member_id", "member"))
+    __table_args__ = (
+        company(),
+        link("member_id", "member"),
+        Index("ix_activity_subject", "workspace_id", "subject", "subject_id"),
+        Index("ix_activity_at", "workspace_id", "at"),
+    )
     at: Mapped[datetime]
     member_id: Mapped[int | None]
     actor: Mapped[str]

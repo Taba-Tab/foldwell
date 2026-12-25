@@ -11,6 +11,8 @@ from app.services.context import Context
 from app.services.search import fits
 
 PAGE = 50
+# Reports of a crew without a signal arrive later than they happened, so the time counts and not the number.
+NEWEST = (Activity.at.desc(), Activity.id.desc())
 
 
 def facts(row: Activity) -> dict[str, Any]:
@@ -18,7 +20,7 @@ def facts(row: Activity) -> dict[str, Any]:
 
 
 def history_of(ctx: Context, subject: str, subject_id: int, most: int = 200) -> list[dict[str, Any]]:
-    rows = select(Activity).where(Activity.subject == subject, Activity.subject_id == subject_id).order_by(Activity.id.desc()).limit(most)
+    rows = select(Activity).where(Activity.subject == subject, Activity.subject_id == subject_id).order_by(*NEWEST).limit(most)
     return [facts(row) for row in ctx.db.scalars(rows)]
 
 
@@ -83,7 +85,7 @@ class Area:
 
 AREAS = {
     "orders": Area("Orders", {"order": _orders}),
-    "customers": Area("Customers and messages", {"customer": _customers, "inquiry": _messages}),
+    "customers": Area("Customers and messages", {"customer": _customers, "inquiry": _messages, "email": _nothing}, "/office/outbox"),
     "catalog": Area("Catalog and stock", {"item": _items, "group": _groups, "import": _imports}, "/office/catalog"),
     "website": Area("Website and guide", {"page_text": _nothing, "page": _nothing, "article": _articles}, "/office/website"),
     "company": Area("Settings, team and exports", {"setting": _nothing, "member": _members, "export": _nothing}, "/office/settings"),
@@ -100,7 +102,7 @@ def listing(ctx: Context, area: str = "", actor: str = "", text: str = "", page:
         found = found.where(Activity.actor == actor)
     found = found.where(*fits(text, Activity.action, Activity.old, Activity.new))
     count = ctx.db.scalar(select(func.count()).select_from(found.subquery())) or 0
-    rows = list(ctx.db.scalars(found.order_by(Activity.id.desc()).limit(PAGE).offset((max(page, 1) - 1) * PAGE)))
+    rows = list(ctx.db.scalars(found.order_by(*NEWEST).limit(PAGE).offset((max(page, 1) - 1) * PAGE)))
     about = _names_of(ctx, rows)
     return {
         "count": count,

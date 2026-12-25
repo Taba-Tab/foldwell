@@ -1,6 +1,6 @@
 """How the company works: steps, prices, terms, questions, contact, privacy and the page about this project. And what search engines read."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -9,26 +9,26 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
-from sqlalchemy import select
 
-from app.api.deps import PublicRead, SavingForm, limited
+from app.api.deps import OwnerForm, PublicRead, SavingForm, limited
 from app.core.clock import DAYS, MONTHS, first_saturday
 from app.core.settings import get_settings
-from app.data.guide import TOPICS
 from app.data.terms import PERMIT_PAGE, permit_note, terms_for
 from app.domain.orders import balance_due_on, cancellation
 from app.domain.planning.rules import KIND_NAMES, MOST_GUESTS, TENTS
 from app.domain.prices import cents, usual_days
-from app.models import EventIdea, GuideArticle
+from app.models import GuideArticle
 from app.schemas.orders import InquiryIn
 from app.services import guide, help
 from app.services.catalog import load_catalog, zones
 from app.services.context import Context
 from app.services.inbox import receive
+from app.services.links import public_paths
+from app.services.page_texts import plain
 from app.services.plans import draw_event, look_at, plan_words
 from app.website import data
 from app.website.answers import first_answers
-from app.website.offer import moved, shelves
+from app.website.offer import moved
 from app.website.view import drawing_of, page, site, texts
 
 router = APIRouter(include_in_schema=False)
@@ -143,23 +143,16 @@ def prices_and_terms(request: Request, ctx: PublicRead) -> Response:
 
 
 def questions_page(request: Request, ctx: Context, found: help.Help | None, status: int = 200, **more: Any) -> Response:
-    articles = [(article, guide.body_of(ctx, article)) for article in guide.articles(ctx)]
+    articles = guide.articles(ctx)
+    bodies = {article.slug: guide.body_of(ctx, article) for article in articles}
     values: dict[str, Any] = {
         "values": {}, "problems": {}, "is_sent": request.query_params.get("sent") == "1", "thanks": texts(request, ctx, "contact"),
         "numbers": {article.slug: number for number, article in enumerate(found.articles, 1)} if found else {},
     }  # fmt: skip
     return page(
-        request, ctx, "questions.html", status=status, t=texts(request, ctx, "questions"), found=found, topics=by_topic(articles),
-        bodies={article.slug: body for article, body in articles}, crumbs=[("Questions", "/questions")], data=[data.questions(articles)], **(values | more),
+        request, ctx, "questions.html", status=status, t=texts(request, ctx, "questions"), found=found, topics=guide.by_topic(articles),
+        bodies=bodies, crumbs=[("Questions", "/questions")], data=[data.questions([(one, bodies[one.slug]) for one in articles])], **(values | more),
     )  # fmt: skip
-
-
-def by_topic(articles: Iterable[tuple[GuideArticle, str]]) -> dict[str, list[tuple[GuideArticle, str]]]:
-    """In the order of the guide. A topic that the owner has added comes at the end."""
-    topics: dict[str, list[tuple[GuideArticle, str]]] = {name: [] for name in TOPICS}
-    for article, body in articles:
-        topics.setdefault(article.topic, []).append((article, body))
-    return {name: found for name, found in topics.items() if found}
 
 
 @router.get("/questions")
@@ -188,14 +181,26 @@ def pass_question_on(
 @router.get("/questions/{slug}")
 def article(slug: str, request: Request, ctx: PublicRead) -> Response:
     found = guide.article_by_slug(ctx, slug)
-    if found is None:
-        return moved(ctx, f"/questions/{slug}")
+    return article_page(request, ctx, found) if found else moved(ctx, f"/questions/{slug}")
+
+
+def article_page(request: Request, ctx: Context, found: GuideArticle, **more: Any) -> Response:
     body = guide.body_of(ctx, found)
-    others = [one for one in guide.articles(ctx) if one.topic == found.topic and one.id != found.id]
+    others = [one for one in guide.articles(ctx) if one.topic == found.topic and one.slug != found.slug]
     return page(
-        request, ctx, "article.html", article=found, body=body, others=others, title=f"{found.title} | Foldwell", description=shortened(data.plain(body)),
-        crumbs=[("Questions", "/questions"), (found.title, f"/questions/{found.slug}")], data=[data.questions([(found, body)])],
+        request, ctx, "article.html", article=found, body=body, others=others, title=f"{found.title} | Foldwell", description=shortened(plain(body)),
+        crumbs=[("Questions", "/questions"), (found.title, f"/questions/{found.slug}")], data=[data.questions([(found, body)])], **more,
     )  # fmt: skip
+
+
+@router.post("/preview/article")
+def preview_article(
+    request: Request, ctx: OwnerForm, title: Annotated[str, Form(max_length=200)] = "", topic: Annotated[str, Form(max_length=100)] = "",
+    body: Annotated[str, Form(max_length=10_000)] = "",
+) -> Response:  # fmt: skip
+    """An article as it would look, before it is saved. The text comes with the form, because nothing of it is stored yet."""
+    draft = GuideArticle(slug="", topic=topic.strip(), title=title.strip() or "Without a title", body=body, words="")
+    return article_page(request, ctx, draft, is_preview=True)
 
 
 def shortened(text: str, most: int = 170) -> str:
@@ -338,24 +343,14 @@ def about(request: Request, ctx: PublicRead) -> Response:
 # ---------------------------------------------------------------- for search engines
 
 
-def all_paths(ctx: Context) -> list[str]:
-    """Every public page, for the sitemap and for the test that opens all of them."""
-    paths = ["/", "/rentals", "/event-ideas", "/areas", "/how-it-works", "/prices-and-terms", "/questions", "/contact", "/privacy", "/about-this-project"]
-    for shelf in shelves(ctx):
-        paths += [shelf.path, *(card.path for card in shelf.cards)]
-    paths += [f"/event-ideas/{slug}" for slug in ctx.db.scalars(select(EventIdea.slug).order_by(EventIdea.position))]
-    paths += [f"/areas/{town.slug}" for town in zones(ctx)]
-    return paths + [f"/questions/{article.slug}" for article in guide.articles(ctx)]
-
-
 @router.get("/sitemap.xml")
 def sitemap(ctx: PublicRead) -> Response:
-    lines = "\n".join(f"  <url><loc>{site()}{path}</loc></url>" for path in all_paths(ctx))
+    lines = "\n".join(f"  <url><loc>{site()}{path}</loc></url>" for path in public_paths(ctx))
     text = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{lines}\n</urlset>\n'
     return Response(text, media_type="application/xml")
 
 
-PRIVATE = ("/api/", "/office", "/crew", "/portal", "/booking/", "/quote/", "/plan/", "/mailbox", "/test-payment/")
+PRIVATE = ("/api/", "/office", "/preview/", "/crew", "/portal", "/booking/", "/quote/", "/plan/", "/mailbox", "/test-payment/")
 
 
 @router.get("/robots.txt")

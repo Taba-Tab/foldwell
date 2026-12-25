@@ -49,6 +49,11 @@ legend { padding: 0; font-weight: 620; }
 .tabs :focus-visible { outline-offset: -3px; }
 
 /* Facts below each other, for example an address and what to know about the place */
+.meter { display: grid; gap: 0.35rem; }
+.meter p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.meter > div { height: 0.75rem; background: var(--paper-3); }
+.meter i { display: block; height: 100%; background: var(--sheet); }
+.meter-act i { background: var(--tomato); }
 .plain-facts { display: grid; border-top: 1px solid var(--ink-line); }
 .plain-facts > div { display: grid; grid-template-columns: minmax(7rem, 0.32fr) 1fr; gap: 0.2rem 1.2rem; padding: 0.5rem 0; border-bottom: 1px solid var(--ink-line); }
 .plain-facts dt { color: var(--ink-soft); }

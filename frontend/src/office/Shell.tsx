@@ -12,7 +12,7 @@ import { Guard } from '@/components/Guard'
 type Place = [path: string, name: string]
 const DAILY: Place[] = [['/office', 'Today'], ['/office/inbox', 'Inbox'], ['/office/orders', 'Orders'], ['/office/trucks', 'Trucks'], ['/office/stock', 'Stock']]
 const COMPANY: Place[] = [['/office/catalog', 'Catalog'], ['/office/customers', 'Customers'], ['/office/guide', 'Guide'], ['/office/outbox', 'Emails']]
-const OWNER: Place[] = [['/office/reports', 'Reports'], ['/office/website', 'Website'], ['/office/settings', 'Settings'], ['/office/team', 'Team'], ['/office/activity', 'Activity'], ['/office/system', 'System']]
+const OWNER: Place[] = [['/office/reports', 'Reports'], ['/office/website', 'Website'], ['/office/assistant', 'Assistant'], ['/office/settings', 'Settings'], ['/office/team', 'Team'], ['/office/activity', 'Activity'], ['/office/system', 'System']]
 
 export function Shell({ session, children }: { session: Session; children: ReactNode }) {
   const [isOpen, setOpen] = useState(false)

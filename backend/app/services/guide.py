@@ -8,6 +8,7 @@ from math import log
 from sqlalchemy import func, literal, select
 
 from app.adapters.assistant.base import Passage
+from app.data.guide import TOPICS
 from app.models import GuideArticle
 from app.services.context import Context
 from app.services.page_texts import facts, fill
@@ -24,6 +25,7 @@ ALMOST = 0.6
 FILLERS = {
     "much", "mani", "need", "want", "get", "put", "say", "said", "come", "go", "tell", "know", "somebodi", "anyth", "someth", "possibl", "pleas", "also",
     "still", "realli", "thing", "way", "day", "use", "like", "us", "one", "two", "guest", "peopl", "event", "parti", "even", "would", "could",
+    "photo",  # "Send us a photo" stands in several articles, but none of them is about photos.
 }  # fmt: skip
 # Whoever asks this wants to know something about the own order. The guide knows nothing about it, and neither does the assistant.
 OWN_ORDER = re.compile(
@@ -44,10 +46,11 @@ def articles(ctx: Context) -> list[GuideArticle]:
 
 
 def by_topic(found: list[GuideArticle]) -> dict[str, list[GuideArticle]]:
-    topics: dict[str, list[GuideArticle]] = {}
+    """In the order of the guide. A topic that the owner has added comes at the end."""
+    topics: dict[str, list[GuideArticle]] = {name: [] for name in TOPICS}
     for article in found:
         topics.setdefault(article.topic, []).append(article)
-    return topics
+    return {name: among for name, among in topics.items() if among}
 
 
 def article_by_slug(ctx: Context, slug: str) -> GuideArticle | None:

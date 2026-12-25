@@ -383,8 +383,24 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
 .versions { display: grid; border-top: 1px solid var(--ink-line); }
 .versions li { display: grid; gap: 0.35rem; padding: 0.9rem 0; border-bottom: 1px solid var(--ink-line); }
 .versions blockquote { white-space: pre-line; line-height: 1.45; }
-.fact-words div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.fact-words div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; padding: 0.3rem 0; font-size: 0.9688rem; }
+.fact-words .text-button { font-weight: 550; }
+.fact-words { margin-top: 0.6rem; }
 .fact-words dt { overflow-wrap: anywhere; }
+
+
+/* -------------------------------------------------------------- guide and assistant */
+.guide-lists li > .fine:nth-child(2) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.guide-lists li > .numbers { white-space: nowrap; }
+.guide-form [name='body'] { min-height: 13rem !important; }
+.guide-form h2 { margin-bottom: 0.6rem; }
+.asked { margin: 0; padding: 0.2rem 0 0.2rem 1.1rem; border-left: 5px solid var(--sheet); line-height: 1.45; }
+.question-list { border-top: 1px solid var(--ink-line); }
+.question-list li { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); gap: 0.3rem 1rem; padding: 0.95rem 0; border-bottom: 1px solid var(--ink-line); }
+.question-list li > .numbers { color: var(--ink-soft); font-size: 0.9375rem; }
+.question-list h3 { font: 620 1.0625rem/1.4 var(--text); letter-spacing: 0; }
+.question-list .dialog-buttons { margin-top: 0.7rem; }
+.customer-work .notice { margin-bottom: 0.8rem; }
 
 /* -------------------------------------------------------------- a new quote */
 .quote-form { gap: 0.8rem; padding-top: 0.6rem; }
@@ -477,5 +493,10 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
   .three-fields { grid-template-columns: minmax(0, 1fr); }
   .save-bar p { flex-basis: 100%; }
   .count-table thead { position: absolute; clip-path: inset(50%); }
-  .history li, .inbox-list li { grid-template-columns: minmax(0, 1fr); }
+  .history li, .inbox-list li, .question-list li { grid-template-columns: minmax(0, 1fr); }
+  .correction-table td::before { color: var(--ink-soft); }
+  .correction-table td[data-name='Read'] { grid-column: 2 / -1; }
+  .correction-table td[data-name='Read']::before { content: 'read as '; }
+  .correction-table td[data-name='Correct'] { grid-column: 1 / -1; }
+  .correction-table td[data-name='Correct']::before { content: 'correct is '; }
 }

@@ -30,6 +30,11 @@ const QuoteFromMessage = lazy(() => import('./QuoteFromMessage'))
 const Catalog = lazy(() => import('./Catalog').then((part) => ({ default: part.Catalog })))
 const Website = lazy(() => import('./Website').then((part) => ({ default: part.Website })))
 const WebsitePage = lazy(() => import('./Website').then((part) => ({ default: part.WebsitePage })))
+const Guide = lazy(() => import('./Guide').then((part) => ({ default: part.Guide })))
+const Article = lazy(() => import('./Guide').then((part) => ({ default: part.Article })))
+const NewArticle = lazy(() => import('./Guide').then((part) => ({ default: part.NewArticle })))
+const Assistant = lazy(() => import('./Assistant').then((part) => ({ default: part.Assistant })))
+const Outbox = lazy(() => import('./Outbox').then((part) => ({ default: part.Outbox })))
 const Activity = lazy(() => import('./Activity').then((part) => ({ default: part.Activity })))
 const Customers = lazy(() => import('./Customers').then((part) => ({ default: part.Customers })))
 const Customer = lazy(() => import('./Customers').then((part) => ({ default: part.Customer })))
@@ -59,6 +64,11 @@ function Office() {
               <Route path="catalog" element={<Catalog isOwner={facts.role === 'owner'} />} />
               <Route path="customers" element={<Customers />} />
               <Route path="customers/:id" element={<Customer />} />
+              <Route path="outbox" element={<Outbox />} />
+              <Route path="guide" element={<Guide isOwner={facts.role === 'owner'} />} />
+              {facts.role === 'owner' && <Route path="guide/new" element={<NewArticle />} />}
+              {facts.role === 'owner' && <Route path="guide/:id" element={<Article />} />}
+              {facts.role === 'owner' && <Route path="assistant" element={<Assistant />} />}
               {facts.role === 'owner' && <Route path="activity" element={<Activity />} />}
               {facts.role === 'owner' && <Route path="catalog/new" element={<NewItem />} />}
               {facts.role === 'owner' && <Route path="catalog/import" element={<ImportStart />} />}

@@ -109,7 +109,8 @@ function needsOf(order: OfficeOrder): Need[] {
     need('sign', `Version ${order.version} is not signed`, 'The customer has to read and sign the new plan.', button('Ask for the signature', 'remind'))
   }
   if (order.money.is_overdue) {
-    need('money', `${dollars(order.money.balance)} are overdue`, `Due since ${monthDay(order.money.due_on)}.`, button('Remind the customer', 'remind'))
+    const reminded = order.money.reminded_at ? `The last reminder went out on ${momentText(order.money.reminded_at)}.` : 'Nobody has reminded them yet.'
+    need('money', `${dollars(order.money.balance)} are overdue`, `Due since ${monthDay(order.money.due_on)}. ${reminded}`, button('Remind the customer', 'remind'))
   }
   if (order.state === 'picked_up') {
     const waiting = openDamages(order)

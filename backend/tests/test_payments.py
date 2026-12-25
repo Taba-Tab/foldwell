@@ -4,6 +4,7 @@ import json
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -16,6 +17,7 @@ from sqlalchemy.exc import DBAPIError
 from app.adapters.payments import BadSignature, get_provider
 from app.adapters.payments.signature import check, sign
 from app.adapters.payments.simulator import Button, event_body, page_object, press, secret
+from app.core.clock import seconds_to
 from app.core.database import Role, company_session, open_session
 from app.domain.payment_states import state_from
 from app.jobs.queue import run_all
@@ -313,9 +315,7 @@ def test_half_of_the_deposit_comes_back_20_days_before_the_event(company: Compan
     code = a_booking(company)
     pay(company, code)
     order = get_order(company, code)
-    with work_in(company) as ctx:
-        days = (order.event_date - ctx.today).days
-    later = move_clock(company, (days - 20) * 86400)
+    later = move_clock(company, seconds_to(order.event_date - timedelta(days=20)))
     with work_in(later) as ctx:
         order = order_by_code(ctx, code, lock=True)
         paid = money_of(ctx, order.id).paid
