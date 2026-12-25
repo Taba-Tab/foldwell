@@ -14,3 +14,4 @@ reportlab==5.2.0
 stripe==17.2.0
 anthropic==2.25.0
 tzdata==2026.6
+fonttools==4.69.1

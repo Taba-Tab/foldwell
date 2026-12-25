@@ -118,6 +118,9 @@ export function startStrip(strip: HTMLElement): void {
       if (news?.tour?.step === tour.step) show(news.tour)
     }, 200)
   })
+  // The buttons wait for this file, so that no press gets lost.
+  const ready = () => { for (const button of buttons) button.disabled = false; strip.removeAttribute('aria-busy') }
+  ready()
   // The back button can bring a page back exactly as it was left.
-  addEventListener('pageshow', () => { for (const button of buttons) button.disabled = false; strip.removeAttribute('aria-busy') })
+  addEventListener('pageshow', ready)
 }

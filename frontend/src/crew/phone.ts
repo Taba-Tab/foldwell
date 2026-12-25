@@ -220,5 +220,8 @@ function photoForm(report: Report): FormData {
   return form
 }
 
+/** The signal can only be switched off when the first list has arrived. Before that there would be nothing to work with. */
+export const canBlock = ({ day, isBlocked }: PhoneState) => day !== null || isBlocked
+
 export const phone = new Phone()
 export const usePhone = () => useSyncExternalStore(phone.subscribe, phone.snapshot)

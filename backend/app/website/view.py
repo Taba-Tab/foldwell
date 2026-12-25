@@ -78,16 +78,21 @@ def manifest() -> dict[str, Any]:
     return read_manifest(path, path.stat().st_mtime) if path.exists() else {}
 
 
+# Every page needs these two at once. All others wait until a letter needs them.
+FIRST_FONTS = re.compile(r"/(headline-latin|hanken-grotesk-latin-wght-normal)-[^/]+\.woff2$")
+
+
 def assets(entry: str) -> dict[str, list[str]]:
     """Scripts and styles of one entry, for example "src/site/site.ts"."""
     dev = get_settings().vite_dev_url
     if dev:
-        return {"scripts": [f"{dev}/@vite/client", f"{dev}/{entry}"], "styles": [], "preload": []}
+        return {"scripts": [f"{dev}/@vite/client", f"{dev}/{entry}"], "styles": [], "preload": [], "fonts": []}
     files = manifest()
     if entry not in files:
-        return {"scripts": [], "styles": [], "preload": []}
+        return {"scripts": [], "styles": [], "preload": [], "fonts": []}
     styles: dict[str, None] = {}
     preload: list[str] = []
+    fonts: dict[str, None] = {}
 
     def follow(name: str) -> None:
         # Shared styles come first, so that the styles of one page can build on them.
@@ -97,9 +102,12 @@ def assets(entry: str) -> dict[str, list[str]]:
                 follow(other)
         for css in files[name].get("css", []):
             styles[f"/{css}"] = None
+        for file in files[name].get("assets", []):
+            if FIRST_FONTS.search(file):
+                fonts[f"/{file}"] = None
 
     follow(entry)
-    return {"scripts": [f"/{files[entry]['file']}"], "styles": list(styles), "preload": preload}
+    return {"scripts": [f"/{files[entry]['file']}"], "styles": list(styles), "preload": preload, "fonts": list(fonts)}
 
 
 NAVIGATION = [

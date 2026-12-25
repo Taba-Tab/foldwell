@@ -14,13 +14,18 @@
 .demo-copy { color: var(--butter); }
 .demo-bar :focus-visible { outline-color: var(--focus); outline-offset: 1px; }
 
+/* Buttons that need JavaScript are there from the first moment when it is switched on, so nothing jumps later. */
+@media (scripting: none) { .demo-roles, .light-switch, .nav-toggle { display: none !important; } }
+@media (min-width: 961px) { .nav-toggle { display: none !important; } }
+
 /* The two-minute tour: one yellow strip, one sentence, one button. On wide screens it stays in sight. */
 .tour { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 1.1rem; padding: 0.4rem var(--edge); background: var(--butter); color: #14205c; font-size: 1.0625rem; line-height: 1.25; }
 .tour p { flex: 1 1 18rem; font-weight: 600; }
 .tour ol { display: flex; gap: 3px; }
 .tour button { min-height: 2rem; padding: 0.2rem 0.75rem; border: var(--rule) solid #14205c; background: none; font-weight: 700; line-height: 1.15; }
 .tour button:hover { background: rgb(255 255 255 / 0.45); }
-.tour button:disabled { opacity: 0.55; cursor: default; }
+.tour button:disabled { cursor: default; }
+.tour[aria-busy] button:disabled { opacity: 0.55; }
 .tour ol button { min-width: 2rem; padding-inline: 0.5rem; }
 .tour [aria-current], .tour.is-done .tour-next { background: #14205c; color: #fff; }
 .tour.is-done .tour-next:hover:enabled { background: #0a1040; }
@@ -95,6 +100,7 @@
 .notice a { font-weight: 650; }
 
 .app-note { padding: 1.6rem var(--edge) 2rem; font-size: 0.875rem; color: var(--ink-soft); }
+#app:has(> .app-wait) { min-height: 100vh; }
 .app-wait { padding: 20vh var(--edge); text-align: center; color: var(--ink-soft); }
 
 /* -------------------------------------------------------------- footer */
@@ -112,8 +118,10 @@
 }
 
 @media (max-width: 960px) {
-  .nav-toggle:not([hidden]) + ul { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 20; flex-direction: column; gap: 0; padding: 0.4rem var(--edge) 1rem; background: var(--ink); color: #fff; }
-  .nav-toggle[aria-expanded='true'] + ul { display: flex; }
+  @media not (scripting: none) {
+    .nav-toggle + ul { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 20; flex-direction: column; gap: 0; padding: 0.4rem var(--edge) 1rem; background: var(--ink); color: #fff; }
+    .nav-toggle[aria-expanded='true'] + ul { display: flex; }
+  }
   .nav-toggle + ul a { display: block; padding: 0.7rem 0; border-bottom: 1px solid rgb(255 255 255 / 0.25); }
   .site-nav { order: 5; margin: 0; }
   .wordmark { margin-right: auto; }

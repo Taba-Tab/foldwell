@@ -170,7 +170,7 @@ test('a stop is dragged to its truck with the mouse', async ({ page }) => {
   const { x, y, width } = await place()
   await page.mouse.move(x + width / 2, y + 30, { steps: 8 })
   await page.mouse.up()
-  await expect(cell(page, truck, stop.day)).toContainText(stop.title)
+  await expect(page.getByRole('status').filter({ hasText: `is on ${truck}` })).toHaveCount(1)
   await page.reload()
   await expect(cell(page, truck, stop.day)).toContainText(stop.title)
 })

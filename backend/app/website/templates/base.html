@@ -24,6 +24,9 @@
 {% if manifest %}
 <link rel="manifest" href="{{ manifest }}">
 {% endif %}
+{% for file in assets.fonts %}
+<link rel="preload" href="{{ file }}" as="font" type="font/woff2" crossorigin>
+{% endfor %}
 {% block preload %}{% endblock %}
 {% for file in assets.styles %}
 <link rel="stylesheet" href="{{ file }}">
@@ -44,7 +47,7 @@
 {% if demo %}
 <aside class="demo-bar" aria-label="Demo" data-demo data-role="{{ role }}">
   <p>Concept project by TabaTab. <a href="/tour">Take the two-minute tour</a></p>
-  <p class="demo-roles" data-roles hidden><span>See it as</span>
+  <p class="demo-roles" data-roles><span>See it as</span>
     {% for code, name in demo_roles %}<button type="button" data-as="{{ code }}"{% if code == role %} aria-pressed="true"{% endif %}>{{ name }}</button>{% endfor %}
   </p>
   <p class="demo-copy" data-copy{% if not is_copy %} hidden{% endif %}><span>This is your own copy. It will be deleted tomorrow.</span> <button type="button" data-reset>Start over</button></p>
@@ -58,7 +61,7 @@
 <header class="site-header">
   <a class="wordmark" href="/" aria-label="Foldwell, home">Foldwell</a>
   <nav class="site-nav" aria-label="Main">
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" hidden>Menu</button>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
     <ul id="menu">
       {% for href, name in navigation %}
       <li><a href="{{ href }}"{% if path == href or path.startswith(href + '/') %} aria-current="page"{% endif %}>{{ name }}</a></li>
@@ -66,7 +69,7 @@
       <li><a href="/contact"{% if path == '/contact' %} aria-current="page"{% endif %}>Contact</a></li>
     </ul>
   </nav>
-  <button class="light-switch" type="button" aria-pressed="{{ 'true' if mode == 'evening' else 'false' }}" hidden><span class="light-dot" aria-hidden="true"></span><span class="light-word">Evening</span></button>
+  <button class="light-switch" type="button" aria-pressed="{{ 'true' if mode == 'evening' else 'false' }}"><span class="light-dot" aria-hidden="true"></span><span class="light-word">Evening</span></button>
   <a class="call" href="{{ phone_link }}">{{ business.phone }}</a>
 </header>
 {% endblock %}

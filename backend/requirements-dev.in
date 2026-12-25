@@ -6,7 +6,7 @@ httpx==0.29.0
 aiosmtpd==1.4.6
 pypdf==7.4.2
 pypdfium2==5.16.0
-fonttools[woff]
 ruff==0.17.8
 mypy==2.5.0
 pip-audit==2.10.1
+fonttools[woff]

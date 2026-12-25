@@ -8,10 +8,6 @@ const HOMES: Record<string, string> = { visitor: '/', customer: '/portal', crew:
 function menu(): void {
   const button = document.querySelector<HTMLButtonElement>('.nav-toggle')
   if (!button) return
-  const narrow = matchMedia('(max-width: 960px)')
-  const adapt = () => { button.hidden = !narrow.matches }
-  narrow.addEventListener('change', adapt)
-  adapt()
   button.addEventListener('click', () => button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true')))
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
@@ -25,7 +21,6 @@ function menu(): void {
 function lightSwitch(): void {
   const button = document.querySelector<HTMLButtonElement>('.light-switch')
   if (!button) return
-  button.hidden = false
   button.addEventListener('click', () => {
     const mode = root.dataset.light === 'evening' ? 'day' : 'evening'
     root.dataset.light = mode
@@ -66,7 +61,6 @@ function demoBar(): void {
       for (const button of buttons) button.disabled = false
     }
   }
-  bar.querySelector<HTMLElement>('[data-roles]')!.hidden = false
   for (const button of buttons) {
     const role = button.dataset.as
     button.addEventListener('click', () => void work(async () => {

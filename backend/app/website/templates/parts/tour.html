@@ -2,13 +2,13 @@
 <section class="tour{% if tour.is_done %} is-done{% endif %}" data-tour='{{ tour | json }}' aria-label="Two-minute tour">
   <ol>
     {% for one in tour.steps %}
-    <li><button type="button" data-step="{{ loop.index }}"{% if one.is_done %} class="is-done"{% endif %}{% if loop.index == tour.step %} aria-current="step"{% endif %}>{{ loop.index }} <span>{{ one.name }}</span></button></li>
+    <li><button type="button" disabled data-step="{{ loop.index }}"{% if one.is_done %} class="is-done"{% endif %}{% if loop.index == tour.step %} aria-current="step"{% endif %}>{{ loop.index }} <span>{{ one.name }}</span></button></li>
     {% endfor %}
   </ol>
   <p role="status" data-words>{{ tour.is_done and tour.done or tour.task }}</p>
   {% if tour.step == 4 %}
-  <label class="tour-signal"><input type="checkbox" role="switch" data-signal> No signal</label>
+  <label class="tour-signal"><input type="checkbox" role="switch" data-signal disabled> No signal</label>
   {% endif %}
-  <button type="button" class="tour-next" data-next>{{ tour.button if tour.is_done else 'Do it for me' }}</button>
-  <button type="button" class="tour-leave" data-leave>Leave the tour</button>
+  <button type="button" disabled class="tour-next" data-next>{{ tour.button if tour.is_done else 'Do it for me' }}</button>
+  <button type="button" disabled class="tour-leave" data-leave>Leave the tour</button>
 </section>

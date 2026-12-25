@@ -13,7 +13,7 @@ import { SignIn } from './SignIn'
 import { StopPage } from './StopPage'
 import { Wrong } from './Wrong'
 import { type CrewStop, type Report, waiting } from './line'
-import { phone, usePhone } from './phone'
+import { canBlock, phone, usePhone } from './phone'
 import { reportWords } from './words'
 
 export const findStop = (id: string | undefined): CrewStop | undefined => phone.state.day?.trips.flatMap((trip) => trip.stops).find((stop) => stop.id === Number(id))
@@ -80,10 +80,11 @@ function Stage({ children }: { children: ReactNode }) {
 }
 
 export function SignalSwitch() {
-  const { isBlocked } = usePhone()
+  const state = usePhone()
+  const { isBlocked } = state
   return (
     <div className="signal-switch">
-      <label><input type="checkbox" role="switch" checked={isBlocked} onChange={(event) => phone.block(event.target.checked)} /> <b>No signal</b></label>
+      <label><input type="checkbox" role="switch" checked={isBlocked} disabled={!canBlock(state)} onChange={(event) => phone.block(event.target.checked)} /> <b>No signal</b></label>
       <p>{isBlocked ? 'Every request of this view is blocked now, like in the hills near Julian. Work goes on. Switch it off, and the line goes out in order.' : 'This switch blocks every request of this view, like in the hills near Julian.'}</p>
     </div>
   )
