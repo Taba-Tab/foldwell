@@ -333,6 +333,29 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
 .file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file-button:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 
+/* -------------------------------------------------------------- lists from a spreadsheet */
+.import-start { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 2.4rem clamp(2rem, 5vw, 5rem); }
+.import-start h2 { margin-bottom: 0.6rem; }
+.import-start section > p { max-width: 34rem; }
+.import-start section > .dialog-buttons { margin: 1.1rem 0 0.7rem; }
+.example-lists { border-top: var(--rule) solid var(--ink); }
+.example-lists li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem 1.1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--ink-line); }
+.example-lists .fine { display: block; }
+.former-lists { margin-top: 3rem; }
+.former-lists h2 { margin-bottom: 0.9rem; }
+.import-counts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.3rem; margin-right: auto; }
+.import-table td p { margin-top: 0.2rem; }
+.import-table del { color: var(--ink-soft); }
+.import-table tr > :first-child { width: 4rem; padding-right: 1.4rem; }
+.import-table tr > :nth-child(2) { width: 38%; }
+.matching { display: grid; gap: 0.35rem; margin-top: 0.9rem; }
+.matching label { display: grid; grid-template-columns: 8.6rem minmax(0, 1fr); align-items: center; gap: 0.6rem; font-size: 0.9375rem; line-height: 1.25; }
+.matching select { width: 100%; min-height: 2.1rem; padding: 0.15rem 0.4rem; border: 1.5px solid var(--ink); border-radius: 0; background: #fff; }
+.matching abbr { text-decoration: none; }
+.matching + .fine { margin-top: 0.8rem; }
+.import-page .save-bar .notice { flex-basis: 100%; }
+.import-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 2rem; }
+
 /* -------------------------------------------------------------- website texts */
 .page-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem clamp(1.6rem, 3vw, 3.4rem); }
 .page-lists h2 { padding-bottom: 0.5rem; border-bottom: var(--rule) solid var(--ink); }
@@ -392,7 +415,7 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
   .truck-board { grid-template-columns: 6rem minmax(0, 1fr); }
   .stop-card { font-size: 0.9375rem; }
   .stock-table :is(tbody th, thead tr > :first-child) { min-width: 9.5rem; max-width: 9.5rem; }
-  .stock-day, .old-version, .item-page, .page-lists { grid-template-columns: minmax(0, 1fr); }
+  .stock-day, .old-version, .item-page, .page-lists, .import-start { grid-template-columns: minmax(0, 1fr); }
   .stepper { margin-left: 0; }
   .inquiry, .inquiry.is-over { grid-template: auto / minmax(0, 1fr); }
   .inquiry.is-over > * { grid-area: auto; }
@@ -429,6 +452,12 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
   .catalog-table td.is-number { text-align: left; }
   .catalog-table td[data-name='We own']::before { content: 'we own '; }
   .catalog-table :is(td[data-name='Setting up'], td[data-name='Cleaning']) { display: none; }
+  .import-table tr { grid-template-columns: 1.5rem minmax(0, 1fr); }
+  .import-table tr > :is(:first-child, :nth-child(2)) { width: auto; padding: 0; }
+  .import-table tbody th { grid-column: 2; order: 0; }
+  .import-table td[data-name='Line'] { color: var(--ink-soft); }
+  .import-table td[data-name='What it does'] { grid-column: 2; }
+  .former-lists .list-table td { grid-column: 1 / -1; }
   .three-fields { grid-template-columns: minmax(0, 1fr); }
   .save-bar p { flex-basis: 100%; }
   .count-table thead { position: absolute; clip-path: inset(50%); }

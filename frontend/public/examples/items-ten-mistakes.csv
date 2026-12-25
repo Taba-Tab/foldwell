@@ -1,0 +1,13 @@
+SKU,Product,Category,Rate,Qty,Replacement cost,Dimensions,Width,Length,Height,Weight,Volume,Setup,Setup time,Cleaning,Details,Includes
+bench-wood,"Wooden bench, 6 ft",Chairs and sofas,14,20,120,6 ft long,6,1.2,1.5,38,9,2,2,1,For three people who like each other.,
+coat-rack,,Tables,18,6,110,5 ft long,5,2,5.5,32,12,,3,1,Fifty hangers and a shelf for hats.,Fifty hangers
+stool-kids,Children's stool,Chairs and sofas,"4,50",30,38,12 in seat,1,1,1.5,5,1,,0.5,1,It stacks to the height of a parent.,
+rug-red,"Red carpet, 25 ft",Carpets,75,2,420,3 by 25 ft,25,3,0.1,55,6,,10,2,For arrivals that want to be seen.,
+bench-wood,"Wooden bench, white",Chairs and sofas,16,10,135,6 ft long,6,1.2,1.5,38,9,2,2,1,The same bench in white.,
+high-chair,High chair,Chairs and sofas,9,-5,75,17 in wide,1.4,1.7,2.4,14,4,,1,1,For guests who throw their food on purpose.,Safety belt
+ice-chest,"Ice chest, 120 quart",Bar and buffet,22,12.5,140,38 by 18 in,3.2,1.5,1.5,24,8,,1,1,Holds ice for about 80 guests.,
+fire-pit,"Fire pit, 30 inch",Heaters and shade,45,10,380,30 in across,2.5,2.5,1.5,62 lb,10,,5,1,"A steel bowl with a spark guard, for marshmallows and long talks.",Spark guard and poker
+lantern-paper,Paper lantern, white,Lights and power,6,80,14,14 in across,1.2,1.2,1.2,0.5,0.3,,1,1,White paper on a wire frame.,Battery candle
+Popcorn Machine 2,Popcorn machine,Bar and buffet,65,3,520,8 oz kettle,1.7,1.4,2.6,48,9,,5,1,It smells better than any invitation.,Scoop and a cleaning cloth
+cloth-striped-120,"Round cloth, striped, 120 inch",Linens,21,40,,120 in across,5,5,2.5,3,0.4,,0,3,Blue and white stripes down to the grass.,
+sofa,,,150,,,,,,,,,,,,,

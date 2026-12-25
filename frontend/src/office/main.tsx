@@ -30,6 +30,8 @@ const QuoteFromMessage = lazy(() => import('./QuoteFromMessage'))
 const Catalog = lazy(() => import('./Catalog').then((part) => ({ default: part.Catalog })))
 const Website = lazy(() => import('./Website').then((part) => ({ default: part.Website })))
 const WebsitePage = lazy(() => import('./Website').then((part) => ({ default: part.WebsitePage })))
+const ImportStart = lazy(() => import('./Import').then((part) => ({ default: part.ImportStart })))
+const ImportPage = lazy(() => import('./Import').then((part) => ({ default: part.ImportPage })))
 const Item = lazy(() => import('./Item').then((part) => ({ default: part.Item })))
 const NewItem = lazy(() => import('./Item').then((part) => ({ default: part.NewItem })))
 
@@ -53,6 +55,8 @@ function Office() {
               <Route path="stock" element={<Stock />} />
               <Route path="catalog" element={<Catalog isOwner={facts.role === 'owner'} />} />
               {facts.role === 'owner' && <Route path="catalog/new" element={<NewItem />} />}
+              {facts.role === 'owner' && <Route path="catalog/import" element={<ImportStart />} />}
+              {facts.role === 'owner' && <Route path="catalog/import/:id" element={<ImportPage />} />}
               {facts.role === 'owner' && <Route path="website" element={<Website />} />}
               {facts.role === 'owner' && <Route path="website/*" element={<WebsitePage />} />}
               <Route path="catalog/:code" element={<Item isOwner={facts.role === 'owner'} />} />

@@ -73,6 +73,18 @@ class AddressIn(Strict):
     address: Annotated[str, words(80, 2)]
 
 
+class ColumnsIn(Strict):
+    """For each of our fields the column of the file, counted from 0, or nothing."""
+
+    columns: Annotated[dict[Annotated[str, words(40, 1)], int | None], Field(max_length=60)]
+
+
+class RunIn(Strict):
+    """How many rows the person expects to be imported. If it is another number by now, nothing happens."""
+
+    rows: Annotated[int, Field(ge=0, le=1000)]
+
+
 class ActiveIn(Strict):
     is_active: bool
 

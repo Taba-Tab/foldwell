@@ -3,6 +3,7 @@
 Existing orders never change with it. They carry their own copy of names and prices.
 """
 
+from collections.abc import Collection, Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -33,6 +34,8 @@ LABELS = {
 # What makes an item part of the past. Such an item can be switched off, but never deleted.
 USED_BY = (OrderLine, Reservation, Refusal, ReturnCount, Damage)
 LONGEST_CODE = 40
+# Names that the drawing uses for its own signs and parts
+RESERVED = MARKS | {"chair"}
 
 
 def is_own(item: Item) -> bool:
@@ -47,8 +50,10 @@ def why_it_stays(item: Item) -> str:
     return "The planner draws with this item, so it stays in the catalog. Its price, name, picture and number can be changed."
 
 
-def is_used(ctx: Context, item: Item) -> bool:
-    return any(ctx.db.scalar(select(table.id).where(table.item_id == item.id).limit(1)) for table in USED_BY)
+def used_items(ctx: Context, ids: Collection[int]) -> set[int]:
+    """Those that an order, a wish of a customer or a count has named."""
+    found = (ctx.db.scalars(select(table.item_id).where(table.item_id.in_(ids)).distinct()) for table in USED_BY)
+    return {item_id for used in found for item_id in used if item_id is not None}
 
 
 # ---------------------------------------------------------------- what the pages show
@@ -101,7 +106,7 @@ def detail(ctx: Context, item: Item) -> dict[str, Any]:
         "path": addresses.path_of(ctx, item),
         "picture_id": item.picture_id,
         "why_it_stays": why_it_stays(item),
-        "is_used": is_used(ctx, item),
+        "is_used": bool(used_items(ctx, [item.id])),
         "history": history(ctx, item),
     }
 
@@ -131,8 +136,14 @@ def history(ctx: Context, item: Item) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------- changes
 
 
+def one_at_a_time(ctx: Context) -> None:
+    """Codes and addresses are first compared and then written. Whoever changes the catalog waits for the one before."""
+    ctx.db.execute(select(ItemGroup.id).order_by(ItemGroup.id).with_for_update())
+
+
 def get_item(ctx: Context, code: str) -> Item:
     """Reads the item with a lock, so that two people cannot change it at the same moment."""
+    one_at_a_time(ctx)
     item = ctx.db.scalar(select(Item).where(Item.code == code).with_for_update().execution_options(populate_existing=True))
     if item is None:
         raise not_found("item")
@@ -141,19 +152,43 @@ def get_item(ctx: Context, code: str) -> Item:
 
 def add_item(ctx: Context, form: NewItemIn) -> Item:
     """A new item can be drawn, priced, reserved and loaded at once. It looks like one of ours, or like a box with its size."""
-    group = _group(ctx, form.group)
-    values = {column: getattr(form, name) for name, column in COLUMNS.items()}
-    item = Item(
-        workspace_id=ctx.workspace_id, code=new_code(ctx, form.code, form.name), slug="", group_id=group.id, owned=form.owned, paper_model=_pattern(form),
-        position=(ctx.db.scalar(select(func.max(Item.position))) or 0) + 1, **values,
-    )  # fmt: skip
-    item.slug = _free_address(ctx, form.address or form.name)
-    ctx.db.add(item)
+    return add_items(ctx, [form])[0]
+
+
+def add_items(ctx: Context, forms: Sequence[NewItemIn]) -> list[Item]:
+    one_at_a_time(ctx)
+    codes, slugs = set(ctx.db.scalars(select(Item.code))), set(ctx.db.scalars(select(Item.slug)))
+    position, items = ctx.db.scalar(select(func.max(Item.position))) or 0, []
+    for number, form in enumerate(forms, 1):
+        values = {column: getattr(form, name) for name, column in COLUMNS.items()}
+        code, slug = new_code(form.code, form.name, codes), _free_address(form.address or form.name, slugs)
+        item = Item(
+            workspace_id=ctx.workspace_id, code=code, slug=slug, group_id=_group(ctx, form.group).id, owned=form.owned, paper_model=_pattern(form),
+            position=position + number, **values,
+        )  # fmt: skip
+        codes.add(code)
+        slugs.add(slug)
+        items.append(item)
+    ctx.db.add_all(items)
     ctx.db.flush()
-    ctx.record("item", item.id, "added", "", f"{item.name}, {item.owned} pieces")
     forget_catalog(ctx)
-    _check_substitutes(ctx, item)
-    return item
+    for item in items:
+        ctx.record("item", item.id, "added", "", f"{item.name}, {item.owned} pieces")
+        _check_substitutes(ctx, item)
+    return items
+
+
+def differences(item: Item, form: ItemIn, group_id: int) -> list[tuple[str, Any, Any]]:
+    """The column, its old and its new value, for everything that the form wants to change. The address has its own rules."""
+    new = {column: getattr(form, name) for name, column in COLUMNS.items()} | {"group_id": group_id}
+    if not is_own(item):
+        new["paper_model"] = _pattern(form)
+    return [(column, getattr(item, column), value) for column, value in new.items() if getattr(item, column) != value]
+
+
+def difference_in_words(ctx: Context, column: str, old: Any, new: Any) -> tuple[str, str, str]:
+    """As the history and the preview of an import show it: what, before and after."""
+    return LABELS.get(column, column.replace("_", " ")), in_words(ctx, column, old), in_words(ctx, column, new)
 
 
 def change_item(ctx: Context, item: Item, form: ItemIn) -> list[str]:
@@ -165,21 +200,17 @@ def change_item(ctx: Context, item: Item, form: ItemIn) -> list[str]:
         if item.slug != old:
             changed.append("address")
             ctx.record("item", item.id, "address", old, item.slug)
-    new = {column: getattr(form, name) for name, column in COLUMNS.items()} | {"group_id": group.id}
-    if not is_own(item):
-        new["paper_model"] = _pattern(form)
-    for column, value in new.items():
-        old = getattr(item, column)
-        if old != value:
-            setattr(item, column, value)
-            changed.append(column)
-            ctx.record("item", item.id, LABELS.get(column, column.replace("_", " ")), *(_in_words(ctx, column, one) for one in (old, value)))
+    for column, before_it, value in differences(item, form, group.id):
+        setattr(item, column, value)
+        changed.append(column)
+        ctx.record("item", item.id, *difference_in_words(ctx, column, before_it, value))
     ctx.db.flush()
     if "group_id" in changed:
         # The group is a part of the address.
         addresses.lead(ctx, before, addresses.path_of(ctx, item))
     forget_catalog(ctx)
-    _check_substitutes(ctx, item)
+    if "substitutes" in changed:
+        _check_substitutes(ctx, item)
     return changed
 
 
@@ -210,16 +241,23 @@ def delete_item(ctx: Context, item: Item) -> None:
     """Only for items that no order has ever seen. Everything else stays readable for ever."""
     if is_own(item):
         raise AppError(409, "own_item", "This item came with the app and cannot be deleted. Items that we do not rent any more can be switched off.")
-    if is_used(ctx, item):
+    if used_items(ctx, [item.id]):
         raise AppError(409, "item_is_used", "Orders or wishes of customers name this item, so it cannot be deleted. Switch it off instead.")
+    remove_items(ctx, [item])
+
+
+def remove_items(ctx: Context, items: Sequence[Item]) -> None:
+    """The caller has made sure that nothing uses them."""
+    ids, codes = [item.id for item in items], {item.code for item in items}
     for table in (StockChange, StockDay):
-        ctx.db.execute(delete(table).where(table.item_id == item.id))
-    ctx.db.execute(delete(OldAddress).where(OldAddress.goal == addresses.path_of(ctx, item)))
+        ctx.db.execute(delete(table).where(table.item_id.in_(ids)))
+    ctx.db.execute(delete(OldAddress).where(OldAddress.goal.in_([addresses.path_of(ctx, item) for item in items])))
     for other in load_catalog(ctx).items.values():
-        if item.code in other.substitutes:
-            other.substitutes = [code for code in other.substitutes if code != item.code]
-    ctx.record("item", item.id, "deleted", item.name, "")
-    ctx.db.delete(item)
+        if codes.intersection(other.substitutes):
+            other.substitutes = [code for code in other.substitutes if code not in codes]
+    for item in items:
+        ctx.record("item", item.id, "deleted", item.name, "")
+        ctx.db.delete(item)
     ctx.db.flush()
     forget_catalog(ctx)
 
@@ -243,15 +281,16 @@ def change_group(ctx: Context, code: str, form: GroupIn) -> ItemGroup:
 # ---------------------------------------------------------------- rules
 
 
-def new_code(ctx: Context, wish: str, name: str) -> str:
+def new_code(wish: str, name: str, known: Collection[str]) -> str:
     """The code is on load lists and in import files, and it never changes."""
     code = wish or addresses.slug_of(name)[:LONGEST_CODE].strip("-")
     if len(code) < 2 or code != addresses.slug_of(code):
-        raise AppError(422, "wrong_code", "A code has small letters, numbers and hyphens, for example fire-pit.", {"code": "For example fire-pit."})
-    if code in MARKS or code.startswith(("tent-", "box")):
-        help_text = "Codes that begin with tent- belong to the tents that the planner can draw. Please choose another one."
-        raise AppError(422, "reserved_code", help_text, {"code": "Please choose another one."})
-    known = set(ctx.db.scalars(select(Item.code)))
+        better = addresses.slug_of(code) if len(addresses.slug_of(code)) > 1 else "fire-pit"
+        rule = f"small letters, numbers and hyphens, for example {better}."
+        raise AppError(422, "wrong_code", f"A code has {rule}", {"code": rule.capitalize()})
+    if code in RESERVED or code.startswith(("tent-", "box")):
+        help_text = "The planner uses this code for its own drawings, for example everything that begins with tent-. Please choose another one."
+        raise AppError(422, "reserved_code", help_text, {"code": "The planner uses this code itself. Please choose another one."})
     if code not in known:
         return code
     if wish:
@@ -259,8 +298,8 @@ def new_code(ctx: Context, wish: str, name: str) -> str:
     return next(other for number in range(2, 1000) if (other := f"{code[: LONGEST_CODE - 4]}-{number}") not in known)
 
 
-def _free_address(ctx: Context, text: str) -> str:
-    known, slug = set(ctx.db.scalars(select(Item.slug))), addresses.slug_of(text)
+def _free_address(text: str, known: Collection[str]) -> str:
+    slug = addresses.slug_of(text) or "item"
     return slug if slug not in known else next(other for number in range(2, 1000) if (other := f"{slug[:76]}-{number}") not in known)
 
 
@@ -278,13 +317,15 @@ def _pattern(form: ItemIn) -> str:
 
 
 def _check_substitutes(ctx: Context, item: Item) -> None:
+    if not item.substitutes:
+        return
     known = load_catalog(ctx).items
     unknown = [code for code in item.substitutes if code not in known or code == item.code]
     if unknown:
         raise AppError(422, "unknown_item", f"There is no other item with the code {', '.join(unknown)}.", {"substitutes": "Please choose from the list."})
 
 
-def _in_words(ctx: Context, column: str, value: Any) -> str:
+def in_words(ctx: Context, column: str, value: Any) -> str:
     """An old or new value as the history shows it."""
     match column:
         case "group_id":

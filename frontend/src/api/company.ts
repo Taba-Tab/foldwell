@@ -49,3 +49,26 @@ export interface PageTexts {
 }
 
 export interface TextVersion { value: string; at: string | null; by: string }
+
+// ---------------------------------------------------------------- lists from a spreadsheet
+
+export type RowAction = 'new' | 'change' | 'same' | 'wrong' | 'open'
+
+export interface ListFacts {
+  id: number; file_name: string; state: 'open' | 'done' | 'undone'; at: string; done_at: string | null; by: string
+  counts: Partial<Record<RowAction, number>>
+}
+
+export interface ListRow {
+  line: number; code: string; name: string; action: RowAction
+  problems: { column: string; text: string }[]
+  /** What, before and after */
+  changes: [string, string, string][]
+}
+
+export interface ListDetail extends ListFacts {
+  columns: { title: string; sample: string }[]
+  /** Our fields, each with the column of the file that belongs to it */
+  fields: { key: string; label: string; is_needed: boolean; column: number | null }[]
+  rows: ListRow[]; page: number; pages: number
+}

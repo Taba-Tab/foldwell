@@ -11,6 +11,7 @@ from itertools import groupby
 from typing import Any
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import distinct_on
 
 from app.core.clock import day_text
 from app.core.errors import AppError, not_found
@@ -158,6 +159,13 @@ def lacking(ctx: Context) -> list[Lack]:
     missing = StockDay.held + StockDay.booked + total(StockChangeKind.REPAIR) - Item.owned - total(StockChangeKind.PARTNER)
     rows = select(Item.id, Item.code, Item.name, StockDay.day, missing).join(Item, Item.id == StockDay.item_id).where(StockDay.day >= ctx.today, missing > 0)
     return [Lack(*row) for row in ctx.db.execute(rows.order_by(StockDay.day, Item.id))]
+
+
+def most_needed(ctx: Context) -> dict[int, tuple[int, date]]:
+    """For each item the largest number that orders and repairs need on one of the coming days, and this day."""
+    need = StockDay.held + StockDay.booked + StockDay.repair - StockDay.partner
+    rows = select(StockDay.item_id, need, StockDay.day).where(StockDay.day >= ctx.today).ext(distinct_on(StockDay.item_id))
+    return {item_id: (count, day) for item_id, count, day in ctx.db.execute(rows.order_by(StockDay.item_id, need.desc(), StockDay.day))}
 
 
 def losing_orders(ctx: Context, item_id: int, days: Iterable[date]) -> list[dict[str, Any]]:
