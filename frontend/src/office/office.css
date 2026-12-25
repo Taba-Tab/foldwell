@@ -328,9 +328,29 @@ mark .callout { margin-left: 0.24em; vertical-align: 0.14em; width: 1.2rem; heig
 .save-bar .button { min-height: 2.6rem; padding: 0.4rem 1.4rem; }
 /* A field that gets the focus never hides behind the bar. */
 html:has(.save-bar) { scroll-padding-bottom: 6rem; }
+.save-bar p:focus { outline: none; }
 .file-button { position: relative; cursor: pointer; }
 .file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file-button:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* -------------------------------------------------------------- website texts */
+.page-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem clamp(1.6rem, 3vw, 3.4rem); }
+.page-lists h2 { padding-bottom: 0.5rem; border-bottom: var(--rule) solid var(--ink); }
+.page-lists li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.1rem 1rem; padding: 0.65rem 0; border-bottom: 1px solid var(--ink-line); }
+.page-lists li a { font-weight: 620; }
+.page-lists li > .fine { grid-column: 1; }
+.page-lists li > :nth-child(3) { grid-column: 2; grid-row: 1; }
+.text-field { display: grid; gap: 0.3rem; }
+.text-field textarea { field-sizing: content; min-height: 4.2rem; }
+.text-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1rem; color: var(--ink-soft); font-size: 0.875rem; line-height: 1.4; }
+.text-foot .numbers { margin-left: auto; }
+.text-foot .is-over { color: var(--tomato-dark); font-weight: 650; }
+.own-picture img { display: block; width: min(100%, 24rem); height: auto; margin-bottom: 0.6rem; }
+.versions { display: grid; border-top: 1px solid var(--ink-line); }
+.versions li { display: grid; gap: 0.35rem; padding: 0.9rem 0; border-bottom: 1px solid var(--ink-line); }
+.versions blockquote { white-space: pre-line; line-height: 1.45; }
+.fact-words div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.fact-words dt { overflow-wrap: anywhere; }
 
 /* -------------------------------------------------------------- a new quote */
 .quote-form { gap: 0.8rem; padding-top: 0.6rem; }
@@ -372,7 +392,7 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
   .truck-board { grid-template-columns: 6rem minmax(0, 1fr); }
   .stop-card { font-size: 0.9375rem; }
   .stock-table :is(tbody th, thead tr > :first-child) { min-width: 9.5rem; max-width: 9.5rem; }
-  .stock-day, .old-version, .item-page { grid-template-columns: minmax(0, 1fr); }
+  .stock-day, .old-version, .item-page, .page-lists { grid-template-columns: minmax(0, 1fr); }
   .stepper { margin-left: 0; }
   .inquiry, .inquiry.is-over { grid-template: auto / minmax(0, 1fr); }
   .inquiry.is-over > * { grid-area: auto; }
@@ -410,6 +430,7 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
   .catalog-table td[data-name='We own']::before { content: 'we own '; }
   .catalog-table :is(td[data-name='Setting up'], td[data-name='Cleaning']) { display: none; }
   .three-fields { grid-template-columns: minmax(0, 1fr); }
+  .save-bar p { flex-basis: 100%; }
   .count-table thead { position: absolute; clip-path: inset(50%); }
   .history li, .inbox-list li { grid-template-columns: minmax(0, 1fr); }
 }

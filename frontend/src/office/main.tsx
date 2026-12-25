@@ -28,6 +28,8 @@ const NewQuote = lazy(() => import('./NewQuote'))
 const QuoteFromMessage = lazy(() => import('./QuoteFromMessage'))
 // These are opened a few times a week.
 const Catalog = lazy(() => import('./Catalog').then((part) => ({ default: part.Catalog })))
+const Website = lazy(() => import('./Website').then((part) => ({ default: part.Website })))
+const WebsitePage = lazy(() => import('./Website').then((part) => ({ default: part.WebsitePage })))
 const Item = lazy(() => import('./Item').then((part) => ({ default: part.Item })))
 const NewItem = lazy(() => import('./Item').then((part) => ({ default: part.NewItem })))
 
@@ -51,6 +53,8 @@ function Office() {
               <Route path="stock" element={<Stock />} />
               <Route path="catalog" element={<Catalog isOwner={facts.role === 'owner'} />} />
               {facts.role === 'owner' && <Route path="catalog/new" element={<NewItem />} />}
+              {facts.role === 'owner' && <Route path="website" element={<Website />} />}
+              {facts.role === 'owner' && <Route path="website/*" element={<WebsitePage />} />}
               <Route path="catalog/:code" element={<Item isOwner={facts.role === 'owner'} />} />
               <Route path="*" element={<PageHead title="This page does not exist." lead={<Link to="/office">Go to today</Link>} />} />
             </Routes>

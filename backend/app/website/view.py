@@ -159,14 +159,14 @@ def texts(request: Request, ctx: Context, key: str) -> Words:
 
 
 # What every page may say about itself, and what counts when it does not
-NORMAL: dict[str, Any] = {"title": "", "description": "", "share": "", "manifest": "", "crumbs": [], "data": [], "is_preview": False}
+NORMAL: dict[str, Any] = {"title": "", "description": "", "share": "", "manifest": "", "crumbs": [], "data": [], "is_preview": False, "page_key": ""}
 
 
 def page(request: Request, ctx: Context, template: str, *, entry: str = "src/site/site.ts", status: int = 200, **values: Any) -> HTMLResponse:
     facts = base(request, ctx.terms.business, entry) | NORMAL
     words: Words | None = values.get("t")
     if words:
-        facts |= {"title": words("title"), "description": words("description"), "is_preview": words.has_drafts}
+        facts |= {"title": words("title"), "description": words("description"), "is_preview": words.has_drafts, "page_key": words.key}
     if values.get("crumbs"):
         values["crumbs"] = [("Home", "/"), *values["crumbs"]]
         values["data"] = [*values.get("data", []), data.breadcrumbs(values["crumbs"], facts["site_url"])]

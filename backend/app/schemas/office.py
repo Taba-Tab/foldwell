@@ -62,6 +62,17 @@ class GroupIn(Strict):
     address: Address = ""
 
 
+class PageTextsIn(Strict):
+    """The texts of one page. As a draft only the owner sees them, published they are on the website at once."""
+
+    texts: Annotated[dict[Annotated[str, words(60, 1)], Annotated[str, Field(max_length=6000)]], Field(max_length=80)]
+    is_public: bool = False
+
+
+class AddressIn(Strict):
+    address: Annotated[str, words(80, 2)]
+
+
 class ActiveIn(Strict):
     is_active: bool
 

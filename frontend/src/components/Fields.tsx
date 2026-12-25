@@ -12,6 +12,8 @@ const isControl = (element: Element): element is Control => element.matches('inp
 
 function complaint(field: Control): string {
   const { validity } = field
+  const tooMuch = field.value.trim().length - Number(field.dataset.most ?? Infinity)
+  if (tooMuch > 0) return `Please shorten it by ${tooMuch}.`
   if (validity.valid) return ''
   if (validity.valueMissing) return field.dataset.missing ?? (field.type === 'checkbox' ? 'Please confirm this first.' : 'Please fill this in.')
   if (field.type === 'email') return 'This does not look like an email address. Example: ana@example.com'

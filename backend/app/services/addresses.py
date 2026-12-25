@@ -37,12 +37,12 @@ def rename(ctx: Context, row: Named, slug: str) -> str:
     """Gives a page a new address and returns it. Links in old emails and search results still arrive."""
     wanted = slug_of(slug)
     if len(wanted) < 2:
-        raise AppError(422, "empty_address", "The address needs at least two letters.", {"slug": "Use letters, numbers and hyphens."})
+        raise AppError(422, "empty_address", "The address needs at least two letters.", {"address": "Use letters, numbers and hyphens."})
     if wanted == row.slug:
         return path_of(ctx, row)
     kind = type(row)
     if ctx.db.scalar(select(kind.id).where(kind.slug == wanted, kind.id != row.id)):
-        raise AppError(409, "address_taken", "Another page already has this address.", {"slug": "Please choose another one."})
+        raise AppError(409, "address_taken", "Another page already has this address.", {"address": "Please choose another one."})
     old = path_of(ctx, row)
     below = [path_of(ctx, item) for item in ctx.db.scalars(select(Item).where(Item.group_id == row.id))] if isinstance(row, ItemGroup) else []
     row.slug = wanted

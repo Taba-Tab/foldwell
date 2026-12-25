@@ -25,3 +25,27 @@ export interface ItemDetail extends ItemRow {
   fields: ItemFields; path: string; picture_id: number | null; why_it_stays: string; is_used: boolean; history: Change[]
 }
 export interface ItemChoices { groups: Choice[]; patterns: Choice[]; items: Choice[] }
+
+// ---------------------------------------------------------------- website texts
+
+export interface PageRow {
+  key: string; name: string; path: string; kind: 'page' | 'idea' | 'area'
+  /** All fields of the page, those with own words, and those with a draft */
+  texts: number; changed: number; drafts: number
+}
+
+export interface TextFact {
+  name: string; label: string; kind: 'line' | 'text' | 'list' | 'picture'; most: number
+  published: string; draft: string | null; original: string; is_original: boolean
+}
+
+export interface PageTexts {
+  key: string; name: string; path: string
+  /** Only pages of ideas and towns can be renamed. For all others this is empty. */
+  address: string
+  fields: TextFact[]
+  /** What the words in braces stand for */
+  facts: Record<string, string>
+}
+
+export interface TextVersion { value: string; at: string | null; by: string }

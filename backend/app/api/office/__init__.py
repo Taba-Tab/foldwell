@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from app.api.office import catalog, inbox, orders, returns, stock, today, trucks, uploads
+from app.api.office import catalog, inbox, orders, returns, stock, today, trucks, uploads, website
 
 router = APIRouter(prefix="/office", tags=["Office"])
-for part in (today, inbox, orders, returns, stock, trucks, catalog, uploads):
+for part in (today, inbox, orders, returns, stock, trucks, catalog, website, uploads):
     router.include_router(part.router)

@@ -14,7 +14,8 @@ from app.core.clock import day_text, first_saturday
 from app.core.errors import AppError, not_found
 from app.data.website import ALL_PAGES, LIST, PICTURE, Field, PageFact
 from app.domain.prices import dollars, percent
-from app.models import Item, Member, PageText, PageTextVersion, StoredFile, Truck
+from app.models import EventIdea, Item, Member, PageText, PageTextVersion, StoredFile, Truck, Zone
+from app.services import addresses
 from app.services.context import Context
 
 NUMBERS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
@@ -70,6 +71,7 @@ def fill(text: str, known: Mapping[str, str]) -> str:
 class Words:
     """All texts of one page. In a template: t('headline'), t.lines('tips'), t.paragraphs('story')."""
 
+    key: str
     texts: Mapping[str, str]
     facts: Mapping[str, str]
     # True in the preview of the owner
@@ -102,18 +104,47 @@ def shown(row: PageText | None, original: str, drafts: bool) -> str:
 def words_of(ctx: Context, key: str, drafts: bool = False) -> Words:
     """The texts of a page. Only the preview of the owner asks for drafts."""
     rows = changed(ctx)
-    return Words({one.name: shown(rows.get(f"{key}/{one.name}"), one.text, drafts) for one in ALL_PAGES[key].fields}, facts(ctx), drafts)
+    return Words(key, {one.name: shown(rows.get(f"{key}/{one.name}"), one.text, drafts) for one in ALL_PAGES[key].fields}, facts(ctx), drafts)
 
 
 # ---------------------------------------------------------------- for the owner
 
 
+def page_of(key: str) -> PageFact:
+    if key not in ALL_PAGES:
+        raise not_found("page")
+    return ALL_PAGES[key]
+
+
 def field_of(key: str) -> tuple[PageFact, Field]:
     page_key, _, name = key.rpartition("/")
-    page = ALL_PAGES.get(page_key)
-    if page is None or name not in page.by_name:
+    page = page_of(page_key)
+    if name not in page.by_name:
         raise not_found("text")
     return page, page.by_name[name]
+
+
+def place_of(ctx: Context, key: str) -> EventIdea | Zone | None:
+    """The idea or the town of a page, whose address can be renamed. All other pages have a fixed address."""
+    kind, _, code = key.partition("/")
+    if kind == "idea":
+        return ctx.db.scalar(select(EventIdea).where(EventIdea.code == code))
+    return ctx.db.scalar(select(Zone).where(Zone.code == code)) if kind == "area" else None
+
+
+def path_of(ctx: Context, key: str) -> str:
+    place = place_of(ctx, key)
+    return addresses.path_of(ctx, place) if place else page_of(key).address
+
+
+def rename(ctx: Context, key: str, address: str) -> None:
+    place = place_of(ctx, key)
+    if place is None:
+        raise AppError(409, "fixed_address", "The address of this page cannot be changed.")
+    old = place.slug
+    addresses.rename(ctx, place, address)
+    if place.slug != old:
+        ctx.record("page", place.id, f"address of {page_of(key).name}", old, place.slug)
 
 
 def checked(ctx: Context, field: Field, value: str) -> str:
@@ -122,14 +153,14 @@ def checked(ctx: Context, field: Field, value: str) -> str:
     if field.kind == PICTURE:
         is_known = value.isdigit() and ctx.db.scalar(select(StoredFile.id).where(StoredFile.id == int(value), StoredFile.audience == "public"))
         if value and not is_known:
-            raise AppError(422, "wrong_picture", "This picture is not here any more. Please upload it again.")
+            raise AppError(422, "wrong_picture", "This picture is not here any more. Please upload it again.", {field.name: "Please upload it again."})
         return value
     if not value:
-        raise AppError(422, "empty_text", "The page needs a text here.", {"value": "Write something, or go back to the original."})
+        raise AppError(422, "empty_text", "The page needs a text here.", {field.name: "Write something, or go back to the original."})
     if len(value) > field.most:
-        raise AppError(422, "long_text", f"This place has room for {field.most} characters.", {"value": f"Please shorten it by {len(value) - field.most}."})
+        raise AppError(422, "long_text", f"This place has room for {field.most} characters.", {field.name: f"Please shorten it by {len(value) - field.most}."})
     if "\n" in value and field.kind not in (LIST, "text"):
-        raise AppError(422, "one_line", "This place has room for one line only.", {"value": "Please remove the line break."})
+        raise AppError(422, "one_line", "This place has room for one line only.", {field.name: "Please remove the line break."})
     return value
 
 
@@ -150,9 +181,12 @@ def save_draft(ctx: Context, key: str, value: str) -> None:
     row.draft = None if value == shown(row, field.text, drafts=False) else value
 
 
-def drop_draft(ctx: Context, key: str) -> None:
-    field_of(key)
-    row_for(ctx, key).draft = None
+def drop_drafts(ctx: Context, key: str) -> None:
+    """Throws away everything on a page that is not published."""
+    page_of(key)
+    for row in ctx.db.scalars(select(PageText).where(PageText.key.startswith(f"{key}/", autoescape=True), PageText.draft.is_not(None)).with_for_update()):
+        row.draft = None
+    ctx.__dict__.pop("website_texts", None)
 
 
 def publish(ctx: Context, key: str, value: str | None = None) -> None:
@@ -168,6 +202,27 @@ def publish(ctx: Context, key: str, value: str | None = None) -> None:
     ctx.db.add(PageTextVersion(workspace_id=ctx.workspace_id, page_text_id=row.id, value=value, published_at=ctx.now, member_id=ctx.actor.member_id))
     ctx.record("page_text", row.id, f"published {page.name}: {field.label}", old, value)
     ctx.db.flush()
+
+
+def save_page(ctx: Context, key: str, values: Mapping[str, str], is_public: bool) -> None:
+    """The whole form of a page. Only what differs is written, and all mistakes are named together."""
+    page, rows = page_of(key), changed(ctx)
+    clean: dict[str, str] = {}
+    wrong: dict[str, str] = {}
+    for name, value in values.items():
+        field_of(f"{key}/{name}")
+        try:
+            clean[name] = checked(ctx, page.by_name[name], value)
+        except AppError as error:
+            wrong |= error.fields
+    if wrong:
+        raise AppError(422, "wrong_texts", "Some texts do not fit yet. Nothing was saved.", wrong)
+    for name, value in clean.items():
+        row, original = rows.get(f"{key}/{name}"), page.by_name[name].text
+        if is_public and (value != shown(row, original, drafts=False) or (row and row.draft is not None)):
+            publish(ctx, f"{key}/{name}", value)
+        elif not is_public and value != shown(row, original, drafts=True):
+            save_draft(ctx, f"{key}/{name}", value)
 
 
 def history(ctx: Context, key: str) -> list[dict[str, Any]]:
@@ -186,22 +241,25 @@ def history(ctx: Context, key: str) -> list[dict[str, Any]]:
 
 
 def page_for_editing(ctx: Context, key: str) -> dict[str, Any]:
-    if key not in ALL_PAGES:
-        raise not_found("page")
-    fact, rows, known = ALL_PAGES[key], changed(ctx), facts(ctx)
+    fact, rows, known = page_of(key), changed(ctx), facts(ctx)
     fields, used = [], set()
     for one in fact.fields:
         row = rows.get(f"{key}/{one.name}")
         published, draft = shown(row, one.text, drafts=False), row.draft if row else None
         used |= set(re.findall(r"\{(\w+)\}", f"{one.text} {published} {draft}"))
         fields.append({
-            "key": f"{key}/{one.name}", "label": one.label, "kind": one.kind, "most": one.most, "published": published, "draft": draft,
+            "name": one.name, "label": one.label, "kind": one.kind, "most": one.most, "published": published, "draft": draft,
             "original": one.text, "is_original": published == one.text,
         })  # fmt: skip
-    return {"key": key, "name": fact.name, "fields": fields, "facts": {name: known[name] for name in sorted(used & known.keys())}}
+    place = place_of(ctx, key)
+    return {
+        "key": key, "name": fact.name, "fields": fields, "facts": {name: known[name] for name in sorted(used & known.keys())},
+        "path": path_of(ctx, key), "address": place.slug if place else "",
+    }  # fmt: skip
 
 
 def pages_for_editing(ctx: Context) -> list[dict[str, Any]]:
+    """The names of ideas and towns are texts too, so the list shows the ones of today."""
     rows = changed(ctx)
     drafts, own = [{key.rpartition("/")[0]: 0 for key in rows} for _ in range(2)]
     for key, row in rows.items():
@@ -209,6 +267,9 @@ def pages_for_editing(ctx: Context) -> list[dict[str, Any]]:
         drafts[page_key] += row.draft is not None
         own[page_key] += row.published is not None
     return [
-        {"key": key, "name": fact.name, "kind": key.partition("/")[0] if "/" in key else "page", "drafts": drafts.get(key, 0), "changed": own.get(key, 0)}
+        {
+            "key": key, "name": words_of(ctx, key)("name") if "name" in fact.by_name else fact.name, "path": path_of(ctx, key),
+            "kind": key.partition("/")[0] if "/" in key else "page", "texts": len(fact.fields), "drafts": drafts.get(key, 0), "changed": own.get(key, 0),
+        }
         for key, fact in ALL_PAGES.items()
-    ]
+    ]  # fmt: skip

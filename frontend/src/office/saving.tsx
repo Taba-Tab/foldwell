@@ -1,6 +1,6 @@
 /** The end of a long form: how much is not saved yet, and the button for it. It stays in sight while somebody scrolls. */
 
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 const isChanged = (field: Element): boolean => {
   if (field instanceof HTMLSelectElement) return [...field.options].some((option) => option.selected !== option.defaultSelected)
@@ -35,12 +35,28 @@ export function useChanges() {
   }
 }
 
-interface Props { count: number; isBusy: boolean; said?: string; button?: string }
+interface Props {
+  count: number
+  isBusy: boolean
+  /** What the last saving did */
+  said?: string
+  button?: string
+  /** Also without a change in the form, for example because a draft is waiting */
+  isReady?: boolean
+  /** More buttons, before the main one */
+  children?: ReactNode
+}
 
-export const SaveBar = ({ count, isBusy, said = '', button = 'Save' }: Props) => (
-  <div className="save-bar">
-    <p role="status">{isBusy ? 'Saving' : count ? `${count} ${count === 1 ? 'change is' : 'changes are'} not saved yet` : said || 'Everything is saved'}</p>
-    {count > 0 && <button type="reset" className="text-button">Undo</button>}
-    <button className="button button-blue" disabled={isBusy || !count}>{button}</button>
-  </div>
-)
+export function SaveBar({ count, isBusy, said = '', button = 'Save', isReady = false, children }: Props) {
+  const words = useRef<HTMLParagraphElement>(null)
+  // After saving, the form starts again with the new values. The keyboard goes on where it was.
+  useEffect(() => { if (said && document.activeElement === document.body) words.current?.focus({ preventScroll: true }) }, [said])
+  return (
+    <div className="save-bar">
+      <p role="status" ref={words} tabIndex={-1}>{isBusy ? 'Saving' : count ? `${count} ${count === 1 ? 'change is' : 'changes are'} not saved yet` : said || 'Everything is saved'}</p>
+      {count > 0 && <button type="reset" className="text-button">Undo</button>}
+      {children}
+      <button className="button button-blue" value="save" disabled={isBusy || !(count || isReady)}>{button}</button>
+    </div>
+  )
+}
