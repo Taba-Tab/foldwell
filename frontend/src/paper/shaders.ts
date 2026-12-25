@@ -299,15 +299,17 @@ export const GROUND_FRAGMENT = /* glsl */ `${LIGHT}${GROUND_LIGHT}
 in vec3 vPlace;
 uniform vec3 uLine;
 uniform vec2 uGrid;            // strength of the fine and of the strong lines
-uniform vec2 uEdge;            // width of the soft border above and below, height of the picture, in pixels
+uniform float uSquare;         // feet between two fine lines
+uniform vec4 uEdge;            // soft border above and below, height of the picture, soft border at the sides, width, in pixels
 float lines(vec2 p, float every, float wide) {
   vec2 q = abs(fract(p / every - .5) - .5) * every, px = fwidth(p);
   vec2 hit = (1. - smoothstep(vec2(wide * .5), vec2(wide * .5) + px, q)) * min(vec2(1.), vec2(wide) / px);
   return max(hit.x, hit.y);
 }
 void main() {
-  float ink = max(lines(vPlace.xz, 5., .09) * uGrid.x, lines(vPlace.xz, 10., .16) * uGrid.y);
+  float ink = max(lines(vPlace.xz, uSquare, uSquare * .018) * uGrid.x, lines(vPlace.xz, uSquare * 2., uSquare * .032) * uGrid.y);
   if (uEdge.x > 0.) ink *= smoothstep(0., uEdge.x, min(gl_FragCoord.y, uEdge.y - gl_FragCoord.y));
+  if (uEdge.z > 0.) ink *= smoothstep(0., uEdge.z, min(gl_FragCoord.x, uEdge.w - gl_FragCoord.x));
   color = finish(onSheet(mix(uSheet, uLine, ink), vPlace));
 }`
 

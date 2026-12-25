@@ -6,27 +6,38 @@ from pathlib import Path
 
 from PIL import Image
 
-QUALITY = {"avif": 62, "webp": 80}
+QUALITY = {"avif": 58, "webp": 76}
+# Folder: width, end of the name and format. AVIF for almost everybody, WebP for older browsers.
+SIZES = {
+    "items": [(1200, "", "avif"), (480, "-small", "avif"), (720, "", "webp")],
+    "ideas": [(1920, "", "avif"), (960, "-small", "avif"), (1280, "", "webp")],
+    "areas": [(1920, "", "avif"), (960, "-small", "avif"), (1280, "", "webp")],
+    "wide": [(1920, "", "avif"), (960, "-small", "avif"), (1280, "", "webp")],
+}
 
 
 def save(file: Path, goal: Path) -> str:
     goal.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(file) as picture:
         plain = picture.convert("RGB")
-        if file.stem == "share":
+        if "share" in (file.stem, file.parent.parent.name):
             # Other pages expect this size, and not all of them know the modern formats.
-            plain.resize((1200, 630), Image.Resampling.LANCZOS).save(goal.with_suffix(".jpg"), quality=86, optimize=True)
-            return f"share: 1200 x 630, jpg {goal.with_suffix('.jpg').stat().st_size / 1024:.0f} KB"
-        plain.save(goal.with_suffix(".avif"), quality=QUALITY["avif"], speed=4)
-        plain.save(goal.with_suffix(".webp"), quality=QUALITY["webp"], method=6)
-        sizes = ", ".join(f"{ending} {goal.with_suffix(f'.{ending}').stat().st_size / 1024:.0f} KB" for ending in QUALITY)
-        return f"{goal.stem}: {picture.width} x {picture.height}, {sizes}"
+            plain.resize((1200, 630), Image.Resampling.LANCZOS).save(goal.with_suffix(".jpg"), quality=86 if file.stem == "share" else 74, optimize=True)
+            return f"share {goal.stem}: 1200 x 630, jpg {goal.with_suffix('.jpg').stat().st_size / 1024:.0f} KB"
+        said = []
+        for width, end, ending in SIZES.get(file.parent.name, [(picture.width, "", "avif"), (picture.width, "", "webp")]):
+            image = plain if width == picture.width else plain.resize((width, round(width * picture.height / picture.width)), Image.Resampling.LANCZOS)
+            name = goal.with_name(f"{goal.name}{end}.{ending}")
+            # Each format takes only the one of the two that it knows: how long it may think about a smaller file.
+            image.save(name, quality=QUALITY[ending], speed=6, method=6)
+            said.append(f"{ending} {width} px {name.stat().st_size / 1024:.0f} KB")
+        return f"{goal.name}: {', '.join(said)}"
 
 
 def main() -> None:
     source, goal = Path(sys.argv[1]), Path(sys.argv[2])
-    with ThreadPoolExecutor(6) as pool:
-        for line in pool.map(lambda file: save(file, goal / file.relative_to(source)), sorted(source.rglob("*.png"))):
+    with ThreadPoolExecutor(8) as pool:
+        for line in pool.map(lambda file: save(file, goal / file.relative_to(source).with_suffix("")), sorted(source.rglob("*.png"))):
             print(line)
 
 

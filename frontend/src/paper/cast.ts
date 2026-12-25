@@ -34,6 +34,8 @@ export interface Cast {
 
 export interface Scenery {
   trees: boolean
+  /** Which trees, one after the other: 1 cypress, 2 round tree, 3 palm */
+  wood?: readonly number[]
   people: boolean
   truck: boolean
   ground: Ground
@@ -59,7 +61,7 @@ export function castOf(pieces: Piece[], scenery: Scenery): Cast {
   }
   const [left, back, right, front] = extent(pieces)
   if (scenery.truck) cast.standing.push(truckOf(pieces, left))
-  if (scenery.trees) trees(cast, left, back, right, front)
+  if (scenery.trees) trees(cast, left, back, right, front, scenery.wood ?? [3, 2, 1, 2, 1, 2])
   if (scenery.people) people(cast, pieces)
   highTables(cast, pieces)
   return cast
@@ -147,14 +149,14 @@ function truckOf(pieces: Piece[], left: number): Standing {
 }
 
 /** Trees stand behind and beside the event, never in front of it. */
-function trees(cast: Cast, left: number, back: number, right: number, front: number): void {
+function trees(cast: Cast, left: number, back: number, right: number, front: number, wood: readonly number[]): void {
   const [wide, deep] = [right - left, front - back]
-  const spots: [x: number, z: number, variant: number][] = [
-    [left + wide * 0.62, back - 11, 3], [left + wide * 0.72, back - 6, 2], [left + wide * 0.54, back - 8, 1],
-    [right + 9, back + deep * 0.05, 2], [right + 15, back + deep * 0.3, 1], [right + 11, back + deep * 0.5, 2],
+  const spots: [x: number, z: number][] = [
+    [left + wide * 0.62, back - 11], [left + wide * 0.72, back - 6], [left + wide * 0.54, back - 8],
+    [right + 9, back + deep * 0.05], [right + 15, back + deep * 0.3], [right + 11, back + deep * 0.5],
   ]
-  spots.forEach(([x, z, variant], i) => {
-    cast.standing.push({ key: `tree${i}`, code: 'trees', x, z, turn: chance(`tree${i}`) * 6, lift: 0, variant, late: 0.1 + 0.04 * i })
+  spots.forEach(([x, z], i) => {
+    cast.standing.push({ key: `tree${i}`, code: 'trees', x, z, turn: chance(`tree${i}`) * 6, lift: 0, variant: wood[i % wood.length], late: 0.1 + 0.04 * i })
   })
 }
 

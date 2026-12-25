@@ -1,4 +1,4 @@
-/** Tables, chairs, cloths and sofas, cut from paper. Sizes in feet, the front of every piece looks to +z. */
+/** Tables, chairs, cloths and sofas, cut from paper. Sizes in feet. Somebody who sits on a chair or sofa looks to -z, like in the drawing from above. */
 
 import { type Cut, type Flat, type Point, Tone, arc, block, circle } from '../cut'
 
@@ -168,14 +168,14 @@ export function flower(cut: Cut, x: number, y: number, z: number, r: number): vo
 /** Seat, back and arms as folded boxes, with a visible gap between the cushions. */
 const seat = (w: number, places: number, tone: 2 | 6) => (cut: Cut): void => {
   cut.with({ tone }, () => {
-    cut.box(w, 1.0, 2.7, [0, 0.25, 0.1])
-    cut.box(w, 1.7, 0.5, [0, 1.0, -1.2])
-    for (const s of [-1, 1]) cut.box(0.45, 1.75, 2.85, [s * (w / 2 - 0.22), 0.25, 0.05])
+    cut.box(w, 1.0, 2.7, [0, 0.25, -0.1])
+    cut.box(w, 1.7, 0.5, [0, 1.0, 1.2])
+    for (const s of [-1, 1]) cut.box(0.45, 1.75, 2.85, [s * (w / 2 - 0.22), 0.25, -0.05])
   })
   const inner = (w - 1) / places
-  for (let i = 0; i < places; i++) cut.box(inner - 0.08, 0.32, 2.1, [(i - (places - 1) / 2) * inner, 1.25, 0.2])
+  for (let i = 0; i < places; i++) cut.box(inner - 0.08, 0.32, 2.1, [(i - (places - 1) / 2) * inner, 1.25, -0.2])
   cut.with({ tone: Tone.kraft }, () => {
-    for (const x of [-w / 2 + 0.3, w / 2 - 0.3]) for (const z of [-1.1, 1.2]) cut.box(0.2, 0.26, 0.2, [x, 0, z])
+    for (const x of [-w / 2 + 0.3, w / 2 - 0.3]) for (const z of [-1.2, 1.1]) cut.box(0.2, 0.26, 0.2, [x, 0, z])
   })
 }
 export const sofa = seat(6, 3, Tone.tomato)

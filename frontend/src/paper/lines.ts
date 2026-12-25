@@ -47,6 +47,8 @@ function linesOf(shape: Shape, x: number, y: number, turn: number, stretch: numb
 
 
 export class Drawing {
+  /** Width of all lines, 1 for a whole event */
+  fine = 1
   readonly sheet: LineMesh
   readonly air: LineMesh
   private readonly drawn = new Map<string, Drawn>()
@@ -63,11 +65,11 @@ export class Drawing {
     for (const piece of pieces) {
       const cover = isCover(piece)
       const key = [piece.id, piece.kind, piece.size, piece.x, piece.y, piece.turn, piece.seats, piece.cols, piece.rows, piece.open, piece.walls].join('/')
-      wanted.set(key, { lines: () => pieceLines(piece), x: piece.x, z: piece.y, keep: cover ? 0.75 : 0.22 })
+      wanted.set(key, { lines: () => pieceLines(piece, this.fine), x: piece.x, z: piece.y, keep: cover ? 0.75 : 0.22 })
     }
     for (const measure of measures) {
       const key = `measure/${measure.from}/${measure.to}`
-      wanted.set(key, { lines: () => measureLines(measure), x: measure.from[0], z: measure.from[1], keep: 0.9 })
+      wanted.set(key, { lines: () => measureLines(measure, this.fine), x: measure.from[0], z: measure.from[1], keep: 0.9 })
     }
     if (extra.length) wanted.set(`extra/${JSON.stringify(extra[0])}/${extra.length}`, { lines: () => extra, x: 0, z: 0, keep: 1 })
     for (const [key, drawn] of this.drawn) {
@@ -98,25 +100,25 @@ export class Drawing {
 /** Wires appear together with the first post of their frame. */
 const postOf = (wire: string) => `${wire.split('/')[0]}/0/light-post`
 
-function pieceLines(piece: Piece): Line[] {
+function pieceLines(piece: Piece, fine: number): Line[] {
   return parts(piece).flatMap((part) => {
     const [dx, dy] = turned(part.x, part.y, piece.turn)
     const shapes = SYMBOLS[part.code] ?? symbol(part.code)
-    const wide = piece.kind === 'tent' ? 1.15 : 1
+    const wide = (piece.kind === 'tent' ? 1.15 : 1) * fine
     return shapes.flatMap((shape) => linesOf(shape, piece.x + dx, piece.y + dy, part.turn + piece.turn, part.length || 1, wide))
   })
 }
 
-function measureLines({ from, to }: Measure): Line[] {
+function measureLines({ from, to }: Measure, fine: number): Line[] {
   const a: Point = [from[0], 0, from[1]]
   const b: Point = [to[0], 0, to[1]]
   const along = from[1] === to[1]
   const tick = (p: Point): Line => {
     // Architects end a measuring line with a short slanted stroke.
-    const [dx, dz] = along ? [0.55, 1.1] : [1.1, 0.55]
-    return [[p[0] - dx, 0, p[2] + dz], [p[0] + dx, 0, p[2] - dz], 0.26, 1, 0, 0.2]
+    const [dx, dz] = (along ? [0.55, 1.1] : [1.1, 0.55]).map((size) => size * fine) as [number, number]
+    return [[p[0] - dx, 0, p[2] + dz], [p[0] + dx, 0, p[2] - dz], 0.26 * fine, 1, 0, 0.2]
   }
-  return [[a, b, 0.21, 1, 0, 0.4], tick(a), tick(b)]
+  return [[a, b, 0.21 * fine, 1, 0, 0.4], tick(a), tick(b)]
 }
 
 /** Eave, ridge, hips and stripes. The roof covers them while it moves from right to left. */

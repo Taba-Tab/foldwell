@@ -152,6 +152,7 @@ export class Lens {
     camera.up.set(0, 1, 0)
     camera.lookAt(pose.middle)
     camera.aspect = this.width / this.height
+    camera.near = Math.min(20, pose.distance * 0.3)
     camera.zoom = zoom
     this.shift = { x: pose.x * zoom + view.panX, y: pose.y * zoom + view.panY }
     this.jitter(0, 0)

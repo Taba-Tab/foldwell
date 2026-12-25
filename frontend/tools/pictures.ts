@@ -6,7 +6,10 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { Page } from '@playwright/test'
+
 import { launch, settled, SITE } from './browser.ts'
+import { PORTRAIT, type Scene, SCENES } from './scenes.ts'
 
 const RAW = '../.shots/pictures'
 const wanted = process.argv.slice(2)
@@ -73,9 +76,116 @@ async function share(): Promise<void> {
   await page.close()
 }
 
+interface Bench { options: object; scenery: object; crowd: { roof: number }; lens: { view: object }; resize: () => void; setMode: (mode: string) => void; show: (pieces: object[], more: object) => void; finish: () => void }
+
+/** The stage of the first screen, taken out of the page and made as large as the window. */
+async function bench(width: number, height: number, ratio: number): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: ratio, reducedMotion: 'reduce', bypassCSP: true })
+  const page = await context.newPage()
+  await page.goto(`${SITE}/?lab`)
+  // On small windows the model waits for a touch.
+  await page.locator('[data-stage]').dispatchEvent('pointerdown')
+  await page.waitForSelector('.is-ready')
+  await page.locator('[data-stage]').evaluate((box) => { box.style.cssText = 'position:fixed;inset:0;z-index:99' })
+  await settled(page)
+  return page
+}
+
+interface Shot { pieces: { x: number }[]; mode: string; scene?: Partial<Scene>; scenery?: object; edge?: number; sides?: number; box?: [x: number, y: number, w: number, h: number]; ground?: string; yard?: object | null }
+
+/** Shows pieces on the stage and returns the finished picture. */
+const picture = (page: Page, shot: Shot) => page.evaluate((shot) => {
+  const { stage } = window as unknown as { stage: Bench }
+  const { scene = {}, pieces } = shot
+  const box = shot.box ?? scene.box ?? [0.06, 0.07, 0.88, 0.86]
+  const complete = pieces.map((piece) => ({ turn: 0, size: '', seats: 0, open: 0, chair: '', cloth: '', cols: 0, rows: 0, walls: 0, lanterns: 0, uplights: 0, ...piece }))
+  Object.assign(stage.options, { edge: shot.edge ?? 0, sides: shot.sides ?? 0, room: (w: number, h: number) => ({
+    box: { x: w * box[0], y: h * box[1], w: w * box[2], h: h * box[3] },
+    // A tree that would be cut by the edge of the picture is left out.
+    keepOut: [{ x: -9e3, y: -9e3, w: 2e4, h: 9e3 + 4 }, { x: -9e3, y: 0, w: 9e3 + 4, h }, { x: w - 4, y: 0, w: 9e3, h }],
+  }) })
+  Object.assign(stage.scenery, { trees: false, truck: false, wood: undefined, people: scene.people ?? false }, shot.scenery)
+  stage.crowd.roof = scene.roof ?? 1
+  stage.lens.view = { turn: scene.turn ?? -24, tilt: scene.tilt ?? 33.5, zoom: 1, panX: 0, panY: 0 }
+  Object.assign(stage, { width: 0 })
+  stage.show([], { instantly: true })
+  stage.resize()
+  stage.setMode(shot.mode)
+  const { fine = 1, square = 5, also = [], tall = {}, blocks = [], lamps } = scene
+  const xs = pieces.map(({ x }) => x)
+  const middle = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0
+  const close = scene.blocks && {
+    also, tall, blocks, fine, square,
+    measures: scene.measures?.map(([x1, z1, x2, z2, text]) => ({ from: [x1, z1], to: [x2, z2], text, at: x1 === x2 ? [x1 - 1.9 * fine, (z1 + z2) / 2] : [(x1 + x2) / 2, z1 + (x2 - x1 < 9 * fine ? 2.7 : 1.9) * fine] })),
+    // Tents and light frames have their own light. Everything else gets a friendly lamp at the front.
+    lamps: lamps ?? (square === 5 ? [] : [{ x: middle, y: 9, z: 4, power: 0.7 }]),
+  }
+  stage.show(complete, { instantly: true, close, yard: shot.yard, ground: shot.ground ?? 'grass' })
+  stage.finish()
+  return document.querySelector<HTMLCanvasElement>('[data-stage] canvas')!.toDataURL('image/png')
+}, shot)
+
+const MODES = ['day', 'evening']
+
+/** Every rental item, by day and in the evening, and in the shape that shared links use */
+async function items(): Promise<void> {
+  const [page, small] = await Promise.all([bench(960, 720, 1.25), bench(1200, 630, 1)])
+  const only = wanted.filter((name) => name in SCENES)
+  for (const [code, scene] of Object.entries(SCENES)) {
+    if (only.length && !only.includes(code)) continue
+    for (const mode of MODES) save(`items/${mode}-${code}`, await picture(page, { pieces: scene.pieces, mode, scene }))
+    save(`share/items/${code}`, await picture(small, { pieces: scene.pieces, mode: 'day', scene }))
+  }
+  await Promise.all([page.context().close(), small.context().close()])
+}
+
+/** One of everything, for the page of all rentals */
+async function portrait(): Promise<void> {
+  const page = await bench(1440, 560, 4 / 3)
+  for (const mode of MODES) save(`wide/${mode}-portrait`, await picture(page, { pieces: PORTRAIT.pieces, mode, scene: PORTRAIT, edge: 40, sides: 60, box: [0.03, 0.06, 0.94, 0.9] }))
+  await page.context().close()
+}
+
+/** How each event stands in its picture. The trees are the ones of the place: 1 cypress, 2 round tree, 3 palm. */
+const VIEWS: Record<string, { turn?: number; tilt?: number; roof?: number; wood?: number[]; truck?: boolean; box?: Shot['box'] }> = {
+  'ideas/wedding': { turn: -28, tilt: 29, roof: 0.5 },
+  'ideas/picnic': { turn: -20, tilt: 32, roof: 0.52, wood: [2, 2, 1, 2, 2, 1] },
+  'ideas/birthday': { turn: -30, tilt: 28, roof: 0.55, wood: [2, 1, 2], truck: false, box: [0.08, 0.16, 0.84, 0.76] },
+  'ideas/festival': { turn: 28, tilt: 33, roof: 0.4, wood: [2, 1, 2] },
+  'ideas/lunch': { turn: 26, tilt: 29, roof: 0.55, wood: [2, 1, 3], truck: false },
+  'ideas/gala': { turn: -22, tilt: 32, roof: 0.62, wood: [3, 1, 3], truck: false, box: [0.06, 0.12, 0.88, 0.8] },
+  'areas/la-jolla': { turn: -36, tilt: 29, roof: 1, wood: [3, 2, 2, 3, 2, 3], truck: false, box: [0.12, 0.31, 0.76, 0.64] },
+  'areas/encinitas': { turn: -30, tilt: 28, roof: 1, wood: [3, 3, 1, 3, 3, 3], box: [0.07, 0.24, 0.86, 0.7] },
+  'areas/carlsbad': { turn: 24, tilt: 30, roof: 1, wood: [3, 3, 3] },
+  'areas/escondido': { turn: -18, tilt: 26, roof: 1, wood: [2, 2, 2] },
+  'areas/ramona': { turn: 18, tilt: 32, roof: 0.7, wood: [2, 1, 2] },
+  'areas/julian': { turn: -26, tilt: 24, roof: 1, wood: [1, 1, 1] },
+  'areas/coronado': { turn: 20, tilt: 27, roof: 1, wood: [3, 3, 1] },
+  'areas/chula-vista': { turn: -40, tilt: 35, roof: 1, wood: [2, 3, 2], truck: false, box: [0.12, 0.24, 0.76, 0.7] },
+}
+
+/** The events of the ideas and of the towns: the same plans that their pages show, drawn by the server. */
+async function events(): Promise<void> {
+  const text = execFileSync('.venv/Scripts/python.exe', ['-m', 'scripts.export_scenes'], { cwd: '../backend', encoding: 'utf8', maxBuffer: 1e8 })
+  const plans = JSON.parse(text) as Record<string, { pieces: { x: number }[]; yard: object | null; ground: string }>
+  const [page, small] = await Promise.all([bench(1280, 720, 1.5), bench(1200, 630, 1)])
+  const only = wanted.filter((name) => name in VIEWS)
+  for (const [name, plan] of Object.entries(plans)) {
+    if (only.length && !only.includes(name)) continue
+    const { turn, tilt, roof, wood, truck = true, box = [0.05, 0.1, 0.9, 0.82] } = VIEWS[name]!
+    const shot = { ...plan, scene: { turn, tilt, roof, people: true }, scenery: { trees: true, wood, truck }, box }
+    for (const mode of MODES) save(name.replace('/', `/${mode}-`), await picture(page, { ...shot, mode, edge: 40, sides: 60 }))
+    save(`share/${name}`, await picture(small, { ...shot, mode: 'day' }))
+  }
+  await Promise.all([page.context().close(), small.context().close()])
+}
+
 rmSync(RAW, { recursive: true, force: true })
+if (makes('items')) await items()
+if (makes('portrait')) await portrait()
+if (makes('events')) await events()
 if (makes('first')) await first()
 if (makes('icons')) await icons()
 if (makes('share')) await share()
 await browser.close()
-execFileSync('../backend/.venv/Scripts/python.exe', ['../backend/scripts/save_pictures.py', RAW, 'public/pictures'], { stdio: 'inherit' })
+if (!process.env.LOOK) execFileSync('../backend/.venv/Scripts/python.exe', ['../backend/scripts/save_pictures.py', RAW, 'public/pictures'], { stdio: 'inherit' })

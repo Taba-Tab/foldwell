@@ -47,7 +47,7 @@ export function makeValues(): Values {
     uTones: value(Array.from({ length: 16 }, () => new Color())), uPeople: value(PEOPLE),
     uShadowA: value<Texture | null>(null), uShadowB: value<Texture | null>(null), uToA: value(new Matrix4()), uToB: value(new Matrix4()),
     uDirA: value(new Vector3(0, 1, 0)), uColorA: value(new Color()), uDirB: value(new Vector3(0, 1, 0)), uColorB: value(new Color()),
-    uRest: value(new Color()), uBounce: value(new Color()), uGlow: value(0), uHalo: value(0), uEdge: value(new Vector2()),
+    uRest: value(new Color()), uBounce: value(new Color()), uGlow: value(0), uHalo: value(0), uEdge: value(new Vector4()), uSquare: value(5),
     uLamps: value(Array.from({ length: code.LAMPS }, () => new Vector4())), uLampColor: value(new Color()), uLampCount: value(0), uLampNow: value(new Vector4()),
     uGrain: value<Texture>(grain()), uWords: value<Texture | null>(null), uPicture: value<Texture | null>(null), uWeight: value(0),
   }

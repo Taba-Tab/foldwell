@@ -15,7 +15,7 @@ import { TENTS, extent } from '@/plan/parts'
 import type { Ground, Piece } from '@/plan/types'
 
 import { type Block, FIRST_VIEW, Lens, type Room, type View } from './camera'
-import { type Cast, type Scenery, castOf } from './cast'
+import { type Cast, type Lamp, type Scenery, type Standing, castOf } from './cast'
 import { Crowd } from './crowd'
 import { LOOKS, type Mode } from './light'
 import { Drawing, type Line } from './lines'
@@ -39,6 +39,8 @@ export interface StageOptions {
   samples?: number
   /** Pixels at the upper and lower edge of the canvas in which the grid fades out, so that no border is visible on the page. */
   edge?: number
+  /** The same for the left and the right edge */
+  sides?: number
   onStill?: () => void
   onLost?: () => void
 }
@@ -48,6 +50,23 @@ export interface Show {
   near?: { x: number; y: number } | null
   instantly?: boolean
   yard?: { width: number; depth: number; x: number; y: number } | null
+  close?: CloseUp | null
+}
+
+/** A picture of single pieces, made by frontend/tools/pictures.ts. A chair needs finer lines than a whole wedding. */
+export interface CloseUp {
+  /** Paper that is not part of a plan: somebody who shows the scale, or a thing that stands on a table */
+  also: Standing[]
+  lamps: Lamp[]
+  /** Height of the pieces by their id, so that the camera shows a heater up to its hat */
+  tall: Record<string, number>
+  /** The room that everything else takes */
+  blocks: Block[]
+  measures?: Measure[]
+  /** Size of lines and numbers, 1 is the size for a whole event */
+  fine: number
+  /** Feet between two lines of the grid */
+  square: number
 }
 
 const now = () => performance.now() / 1000
@@ -94,6 +113,7 @@ export class Stage {
   private isVisible = true
   private readonly samples: number
   private yard: Show['yard'] = null
+  private close: CloseUp | null = null
   private readonly watchers: { disconnect: () => void }[] = []
   private middle = new Vector3()
   private radius = 60
@@ -146,18 +166,23 @@ export class Stage {
 
   // -------------------------------------------------------------- what is shown
 
-  show(pieces: Piece[], { ground = 'grass', near = null, instantly = false, yard = null }: Show = {}): void {
+  show(pieces: Piece[], { ground = 'grass', near = null, instantly = false, yard = null, close = null }: Show = {}): void {
     const moment = now()
     const still = instantly || Boolean(this.options.calm)
     const isFirst = this.pieces.length === 0
     this.pieces = pieces
     this.yard = yard
+    this.close = close
     this.scenery.ground = ground
     this.cast = castOf(pieces, this.scenery)
+    this.cast.standing.push(...(close?.also ?? []))
+    this.cast.lamps.push(...(close?.lamps ?? []))
+    this.drawing.fine = close?.fine ?? 1
+    this.values.uSquare!.value = close?.square ?? 5
     this.frameEvent()
     this.clearTexts()
     const place = near ? { x: near.x, z: near.y } : null
-    this.measures = measuresOf(pieces, this.hidden(), HIDES)
+    this.measures = close?.measures ?? measuresOf(pieces, this.hidden(), HIDES)
     this.drawing.show(pieces, this.measures, moment, place, still, yard ? yardLines(yard) : [])
     this.crowd.show(this.cast.standing, moment + (still ? 0 : isFirst ? 0.35 : 0.12), place, still)
     this.writeWords()
@@ -255,7 +280,7 @@ export class Stage {
       const turn = (this.lens.view.turn * Math.PI) / 180
       const way = along ? (Math.cos(turn) < 0 ? -1 : 1) : Math.sin(turn) < 0 ? 1 : -1
       return {
-        text: measure.text, font: 'plain', height: 3.9, strength: 1, ink: 0, middle: [x, 0.06, z], right: along ? [way, 0, 0] : [0, 0, way],
+        text: measure.text, font: 'plain', height: 3.9 * this.drawing.fine, strength: 1, ink: 0, middle: [x, 0.06, z], right: along ? [way, 0, 0] : [0, 0, way],
         up: along ? [0, 0, -way] : [way, 0, 0],
       }
     })
@@ -292,7 +317,7 @@ export class Stage {
   private frameEvent(): void {
     if (!this.width || !this.pieces.length) return
     const { width, height } = this
-    const blocks = this.pieces.flatMap(blocksOf)
+    const blocks = [...this.pieces.flatMap((piece) => blocksOf(piece, this.close?.tall[piece.id])), ...(this.close?.blocks ?? [])]
     const truck = this.cast.standing.find((item) => item.code === 'truck')
     if (truck) blocks.push({ left: truck.x - 15, right: truck.x + 22, back: truck.z - 4.5, front: truck.z + 4.5, top: 10 })
     this.lens.fit(blocks, this.options.room?.(width, height) ?? { box: { x: width * 0.06, y: height * 0.08, w: width * 0.88, h: height * 0.84 } }, width, height)
@@ -309,11 +334,11 @@ export class Stage {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this.renderer.setSize(clientWidth, clientHeight, false)
     const ratio = this.renderer.getPixelRatio()
-    this.values.uEdge!.value.set((this.options.edge ?? 0) * ratio, clientHeight * ratio)
+    this.values.uEdge!.value.set((this.options.edge ?? 0) * ratio, clientHeight * ratio, (this.options.sides ?? 0) * ratio, clientWidth * ratio)
     this.sample?.dispose()
     this.sum?.dispose()
     this.sample = this.sum = null
-    if (this.pieces.length) this.show(this.pieces, { ground: this.scenery.ground, yard: this.yard, instantly: true })
+    if (this.pieces.length) this.show(this.pieces, { ground: this.scenery.ground, yard: this.yard, close: this.close, instantly: true })
     this.restart()
   }
 
@@ -525,9 +550,9 @@ const UP = new Vector3(0, 1, 0)
 const HIDES = 4.5
 
 /** The room that a piece takes. A tent is described by its edge and its ridge, because its corners are low. */
-function blocksOf(piece: Piece): Block[] {
+function blocksOf(piece: Piece, tall = 0): Block[] {
   const [left, back, right, front] = extent([piece])
-  if (piece.kind !== 'tent') return [{ left, back, right, front, top: piece.kind === 'light-frame' ? 11 : piece.kind === 'stage' ? 10 : 4 }]
+  if (piece.kind !== 'tent') return [{ left, back, right, front, top: tall || (piece.kind === 'light-frame' ? 11 : piece.kind === 'stage' ? 10 : 4) }]
   const [edge, ridge] = heights(TENTS[piece.size]![0])
   const inset = Math.min(right - left, front - back) / 2
   return [{ left, back, right, front, top: edge }, { left: left + inset, right: right - inset, back: back + inset, front: front - inset, top: ridge + 5 }]
