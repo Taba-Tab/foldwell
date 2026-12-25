@@ -71,6 +71,12 @@
 </header>
 {% endblock %}
 <main id="content" tabindex="-1">
+{% if is_preview %}
+<p class="preview" role="status">Preview. You see drafts that nobody else can see. <a href="/office/website">Back to the texts</a></p>
+{% endif %}
+{% if crumbs %}
+<nav class="crumbs on-blue" aria-label="Where you are"><ol>{% for name, href in crumbs %}<li>{% if loop.last %}<span aria-current="page">{{ name }}</span>{% else %}<a href="{{ href }}">{{ name }}</a>{% endif %}</li>{% endfor %}</ol></nav>
+{% endif %}
 {% block content %}{% endblock %}
 </main>
 {% block footer %}

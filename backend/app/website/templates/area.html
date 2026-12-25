@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "parts/site.html" import closing, picture %}
+{% block body_class %}on-sheet area-page{% endblock %}
+{% block content %}
+<div class="show show-area on-blue">
+  <header>
+    <h1>{{ town.name }}</h1>
+    <p class="lead">{{ t("summary") }}</p>
+  </header>
+  <div class="show-picture">{{ picture(seen, mode, "(max-width: 960px) 100vw, 72vw", eager=True) }}</div>
+  <dl class="title-block show-block area-block">
+    <div class="cell cell-price"><dt>Delivery and pickup</dt><dd>{{ town.price | big_price }}</dd></div>
+    <div class="cell cell-deposit"><dt>Our truck needs</dt><dd>{{ town.drive_minutes }} min</dd></div>
+    <div class="cell cell-size"><dt>ZIP codes</dt><dd>{{ town.zips | join(", ") }}</dd></div>
+    <div class="cell cell-size"><dt>Same price for one table and for five tents</dt><dd>No other fee for the way</dd></div>
+    <div class="cell cell-whole"><a class="button button-block" href="/plan?zip={{ town.zips[0] }}">Draw an event in {{ town.name }}</a></div>
+  </dl>
+</div>
+<div class="paper-part area-body">
+  <p class="area-intro">{{ t("intro") }}</p>
+  <div class="area-notes">
+    <section><h2>The ground</h2><p>{{ t("ground") }}</p></section>
+    <section><h2>The wind</h2><p>{{ t("wind") }}</p></section>
+    <section><h2>The best time</h2><p>{{ t("window") }}</p></section>
+  </div>
+  <section class="area-plan" aria-labelledby="plan">
+    <figure>{{ drawing }}</figure>
+    <div>
+      <h2 id="plan">A plan that fits here</h2>
+      <p>{{ t("plan_text") }}</p>
+      <dl class="plain-facts">
+        <div><dt>Guests</dt><dd>{{ answers.guests }}</dd></div>
+        <div><dt>Tent</dt><dd>{{ plan.tent }}</dd></div>
+        <div><dt>Room it takes</dt><dd>{{ plan.size }}</dd></div>
+        <div><dt>Everything, with delivery and tax</dt><dd>{{ plan.price.total | dollars }}</dd></div>
+      </dl>
+      <a class="button button-second" href="/plan?kind={{ answers.kind }}&amp;guests={{ answers.guests }}&amp;zip={{ answers.zip }}&amp;ground={{ answers.ground }}">Open this plan</a>
+    </div>
+  </section>
+  <section class="area-watch" aria-labelledby="watch">
+    <h2 id="watch">Before the truck comes</h2>
+    <ul>{% for line in t.lines("watch") %}<li>{{ line }}</li>{% endfor %}</ul>
+  </section>
+  <nav class="area-others" aria-label="Other towns">
+    <div class="map-sheet">{{ map }}</div>
+    <div><h2>We also go to</h2><ul>{% for other in others %}<li><a href="/areas/{{ other.slug }}">{{ other.name }}</a> <span>{{ other.price | short_price }}</span></li>{% endfor %}</ul></div>
+  </nav>
+</div>
+{{ closing("Type your ZIP code into the plan, and the delivery is part of the price.", business, phone_link, "/plan?zip=%s" % town.zips[0]) }}
+{% endblock %}

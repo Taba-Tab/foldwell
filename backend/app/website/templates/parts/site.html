@@ -1,0 +1,58 @@
+{# Parts that several public pages share #}
+
+{# A picture of the paper model by day or in the evening, or an own picture of the owner. site.ts changes it together with the light. #}
+{% macro picture(pic, mode, sizes="100vw", eager=False) %}
+{% if pic.file_id %}
+<img class="own-picture" src="/api/files/{{ pic.file_id }}" alt="{{ pic.alt }}"{% if not eager %} loading="lazy"{% endif %}>
+{% else %}
+{% set width, height, small = pic.size %}
+{% set stem = "/pictures/%s/%s-%s" % (pic.folder, mode, pic.code) %}
+<picture data-by-light><source type="image/avif" srcset="{{ stem }}-small.avif {{ small }}w, {{ stem }}.avif {{ width }}w" sizes="{{ sizes }}"><img src="{{ stem }}.webp" alt="{{ pic.alt }}" width="{{ width }}" height="{{ height }}"{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %}></picture>
+{% endif %}
+{% endmacro %}
+
+{% macro tile(card, mode, level=3) %}
+<li><a class="tile" href="{{ card.path }}">
+  <span class="tile-picture">{% if card.picture %}{{ picture(card.picture, mode, "(max-width: 700px) 46vw, 20rem") }}{% endif %}</span>
+  <h{{ level }}>{{ card.item.name }}</h{{ level }}>
+  <span class="tile-size">{{ card.item.size_text }}</span>
+  <span class="tile-price">{{ card.item.price | short_price }}</span>
+</a></li>
+{% endmacro %}
+
+{# How many guests every tent takes, by the rules that also draw the plans #}
+{% macro tent_sizes(rows, here="") %}
+<div class="table-frame" tabindex="0" role="region" aria-label="Guests for every tent">
+<table class="sizes">
+  <thead><tr><th scope="col">Tent</th><th scope="col">Round tables, comfortable</th><th scope="col">Round tables, close</th><th scope="col">Long tables</th><th scope="col">Rows of chairs</th><th scope="col">Price</th></tr></thead>
+  <tbody>
+    {% for row, path in rows %}
+    <tr{% if row.item.code == here %} class="is-here"{% endif %}><th scope="row">{% if row.item.code == here %}{{ row.item.name }}{% else %}<a href="{{ path }}">{{ row.item.name }}</a>{% endif %}</th><td>{{ row.comfortable }}</td><td>{{ row.close }}</td><td>{{ row.long_tables }}</td><td>{{ row.rows_of_chairs }}</td><td>{{ row.item.price | short_price }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{# Every line of a price, with the rule behind it #}
+{% macro price_lines(price, most=0) %}
+<table class="price-table">
+  <thead class="hidden"><tr><th scope="col">What</th><th scope="col">Price</th></tr></thead>
+  <tbody>
+    {% for line in (price.lines[:most] if most else price.lines) %}
+    <tr><th scope="row">{% if line.kind == "item" %}<span class="times">{{ line.quantity }} ×</span> {% endif %}{{ line.name }}{% if line.rule and not most %}<small>{{ line.rule }}</small>{% endif %}</th><td>{{ line.amount | dollars }}</td></tr>
+    {% endfor %}
+    {% if most and price.lines | length > most %}
+    <tr class="more"><th scope="row">and {{ price.lines | length - most }} more lines</th><td>{{ price.lines[most:] | map(attribute="amount") | sum | dollars }}</td></tr>
+    {% endif %}
+  </tbody>
+  <tfoot><tr><th scope="row">Everything, with tax</th><td>{{ price.total | dollars }}</td></tr></tfoot>
+</table>
+{% endmacro %}
+
+{% macro closing(text, business, phone_link, href="/plan", button="Draw my event") %}
+<aside class="closing on-blue">
+  <p>{{ text }}</p>
+  <p class="closing-ways"><a class="button" href="{{ href }}">{{ button }}</a> <span>or call <a href="{{ phone_link }}">{{ business.phone }}</a></span></p>
+</aside>
+{% endmacro %}

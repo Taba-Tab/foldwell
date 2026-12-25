@@ -116,6 +116,42 @@ def _svg_shape(shape: Shape2D, x: float, y: float, turn: float, stretch: float) 
     return f'<{"polygon" if shape[0] == "rect" else "polyline"} class="{look}" points="{corners}"/>'
 
 
+def symbol_svg(model: str, size: tuple[float, float], unit: str = "") -> str:
+    """One single part from above, for lists and for the page of an item. With a unit, in or ft, its length and width stand beside it."""
+    shapes = symbol(model, size)
+    corners = [point for shape in shapes for point in _reach(shape)] or [(-1.0, -1.0), (1.0, 1.0)]
+    left, right = min(x for x, _ in corners), max(x for x, _ in corners)
+    top, bottom = min(y for _, y in corners), max(y for _, y in corners)
+    # Letters have the same height on the screen for a chair and for a tent.
+    whole = max(right - left, (bottom - top) * 1.4)
+    edge, letter = whole * (0.17 if unit else 0.06), whole * 0.055
+    out = [
+        f'<svg class="plan-sheet symbol" xmlns="http://www.w3.org/2000/svg" viewBox="{left - edge:.2f} {top - edge:.2f} '
+        f'{right - left + 2 * edge:.2f} {bottom - top + 2 * edge:.2f}" aria-hidden="true" focusable="false">'
+    ]
+    out += [_svg_shape(shape, 0, 0, 0, 1) for shape in shapes]
+    if unit:
+        (width, depth), gap = size, edge * 0.42
+        x, y = left - gap - letter * 0.95, bottom + gap + letter * 0.95
+        out.append(f'<g class="measure"><line x1="{-width / 2:.2f}" y1="{bottom + gap:.2f}" x2="{width / 2:.2f}" y2="{bottom + gap:.2f}"/>')
+        out.append(f'<text x="0" y="{y:.2f}" font-size="{letter:.3f}">{length_text(width, unit)}</text>')
+        out.append(f'<line x1="{left - gap:.2f}" y1="{-depth / 2:.2f}" x2="{left - gap:.2f}" y2="{depth / 2:.2f}"/>')
+        out.append(f'<text x="{x:.2f}" y="0" font-size="{letter:.3f}" transform="rotate(-90 {x:.2f} 0)">{length_text(depth, unit)}</text></g>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+def length_text(length: float, unit: str) -> str:
+    return f"{length * 12:.0f} in" if unit == "in" else f"{length:g} ft"
+
+
+def _reach(shape: Shape2D) -> list[tuple[float, float]]:
+    if shape[0] == "circle":
+        _, _, x, y, r = shape
+        return [(x - r, y - r), (x + r, y + r)]
+    return points(shape, 0, 0, 0)
+
+
 def svg(pieces: list[Piece], yard: Yard | None = None, title: str = "", models: Mapping[str, str] | None = None, edge: float = 6) -> str:
     """The whole plan. Colors come from the style sheet of the page, so the same drawing works on blue and on white paper."""
     left, top, right, bottom = extent(pieces, yard)

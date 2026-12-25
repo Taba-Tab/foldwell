@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "parts/site.html" import closing, picture, tile %}
+{% block body_class %}on-sheet rentals-page{% endblock %}
+{% block content %}
+<header class="page-top on-blue">
+  <h1>{{ t("headline") }}</h1>
+  <p class="lead">{{ t("lead") }}</p>
+</header>
+<div class="portrait">{{ picture(portrait, mode, "100vw", eager=True) }}</div>
+<div class="paper-part">
+  {% for shelf in shelves %}
+  <section class="shelf" aria-labelledby="{{ shelf.group.code }}">
+    <header>
+      <h2 id="{{ shelf.group.code }}"><a href="{{ shelf.path }}">{{ shelf.group.name }}</a></h2>
+      <p>{{ shelf.group.summary }}</p>
+      <p class="from">from <b>{{ shelf.cheapest.price | short_price }}</b> <span>{{ shelf.cheapest.name }}</span></p>
+    </header>
+    <ul class="tiles">
+      {% for card in shelf.cards %}
+      {{ tile(card, mode) }}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{{ closing(t("note"), business, phone_link) }}
+{% endblock %}

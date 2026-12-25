@@ -121,16 +121,21 @@ def drawing_of(ctx: Context, document: dict[str, Any], words: str) -> Markup:
     return Markup(svg(plan.drawing(), plan.yard(), words, load_catalog(ctx).models))  # noqa: S704
 
 
+def site() -> str:
+    """The address of the website without a slash at the end."""
+    return get_settings().site_url.rstrip("/")
+
+
 def on_this_site(address: str) -> str:
     """Our own pages open under the name that the visitor uses, so the session stays valid. Other addresses stay as they are."""
-    return address.removeprefix(get_settings().site_url.rstrip("/")) or "/"
+    return address.removeprefix(site()) or "/"
 
 
 def base(request: Request, business: Business, entry: str) -> dict[str, Any]:
     settings, browser = get_settings(), getattr(request.state, "browser", None)
     return {
         "path": request.url.path,
-        "site_url": settings.site_url.rstrip("/"),
+        "site_url": site(),
         "business": business,
         "phone_link": "tel:+1" + "".join(filter(str.isdigit, business.phone)),
         "navigation": NAVIGATION,

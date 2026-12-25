@@ -36,11 +36,6 @@
 .signature-picture { width: 100%; max-width: 15rem; height: auto; }
 
 /* -------------------------------------------------------------- lists of facts and tables */
-.plain-facts { display: grid; border-top: 1px solid var(--ink-line); }
-.plain-facts > div { display: grid; grid-template-columns: minmax(7rem, 0.32fr) 1fr; gap: 0.2rem 1.2rem; padding: 0.5rem 0; border-bottom: 1px solid var(--ink-line); }
-.plain-facts dt { color: var(--ink-soft); }
-.plain-facts dd { font-weight: 550; overflow-wrap: anywhere; }
-
 .statement, .difference-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 :is(.statement, .difference-table) :is(th, td) { padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--ink-line); text-align: left; vertical-align: top; font-weight: 500; line-height: 1.35; }
 :is(.statement, .difference-table) thead th { padding-block: 0 0.35rem; border-bottom: var(--rule) solid var(--ink); font-size: 0.875rem; font-weight: 550; color: var(--ink-soft); }

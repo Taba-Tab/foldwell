@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "parts/site.html" import closing, picture, price_lines %}
+{% from "parts/title_block.html" import title_block %}
+{% block body_class %}on-sheet idea-page{% endblock %}
+{% block content %}
+<div class="show on-blue">
+  <header>
+    <h1>{{ t("name") }}</h1>
+    <p class="lead">{{ t("summary") }}</p>
+  </header>
+  <div class="show-picture">{{ picture(card.picture, mode, "(max-width: 960px) 100vw, 72vw", eager=True) }}</div>
+  <div class="show-block">{% call title_block(plan, answers) %}<a class="button button-block" href="/plan?kind={{ answers.kind }}&amp;guests={{ answers.guests }}&amp;zip={{ answers.zip }}&amp;ground={{ answers.ground }}">Open this plan</a>{% endcall %}</div>
+</div>
+<div class="paper-part idea-body">
+  <section class="idea-story" aria-labelledby="why">
+    <h2 id="why">Why it is drawn like this</h2>
+    {% for part in t.paragraphs("story") %}<p>{{ part }}</p>{% endfor %}
+    <h3>In the evening</h3>
+    <p>{{ t("evening") }}</p>
+  </section>
+  <form class="own-number" action="/plan" method="get">
+    <input type="hidden" name="kind" value="{{ answers.kind }}"><input type="hidden" name="ground" value="{{ answers.ground }}">
+    <p><label for="own-guests">The same party for</label> <input id="own-guests" name="guests" type="number" inputmode="numeric" min="10" max="300" value="{{ answers.guests }}" required> guests</p>
+    <button class="button">Draw it</button>
+  </form>
+  <figure class="idea-plan">{{ drawing }}<figcaption>{{ plan.words }}</figcaption></figure>
+  <section class="idea-list" aria-labelledby="list">
+    <h2 id="list">Everything on the plan</h2>
+    <p>For {{ answers.event_date | long_day }}, delivered to {{ plan.price.zone }}.</p>
+    {{ price_lines(plan.price) }}
+  </section>
+  <section class="idea-tips" aria-labelledby="tips">
+    <h2 id="tips">Good to know</h2>
+    <ul>{% for tip in t.lines("tips") %}<li>{{ tip }}</li>{% endfor %}</ul>
+  </section>
+  <nav class="others" aria-label="Other event ideas"><h2>Other parties</h2><ul>{% for path, name in others %}<li><a href="{{ path }}">{{ name }}</a></li>{% endfor %}</ul></nav>
+</div>
+{{ closing("Take this one and move the tables until it is yours.", business, phone_link, "/plan?kind=%s&guests=%s" % (answers.kind, answers.guests), "Open this plan") }}
+{% endblock %}

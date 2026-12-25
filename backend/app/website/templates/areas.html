@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "parts/site.html" import closing %}
+{% block body_class %}on-sheet areas-page{% endblock %}
+{% block content %}
+<div class="areas-top on-blue">
+  <header>
+    <h1>{{ t("headline") }}</h1>
+    <p class="lead">{{ t("lead") }}</p>
+  </header>
+  <figure class="map-frame">{{ map }}<figcaption>The only drawing on this website that is not to scale.</figcaption></figure>
+</div>
+<div class="paper-part">
+  <table class="towns">
+    <thead><tr><th scope="col">Town</th><th scope="col">Delivery and pickup</th><th scope="col">From the warehouse</th><th scope="col">ZIP codes</th></tr></thead>
+    <tbody>
+      {% for town in towns %}
+      <tr data-town="{{ town.code }}"><th scope="row"><a href="/areas/{{ town.slug }}">{{ town.name }}</a><span>{{ words[town.id] }}</span></th><td class="big-number">{{ town.price | short_price }}</td><td>{{ town.drive_minutes }} minutes</td><td>{{ town.zips | join(", ") }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <section class="outside" aria-labelledby="outside"><h2 id="outside">{{ t("outside") }}</h2><p>{{ t("outside_text") }} <a href="/contact">Write to us</a></p></section>
+</div>
+{{ closing("Type your ZIP code into the plan, and the delivery is part of the price.", business, phone_link) }}
+{% endblock %}

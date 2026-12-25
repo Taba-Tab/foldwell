@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "parts/site.html" import closing, picture, tent_sizes, tile %}
+{% block body_class %}on-sheet item-page{% endblock %}
+{% block content %}
+<div class="item-top on-blue">
+  <header>
+    <h1>{{ item.name }}</h1>
+    <p class="lead">{{ item.summary }}</p>
+  </header>
+  <div class="item-picture">{% if card.picture %}{{ picture(card.picture, mode, "(max-width: 960px) 100vw, 60vw", eager=True) }}{% endif %}</div>
+  <div class="item-side">
+  <figure class="from-above">{{ symbol }}<figcaption>From above, as it stands on your plan</figcaption></figure>
+  <dl class="title-block item-block">
+    <div class="cell cell-size"><dt>Size</dt><dd>{{ item.size_text }}</dd></div>
+    <div class="cell cell-price"><dt>For up to {{ rules.included_days | int }} days, before tax</dt><dd>{{ item.price | big_price }}</dd></div>
+    <div class="cell cell-deposit"><dt>We own</dt><dd>{{ "{:,}".format(item.owned) }}</dd></div>
+    <div class="cell cell-half"><dt>Setting up</dt><dd>{{ "Included" if item.setup_included else (item.setup_price | dollars ~ " each") if item.setup_price else "Not needed" }}</dd></div>
+    <div class="cell cell-half"><dt>Next free Saturday</dt><dd class="state {{ 'state-ok' if saturday else 'state-act' }}">{{ saturday.day | cell_day if saturday else "None in six weeks" }}</dd></div>
+    <div class="cell cell-action"><a class="button button-block" href="/plan?kind={{ need.kind }}&amp;guests={{ guests }}">Draw an event with it</a></div>
+  </dl>
+  </div>
+</div>
+<div class="paper-part item-body">
+  <div class="item-words">
+  <section class="need" id="need" aria-labelledby="need-title">
+    <h2 id="need-title">How many do I need?</h2>
+    <form action="{{ card.path }}#need" method="get">
+      <p>For <label><span class="hidden">Number of guests</span><input type="number" name="guests" inputmode="numeric" min="10" max="300" value="{{ guests }}" required></label> guests <button class="small-button">Count again</button></p>
+    </form>
+    {% if need.count %}
+    <p class="need-answer"><b>{{ need.count }}</b> <span>{{ need.words }}</span></p>
+    {% elif need.words %}
+    <p class="need-answer"><span>{{ need.words }}{% if need.other %} <a href="{{ need_path }}">Look at it</a>{% endif %}</span></p>
+    {% endif %}
+    <p>{{ item.need_text }}</p>
+    <p class="fine">Counted by the rules that also draw a {{ kind_name }}.</p>
+  </section>
+  <section class="item-facts" aria-labelledby="facts">
+    <h2 id="facts">What you get</h2>
+    <dl class="plain-facts">
+      {% if item.included %}<div><dt>Included</dt><dd>{{ item.included }}</dd></div>{% endif %}
+      <div><dt>Weight</dt><dd>{{ "{:,.0f}".format(item.weight_lb) if item.weight_lb >= 1 else "less than 1" }} lb{{ "" if shelf.code == "tents" else " each" }}</dd></div>
+      <div><dt>Afterwards</dt><dd>{{ item.cleaning_days }} {{ "day" if item.cleaning_days == 1 else "days" }} of cleaning, done by us</dd></div>
+      <div><dt>If it is lost or beyond repair</dt><dd>{{ item.replace_price | short_price }}, the price of a new one</dd></div>
+    </dl>
+  </section>
+  </div>
+  <section class="calendar" aria-labelledby="free">
+    <h2 id="free">Free days</h2>
+    <table>
+      <caption>For the next six weeks. A day is free when the delivery on the day before and the cleaning afterwards fit in as well.</caption>
+      <thead><tr>{% for name in ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun") %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for week in weeks %}
+        <tr>{% for one in week %}
+          <td class="day {{ 'is-past' if one.is_past else 'is-' ~ one.level }}"><time datetime="{{ one.day }}">{{ one.day.strftime("%b ") if one.day.day == 1 or (loop.first and week is sameas weeks[0]) }}{{ one.day.day }}</time>{% if one.is_past %}{% elif one.level == "full" %}<span>none</span>{% elif one.level == "tight" %}<span>{{ one.free }} left</span>{% else %}<span class="hidden">free</span>{% endif %}</td>
+        {% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="legend"><span class="state">free</span> <span class="state state-wait">only a few left</span> <span class="state state-act">all taken</span></p>
+  </section>
+  {% if tents %}
+  <section class="wide-table" aria-labelledby="sizes">
+    <h2 id="sizes">All tents beside each other</h2>
+    {{ tent_sizes(tents, item.code) }}
+  </section>
+  {% endif %}
+  {% if others %}
+  <section class="goes-with" aria-labelledby="with">
+    <h2 id="with">Goes with it</h2>
+    <ul class="tiles">{% for one in others %}{{ tile(one, mode) }}{% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>
+{{ closing("One thing is a beginning. Draw the whole event, and see what belongs to it.", business, phone_link, "/plan?kind=%s&guests=%s" % (need.kind, guests)) }}
+{% endblock %}

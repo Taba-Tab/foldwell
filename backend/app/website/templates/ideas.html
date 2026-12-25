@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "parts/site.html" import closing, picture %}
+{% block body_class %}on-sheet ideas-page{% endblock %}
+{% block content %}
+<header class="page-top on-blue">
+  <h1>{{ t("headline") }}</h1>
+  <p class="lead">{{ t("lead") }}</p>
+</header>
+<ol class="mosaic on-blue">
+  {% for card in cards %}
+  <li>
+    <a class="mosaic-picture" href="{{ card.path }}" tabindex="-1" aria-hidden="true">{{ picture(card.picture, mode, "(max-width: 760px) 100vw, 60vw", eager=loop.first) }}</a>
+    <div>
+      <h2><a href="{{ card.path }}">{{ card.t("name") }}</a></h2>
+      <p>{{ card.t("summary") }}</p>
+      <p class="mosaic-price"><b>{{ card.plan.price.total | dollars }}</b> <span>with delivery and tax, {{ card.plan.tent | lower }} ft tent</span></p>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{{ closing("None of them is yours? Four answers draw a new one.", business, phone_link) }}
+{% endblock %}

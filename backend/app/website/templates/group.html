@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "parts/site.html" import closing, picture, tent_sizes %}
+{% block body_class %}on-sheet group-page{% endblock %}
+{% block content %}
+<header class="group-top on-blue">
+  <div>
+    <h1>{{ shelf.group.name }}</h1>
+    <p class="lead">{{ shelf.group.summary }}</p>
+    <p class="group-facts">{{ shelf.cards | length }} kinds, from {{ shelf.cheapest.price | short_price }} for {{ shelf.cheapest.name }}</p>
+  </div>
+  {% if shelf.picture %}<div class="group-picture">{{ picture(shelf.picture, mode, "(max-width: 960px) 100vw, 52vw", eager=True) }}</div>{% endif %}
+</header>
+<div class="paper-part">
+  {% if tents %}
+  <section class="wide-table" aria-labelledby="sizes">
+    <h2 id="sizes">How many guests fit in?</h2>
+    <p>Counted by the same rules that draw your plan. Comfortable means that two waiters can pass each other between the tables.</p>
+    {{ tent_sizes(tents) }}
+  </section>
+  {% endif %}
+  <ul class="rows">
+    {% for card in shelf.cards %}
+    {% set item = card.item %}
+    <li>
+      <a class="row-picture" href="{{ card.path }}" tabindex="-1" aria-hidden="true">{% if card.picture %}{{ picture(card.picture, mode, "(max-width: 700px) 40vw, 18rem") }}{% endif %}</a>
+      <div class="row-words"><h2><a href="{{ card.path }}">{{ item.name }}</a></h2><p>{{ item.summary }}</p>{% if item.need_text and not tents %}<p class="fine">{{ item.need_text }}</p>{% endif %}</div>
+      <dl class="row-facts">
+        <div><dt>Price</dt><dd class="big-number">{{ item.price | short_price }}</dd></div>
+        <div><dt>Size</dt><dd>{{ item.size_text }}</dd></div>
+        <div><dt>Setting up</dt><dd>{{ "included" if item.setup_included else (item.setup_price | dollars ~ " each") if item.setup_price else "not needed" }}</dd></div>
+        <div><dt>We own</dt><dd>{{ "{:,}".format(item.owned) }}</dd></div>
+      </dl>
+    </li>
+    {% endfor %}
+  </ul>
+  <nav class="others" aria-label="Other groups"><h2>Also in the warehouse</h2><ul>{% for other in others %}<li><a href="{{ other.path }}">{{ other.group.name }}</a></li>{% endfor %}</ul></nav>
+</div>
+{{ closing("Not sure what you need? Draw the event, and the list writes itself.", business, phone_link) }}
+{% endblock %}
