@@ -61,7 +61,7 @@ class Item(CompanyRow, Base):
     need_text: Mapped[str] = mapped_column(default="")
     # Items that can take its place, best one first.
     substitutes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
-    # The paper model and drawing. See "How to add a new rental item" in the README.
+    # The paper model and drawing. See "Add a rental item" in docs/development.md.
     paper_model: Mapped[str]
     picture_id: Mapped[int | None]
     is_active: Mapped[bool] = mapped_column(default=True)

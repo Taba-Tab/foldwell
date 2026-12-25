@@ -1,4 +1,4 @@
-/** Which code of the plan is shown by which paper piece. The README explains how to add a new one. */
+/** Which code of the plan is shown by which paper piece. docs/development.md explains how to add a new one. */
 
 import type { InstancedBufferGeometry } from 'three'
 

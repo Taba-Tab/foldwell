@@ -19,7 +19,7 @@ COMPANY_TABLES = (
     "refusal", "reservation", "return_count", "stock_change", "stock_day", "stop", "thread_message", "crew_action", "draft", "ledger_entry",
     "open_point", "photo", "refund", "damage",
 )  # fmt: skip
-# Needed before the company is known, or about the installation as a whole. The README explains each of them.
+# Needed before the company is known, or about the installation as a whole. docs/architecture.md explains each of them.
 SHARED_TABLES = ("login_session", "sign_in_link", "payment_message", "simulator_page", "job", "rate_hit", "error_note", "system_note", "proof_run")
 # Rows of these tables are only added. The app cannot change or delete them.
 ONLY_ADD = ("ledger_entry", "activity", "contract", "crew_action")

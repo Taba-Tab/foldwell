@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
-    # One address per database role. The roles are explained in the README under "Two walls between customers".
+    # One address per database role. The roles are explained in docs/architecture.md under "Two walls between customers".
     # Empty: made from the address of the owner, with a password that is made from the secret key. A host hands out only one address.
     database_owner_url: SecretStr
     database_app_url: SecretStr = SecretStr("")
