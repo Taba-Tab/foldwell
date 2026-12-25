@@ -29,10 +29,10 @@ function Page({ facts }: { facts: Facts }) {
       <PageHead title={longDay(facts.today).replace(/, \d{4}$/, '')} lead={now.length ? `${now.length} ${now.length === 1 ? 'thing needs' : 'things need'} a person.` : 'Nothing needs a person right now.'} />
       <div className="today">
         <div>
-          {now.length > 0 ? <Tasks tasks={now} label="What needs a person now" isNow /> : (
+          {now.length > 0 ? <><h2 className="hidden">What needs a person now</h2><Tasks tasks={now} isNow /></> : (
             <p className="all-done"><State tone="ok">All payments are matched, every stop has a truck, and every message has an answer.</State></p>
           )}
-          {soon.length > 0 && <><h2>Also waiting</h2><Tasks tasks={soon} label="Also waiting" /></>}
+          {soon.length > 0 && <><h2>Also waiting</h2><Tasks tasks={soon} /></>}
         </div>
         <aside aria-label="Trucks of today">
           <h2>On the road today</h2>
@@ -46,10 +46,10 @@ function Page({ facts }: { facts: Facts }) {
 }
 
 /** The kind stands once at the left, like the margin of a list on paper. */
-function Tasks({ tasks, label, isNow = false }: { tasks: Task[]; label: string; isNow?: boolean }) {
+function Tasks({ tasks, isNow = false }: { tasks: Task[]; isNow?: boolean }) {
   const kinds = [...new Set(tasks.map((task) => task.kind))]
   return (
-    <div className="tasks" role="list" aria-label={label}>
+    <div className="tasks">
       {kinds.map((kind) => {
         const mine = tasks.filter((task) => task.kind === kind)
         return (

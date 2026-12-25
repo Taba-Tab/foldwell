@@ -177,7 +177,7 @@ body.crew { background: var(--paper); }
 .phone { align-self: center; padding: 1.4rem 0.7rem 1.1rem; background: #0b1340; border: 2px solid #fff; }
 .phone .crew-app { height: min(48rem, calc(100svh - 8rem - var(--tour, 0rem))); }
 .stage-text { align-self: center; display: grid; gap: 1.1rem; }
-.stage-text h1 { font-size: clamp(2.6rem, 4.2vw, 4rem); }
+.stage-text h2 { font-size: clamp(2.6rem, 4.2vw, 4rem); }
 .stage-text > p { font-size: 1.125rem; }
 .stage-text > .fine { font-size: 0.9688rem; color: var(--on-sheet-soft); }
 .signal-switch input:focus-visible { outline-color: var(--focus); }

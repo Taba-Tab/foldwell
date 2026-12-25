@@ -73,7 +73,9 @@ def _hold_plan(ctx: Context, plan: Plan) -> str:
     if missing:
         raise NotFree(missing, document.answers.event_date)
     order = new_order(ctx, document, quote, OrderState.HELD, plan)
-    reserve(ctx, order, quote.uses, ReservationState.HELD)
+    # Under the lock nothing can be missing here. If the lock is ever lost, there is still no order without its pieces.
+    if missing := reserve(ctx, order, quote.uses, ReservationState.HELD):
+        raise NotFree(missing, document.answers.event_date)
     hold_for_checkout(ctx, order)
     ctx.record("order", order.id, "started", "", f"{dollars(quote.total)}, everything held for the checkout")
     return order.code

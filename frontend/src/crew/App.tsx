@@ -67,7 +67,7 @@ function Stage({ children }: { children: ReactNode }) {
     <div className={`crew-stage${demo ? '' : ' is-alone'}`}>
       {demo && (
         <section className="stage-text on-blue">
-          <h1>The crew’s phone</h1>
+          <h2>The crew’s phone</h2>
           <p>This is what {day?.member.name.split(' ')[0] ?? 'the crew'} sees on the road: three days of stops, load lists and plans. Never a price.</p>
           <SignalSwitch />
           <p className="fine">You can also switch off your own network, or close this page and open it again. The lists are stored in this browser.</p>

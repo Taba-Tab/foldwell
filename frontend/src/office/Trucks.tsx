@@ -103,9 +103,11 @@ function Week({ board, path, chosen, day, onChosen }: WeekProps) {
   const follow = useRef<number | null>(null)
   useEffect(() => {
     if (follow.current === null) return
-    box.current?.querySelector<HTMLElement>(`[data-stop="${follow.current}"]`)?.focus()
-    if (!held) follow.current = null
+    const isElsewhere = document.activeElement !== document.body && !document.activeElement?.closest('[data-stop]')
+    if (isElsewhere && !held) follow.current = null
+    else box.current?.querySelector<HTMLElement>(`[data-stop="${follow.current}"]`)?.focus()
   }, [board, held])
+  const letGo = () => { follow.current = null; setHeld(null) }
 
   const shown = useMemo(() => (held ? moved(board, held.stop, held.goal) : board), [board, held])
   const drag = useDrag({ board, box, onHeld: setHeld, onDrop: move })
@@ -126,6 +128,7 @@ function Week({ board, path, chosen, day, onChosen }: WeekProps) {
       }
       return
     }
+    if (event.key === 'Tab') return letGo()
     if (!held) return
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -155,7 +158,6 @@ function Week({ board, path, chosen, day, onChosen }: WeekProps) {
             <Card
               key={stop.id} stop={stop} isHeld={held?.stop.id === stop.id} warning={trip?.warnings.find((warning) => warning.stop_id === stop.id)?.text}
               onKeys={(event) => keys(event, stop)} onDown={(event) => drag(event, stop)} onOpen={() => onChosen(stop.id)}
-              onBlur={() => { if (held?.by === 'keys' && follow.current === null) setHeld(null) }}
             />
           ))}
         </ol>
@@ -173,7 +175,7 @@ function Week({ board, path, chosen, day, onChosen }: WeekProps) {
           {board.days.map((date) => <button key={date} type="button" aria-pressed={date === shownDay} onClick={() => setShownDay(date)}>{shortDay(date)}{board.waiting.some((stop) => stop.day === date) && <span className="dot" title="Stops without a truck" />}</button>)}
         </div>
       )}
-      <div className={`truck-board${held ? ' is-moving' : ''}`} ref={box} style={{ '--days': days.length } as React.CSSProperties}>
+      <div className={`truck-board${held ? ' is-moving' : ''}`} ref={box} onPointerDownCapture={letGo} style={{ '--days': days.length } as React.CSSProperties}>
         {!isNarrow && <><span /> {days.map((date) => <p key={date} className={`board-day${date === board.today ? ' is-today' : ''}`}>{shortDay(date)}{date === board.today && <small>today</small>}</p>)}</>}
         <p className="board-name"><b>No truck yet</b></p>
         {days.map((date) => cell(null, date))}
@@ -226,20 +228,19 @@ function inside(warning: string, title: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-interface CardProps { stop: StopCard; isHeld: boolean; warning?: string; onKeys: (event: KeyboardEvent) => void; onDown: (event: PointerEvent) => void; onOpen: () => void; onBlur: () => void }
+interface CardProps { stop: StopCard; isHeld: boolean; warning?: string; onKeys: (event: KeyboardEvent) => void; onDown: (event: PointerEvent) => void; onOpen: () => void }
 
-function Card({ stop, isHeld, warning, onKeys, onDown, onOpen, onBlur }: CardProps) {
+function Card({ stop, isHeld, warning, onKeys, onDown, onOpen }: CardProps) {
   return (
-    <li
-      className={`stop-card is-${stop.kind}${isHeld ? ' is-held' : ''}${stop.can_move ? '' : ' is-fixed'}`} data-stop={stop.id} tabIndex={0} role="button" aria-label={`${stop.title}, ${stop.kind}, ${windowText(stop.window)}, ${stop.place}. ${stop.state_words}`}
-      onKeyDown={onKeys} onPointerDown={onDown} onClick={onOpen} onBlur={onBlur}
-    >
-      <span className="stop-kind">{stop.kind === 'delivery' ? 'Bring' : 'Pick up'}</span>
-      <b>{stop.title}</b>
-      <span className="numbers">{stop.arrive === null ? windowText(stop.window) : `about ${minuteText(stop.arrive)}`}</span>
-      <span>{stop.place}</span>
-      {stop.state !== 'planned' && <State tone={stopTone(stop)}>{stop.state_words}</State>}
-      {warning && <span className="warning">{inside(warning, stop.title)}</span>}
+    <li>
+      <div className={`stop-card is-${stop.kind}${isHeld ? ' is-held' : ''}${stop.can_move ? '' : ' is-fixed'}`} data-stop={stop.id} tabIndex={0} role="button" onKeyDown={onKeys} onPointerDown={onDown} onClick={onOpen}>
+        <span className="stop-kind">{stop.kind === 'delivery' ? 'Bring' : 'Pick up'}</span>
+        <b>{stop.title}</b>
+        <span className="numbers">{stop.arrive === null ? windowText(stop.window) : `about ${minuteText(stop.arrive)}`}</span>
+        <span>{stop.place}</span>
+        {stop.state !== 'planned' && <State tone={stopTone(stop)}>{stop.state_words}</State>}
+        {warning && <span className="warning">{inside(warning, stop.title)}</span>}
+      </div>
     </li>
   )
 }
@@ -257,6 +258,7 @@ function useDrag({ board, box, onHeld, onDrop }: DragProps) {
     const place = card.getBoundingClientRect()
     let ghost: HTMLElement | null = null
     let goal = placeOf(board, stop)
+    let [x, y] = [startX, startY]
 
     const lift = () => {
       ghost = card.cloneNode(true) as HTMLElement
@@ -267,7 +269,7 @@ function useDrag({ board, box, onHeld, onDrop }: DragProps) {
       onHeld({ stop, goal, by: 'pointer' })
     }
     const waiting = isTouch ? setTimeout(lift, 280) : 0
-    const over = (x: number, y: number): Goal | null => {
+    const over = (): Goal | null => {
       const cell = document.elementsFromPoint(x, y).find((element) => element.matches('.truck-cell')) as HTMLElement | undefined
       if (!cell || !box.current?.contains(cell) || cell.dataset.day !== stop.day) return null
       const others = [...cell.querySelectorAll<HTMLElement>('.stop-card')].filter((other) => other.dataset.stop !== String(stop.id))
@@ -275,7 +277,8 @@ function useDrag({ board, box, onHeld, onDrop }: DragProps) {
       return { truck: Number(cell.dataset.truck) || null, position }
     }
     const move = (now: globalThis.PointerEvent) => {
-      const [dx, dy] = [now.clientX - startX, now.clientY - startY]
+      ;[x, y] = [now.clientX, now.clientY]
+      const [dx, dy] = [x - startX, y - startY]
       if (!ghost) {
         if (Math.hypot(dx, dy) < 6) return
         if (isTouch) return end()
@@ -283,14 +286,24 @@ function useDrag({ board, box, onHeld, onDrop }: DragProps) {
       }
       now.preventDefault()
       ghost!.style.translate = `${dx}px ${dy}px`
-      const found = over(now.clientX, now.clientY)
-      if (found && (found.truck !== goal.truck || found.position !== goal.position)) {
-        goal = found
-        onHeld({ stop, goal, by: 'pointer' })
-      }
+      show()
     }
+    const show = () => {
+      const found = over()
+      if (!found || (found.truck === goal.truck && found.position === goal.position)) return
+      goal = found
+      onHeld({ stop, goal, by: 'pointer' })
+    }
+    // Near the upper or lower edge the page moves along, so that every truck can be reached.
+    const rolling = setInterval(() => {
+      const step = y > innerHeight - 50 ? 12 : y < 50 ? -12 : 0
+      if (!ghost || !step) return
+      scrollBy(0, step)
+      show()
+    }, 16)
     const end = () => {
       clearTimeout(waiting)
+      clearInterval(rolling)
       removeEventListener('pointermove', move)
       removeEventListener('pointerup', drop)
       removeEventListener('pointercancel', end)
@@ -304,7 +317,8 @@ function useDrag({ board, box, onHeld, onDrop }: DragProps) {
       setTimeout(() => removeEventListener('click', stopClick, { capture: true }), 50)
     }
     const drop = (last: globalThis.PointerEvent) => {
-      const found = ghost && over(last.clientX, last.clientY)
+      ;[x, y] = [last.clientX, last.clientY]
+      const found = ghost && over()
       end()
       if (found) onDrop(stop, found)
     }

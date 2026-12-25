@@ -2,35 +2,56 @@
 
 import random
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import timedelta
-from threading import Barrier
+from threading import Barrier, BrokenBarrierError
+from time import sleep
+from typing import Any
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import Select, create_engine, select, text
 from sqlalchemy.exc import IntegrityError
 
+from app.core.database import Role, address
 from app.models import Hold, Order, OrderState, Refusal, StockDay
-from app.services.booking import book_plan
+from app.services import stock
+from app.services.booking import book_plan, book_quote
 from app.services.catalog import load_catalog
-from app.services.context import SYSTEM, CompanyFacts, work_in
+from app.services.checks import differences
+from app.services.context import SYSTEM, Actor, CompanyFacts, work_in
 from app.services.holds import release_expired
+from app.services.office_orders import make_quote
 from app.services.orders import NotFree
 from app.services.stock import shortages, uses_for
 from app.services.workspaces import move_clock
 from tests.helpers import book, get_order, pieces_only, saturday, save_plan, stock_differs
 
 CUSTOMERS = 50
+RAVI = {"name": "Ravi Menon", "email": "ravi.menon@example.com", "phone": "(619) 555-0188"}
 
 
-def everybody_books(company: CompanyFacts, codes: list[str]) -> list[str]:
+@pytest.fixture
+def slow_look(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A moment passes between looking and writing, like on a busy server. Without it a missing lock would only show up by luck."""
+    look = stock._missing
+
+    def slowly(*facts: Any) -> list[stock.Shortage]:
+        sleep(0.02)
+        return look(*facts)
+
+    monkeypatch.setattr(stock, "_missing", slowly)
+
+
+def everybody_books(company: CompanyFacts, codes: list[str], work: Callable[[CompanyFacts, Actor, str], str] = book_plan) -> list[str]:
     """All customers press the button at the same moment. Returns "booked", "not free" or the name of an error for each."""
     start = Barrier(len(codes))
 
     def one(code: str) -> str:
         start.wait()
         try:
-            book_plan(company, SYSTEM, code)
+            work(company, SYSTEM, code)
             return "booked"
         except NotFree:
             return "not free"
@@ -41,6 +62,7 @@ def everybody_books(company: CompanyFacts, codes: list[str]) -> list[str]:
         return list(crowd.map(one, codes))
 
 
+@pytest.mark.usefixtures("slow_look")
 def test_50_customers_at_once_never_get_more_tents_than_we_own(company: CompanyFacts) -> None:
     """The most important promise: the last tents go to exactly as many customers as there are tents."""
     with work_in(company) as ctx:
@@ -79,6 +101,67 @@ def test_without_the_lock_the_check_constraint_still_refuses(company: CompanyFac
     book(company, pieces_only(day, {"tent-40x80": 1}))
     with pytest.raises(IntegrityError, match="never_more_than_owned"), work_in(company) as ctx:
         ctx.db.execute(text("UPDATE stock_day SET booked = owned + 1"))
+
+
+def test_two_people_look_at_the_last_tent_at_the_same_moment(company: CompanyFacts, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The same race without any luck: whoever has looked waits half a second for the other one before anything is written.
+
+    With the lock the second person cannot even look, so the first one goes on alone. Without it both have seen a free tent.
+    """
+    with work_in(company) as ctx:
+        day, owned = saturday(ctx), load_catalog(ctx).items["tent-40x60"].owned
+        others = save_plan(ctx, pieces_only(day, {"tent-40x60": owned - 1}))
+        codes = [make_quote(ctx, pieces_only(day, {"tent-40x60": 1}), RAVI).code for _ in range(2)]
+    book_plan(company, SYSTEM, others)
+    look, both = stock._missing, Barrier(2)
+
+    def together(*facts: Any) -> list[stock.Shortage]:
+        with suppress(BrokenBarrierError):
+            both.wait(0.5)
+        return look(*facts)
+
+    monkeypatch.setattr(stock, "_missing", together)
+    assert Counter(everybody_books(company, codes, book_quote)) == {"booked": 1, "not free": 1}
+    with work_in(company) as ctx:
+        assert differences(ctx) == []
+
+
+@pytest.mark.usefixtures("slow_look")
+def test_with_only_the_lock_gone_50_customers_still_cannot_overbook(company: CompanyFacts, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the lock many read the same old number. The check constraint turns the ones who are too late away."""
+    original = Select.with_for_update
+    monkeypatch.setattr(Select, "with_for_update", lambda self, **how: self if how.get("of") is StockDay else original(self, **how))
+    with work_in(company) as ctx:
+        day, owned = saturday(ctx), load_catalog(ctx).items["tent-40x60"].owned
+        first = save_plan(ctx, pieces_only(day, {"heater": 1}))
+        codes = [save_plan(ctx, pieces_only(day, {"tent-40x60": 1})) for _ in range(CUSTOMERS)]
+    book_plan(company, SYSTEM, first)
+    results = Counter(everybody_books(company, codes))
+    assert set(results) <= {"booked", "not free", "IntegrityError"}, results
+    assert results["booked"] == owned
+    with work_in(company) as ctx:
+        assert differences(ctx) == []
+
+
+@pytest.mark.usefixtures("slow_look")
+def test_with_only_the_check_constraint_gone_50_customers_still_cannot_overbook(company: CompanyFacts) -> None:
+    """The lock alone is enough, too. Both together protect against a mistake in one of them."""
+    with work_in(company) as ctx:
+        day, owned = saturday(ctx), load_catalog(ctx).items["tent-40x60"].owned
+        codes = [save_plan(ctx, pieces_only(day, {"tent-40x60": 1})) for _ in range(CUSTOMERS)]
+    owner = create_engine(address(Role.OWNER))
+    rule = "ck_stock_day_never_more_than_owned"
+    with owner.begin() as connection:
+        connection.execute(text(f"ALTER TABLE stock_day DROP CONSTRAINT {rule}"))
+    try:
+        results = Counter(everybody_books(company, codes))
+    finally:
+        with owner.begin() as connection:
+            connection.execute(text(f"ALTER TABLE stock_day ADD CONSTRAINT {rule} CHECK (held + booked + repair <= owned + partner)"))
+        owner.dispose()
+    assert results == {"booked": owned, "not free": CUSTOMERS - owned}
+    with work_in(company) as ctx:
+        assert differences(ctx) == []
 
 
 def test_a_second_click_finds_the_first_order(company: CompanyFacts) -> None:
