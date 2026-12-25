@@ -8,7 +8,7 @@ from urllib.parse import unquote
 
 import pytest
 from PIL import Image
-from sqlalchemy import select
+from sqlalchemy import create_engine, select
 
 from app.core.clock import day_text, first_saturday
 from app.core.errors import AppError
@@ -97,6 +97,15 @@ def test_a_page_that_does_not_exist_is_a_friendly_page(visitor: Someone) -> None
         page = open_page(visitor, path, 404)
         assert "This page is not on the plan." in page.words(), path
         assert page.meta["robots"] == "noindex"
+
+
+def test_a_stopped_database_gives_a_friendly_page_that_tries_the_same_address_again(visitor: Someone, monkeypatch: pytest.MonkeyPatch) -> None:
+    nowhere = create_engine("postgresql+psycopg://nobody@127.0.0.1:1/nothing", connect_args={"connect_timeout": 1})
+    monkeypatch.setattr("app.core.database.get_engine", lambda role: nowhere)
+    page = open_page(visitor, "/areas", 503)
+    assert "Back in a moment." in page.words()
+    assert "Try again" in page.words()
+    assert "Back to the first page" not in page.words()
 
 
 def test_only_a_company_that_wants_it_is_listed(company: CompanyFacts, visitor: Someone, set_env: Callable[..., None]) -> None:

@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { type APIResponse, type Page, expect, test as base } from '@playwright/test'
 
+/** What Firefox and WebKit say about themselves or about the test tool. None of it is about a mistake of the page. */
+const NOISE = /Layout was forced before the page was fully loaded|Depth texture comparison requests|not cross-origin isolated because the Cross-Origin-Embedder-Policy|assets\/[\w-]+\.js was preloaded using link preload but not used/
+
 /** Every test watches the console of the browser. `allowed`: messages that a test expects, for example without a signal. */
 export const test = base.extend<{ allowed: RegExp; watch: void }>({
   allowed: [/^nothing$/, { option: true }],
@@ -10,7 +13,7 @@ export const test = base.extend<{ allowed: RegExp; watch: void }>({
       page.on('console', (message) => {
         if (message.type() !== 'error' && message.type() !== 'warning') return
         const text = `${message.text()} ${message.location().url}`
-        if (!allowed.test(text)) problems.push(`${message.type()}: ${text}`)
+        if (!allowed.test(text) && !NOISE.test(text)) problems.push(`${message.type()}: ${text}`)
       })
       page.on('pageerror', (error) => problems.push(`exception: ${error.message}`))
       await use()

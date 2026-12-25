@@ -1,6 +1,8 @@
 /* The planner: a blue sheet to work on, and a column of paper with everything that follows from it */
 
 .workbench { display: grid; grid-template-columns: minmax(0, 1fr) clamp(22.5rem, 28.5vw, 29rem); height: max(40rem, calc(100svh - 5.9rem - var(--tour, 0rem))); color: var(--on-sheet); }
+/* Its ground is much larger than the window, and it must not catch the touches of the page around it. */
+.work-sheet { overflow: hidden; }
 .bench { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .bench-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.6rem; padding: 0.1rem 1.4rem 0.75rem var(--edge); }
 .plan-sentence p { font-size: clamp(1.2rem, 1.5vw, 1.72rem); line-height: 1.65; letter-spacing: -0.006em; }
@@ -119,7 +121,7 @@
 .piece-numbers button[aria-pressed='true'] { background: var(--butter); border-color: var(--ink); color: var(--ink); font-weight: 700; }
 .piece-numbers button.is-marked { border-color: var(--tomato-dark); color: var(--tomato-dark); box-shadow: inset 0 0 0 1px var(--tomato-dark); }
 
-.chosen { position: sticky; top: -0.4rem; z-index: 1; margin: 0 -1.15rem; padding: 0.7rem 1.15rem 0.9rem; background: var(--butter-soft); border-bottom: var(--rule) solid var(--ink); }
+.chosen { margin: -0.4rem -1.15rem 0; padding: 0.7rem 1.15rem 0.9rem; background: var(--butter-soft); border-bottom: var(--rule) solid var(--ink); }
 .chosen header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; }
 .chosen h2 { font-size: 1.5rem; }
 .chosen-tools { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
@@ -190,7 +192,7 @@
   .bench-messages + .versions { border-top: 0; }
   .versions label { padding-inline: 0.5rem; }
   .tab-panel { flex: none; overflow: visible; min-height: 14rem; padding-inline: var(--edge); }
-  .chosen { position: static; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
+  .chosen { margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
   .chosen-tools button, .piece-count .step { min-height: 2.4rem; }
   .piece-count .step { width: 2.4rem; height: 2.4rem; }
   .piece-numbers button { min-width: 2rem; height: 2rem; }

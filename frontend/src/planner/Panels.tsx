@@ -1,6 +1,6 @@
 /** The paper beside the drawing: versions, pieces, prices and the details of the event. */
 
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type Answers, type Version, roundDollars } from '@/api/plans'
 import { PlanDrawing } from '@/components/PlanDrawing'
@@ -106,8 +106,11 @@ interface ChosenProps {
 
 /** Everything about the chosen piece, also for people who cannot drag. */
 export function ChosenPiece({ piece, items, name, alone, onAlone, onChange, onMove, onTurn, onCopy, onRemove, onClose }: ChosenProps) {
+  const card = useRef<HTMLElement>(null)
+  // The card is the first thing in the panel. After another choice in the drawing it has to be in sight again.
+  useEffect(() => { card.current?.parentElement?.scrollTo(0, 0) }, [piece.id])
   return (
-    <section className="chosen" aria-label="Chosen piece">
+    <section ref={card} className="chosen" aria-label="Chosen piece">
       <header>
         <h2>{name}</h2>
         <button type="button" className="close" aria-label="Done with this piece" onClick={onClose}>×</button>

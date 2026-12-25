@@ -34,3 +34,10 @@ test('signing out leaves nothing on the phone', async () => {
   await forgetAll()
   expect(await readAll()).toEqual({ kept: null, line: [] })
 })
+
+test('a photo comes back as it was', async () => {
+  await keepLine([report(1, { picture: new Blob(['a picture'], { type: 'image/jpeg' }) })], [])
+  const { picture } = (await readAll()).line[0]!
+  expect(picture!.type).toBe('image/jpeg')
+  expect(await picture!.text()).toBe('a picture')
+})

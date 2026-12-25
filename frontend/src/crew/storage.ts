@@ -34,19 +34,30 @@ async function change(work: (facts: IDBObjectStore, line: IDBObjectStore) => voi
   })
 }
 
+/** A private window of Safari refuses to store a Blob, but it takes the same picture as plain bytes. */
+type Kept = Omit<Report, 'picture'> & { picture?: { type: string; bytes: ArrayBuffer } }
+async function pack({ picture, ...report }: Report): Promise<Kept> {
+  return picture ? { ...report, picture: { type: picture.type, bytes: await picture.arrayBuffer() } } : report
+}
+const unpack = ({ picture, ...report }: Kept): Report => (picture ? { ...report, picture: new Blob([picture.bytes], { type: picture.type }) } : report)
+
 export async function readAll(): Promise<Stored> {
   const all = (await open()).transaction(['facts', 'line'])
-  const [kept, line] = await Promise.all([done(all.objectStore('facts').get('day') as IDBRequest<StoredDay | undefined>), done(all.objectStore('line').getAll() as IDBRequest<Report[]>)])
-  return { kept: kept ?? null, line: line.sort((a, b) => a.seq - b.seq) }
+  const [kept, line] = await Promise.all([done(all.objectStore('facts').get('day') as IDBRequest<StoredDay | undefined>), done(all.objectStore('line').getAll() as IDBRequest<Kept[]>)])
+  return { kept: kept ?? null, line: line.map(unpack).sort((a, b) => a.seq - b.seq) }
 }
 
 export const keepDay = (kept: StoredDay | null) => change((facts) => { if (kept) facts.put(kept, 'day'); else facts.delete('day') })
 
 /** Writes the changed reports and removes the ones that are not in the line any more. */
-export const keepLine = (line: Report[], before: Report[]) => change((_, store) => {
+export async function keepLine(line: Report[], before: Report[]): Promise<void> {
   const now = new Set(line.map((report) => report.key))
-  for (const report of line) if (!before.includes(report)) store.put(report)
-  for (const report of before) if (!now.has(report.key)) store.delete(report.key)
-})
+  // The pictures are read first, because a transaction ends as soon as it has to wait for something else.
+  const changed = await Promise.all(line.filter((report) => !before.includes(report)).map(pack))
+  await change((_, store) => {
+    for (const report of changed) store.put(report)
+    for (const report of before) if (!now.has(report.key)) store.delete(report.key)
+  })
+}
 
 export const forgetAll = () => change((facts, line) => { facts.clear(); line.clear() })

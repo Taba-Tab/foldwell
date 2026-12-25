@@ -220,3 +220,32 @@ test('the whole plan is visible, however large the event is', async ({ page }) =
     expect(Math.abs(sheet!.width - room!.width)).toBeLessThan(3)
   }
 })
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true })
+
+  test('everything around the drawing answers to a finger', async ({ page }) => {
+    await draw(page, '/plan?guests=120')
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    await expect(page.getByRole('link', { name: 'Event ideas' })).toBeVisible()
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    const price = await block(page).locator('.cell-price').textContent()
+    await page.locator('.versions label', { hasText: 'Full' }).tap()
+    await expect(block(page).locator('.cell-price')).not.toHaveText(price!)
+    await page.getByRole('tab', { name: 'Add' }).tap()
+    await expect(page.getByRole('tabpanel')).toContainText('Patio heater')
+    await page.getByRole('button', { name: '10 guests more' }).tap()
+    await expect(block(page)).toContainText('130')
+    await page.getByRole('link', { name: 'Take the two-minute tour' }).tap()
+    await expect(page).toHaveURL(/\/tour$/)
+  })
+
+  test('a finger chooses a piece first and moves it afterwards', async ({ page }) => {
+    await draw(page, '/plan?guests=120')
+    const table = page.locator('.work-sheet .piece[aria-label^="Round table"]').first()
+    await table.tap()
+    await expect(page.getByRole('region', { name: 'Chosen piece' })).toBeVisible()
+    await page.getByRole('button', { name: 'Remove', exact: true }).tap()
+    await expect(page.getByRole('region', { name: 'Chosen piece' })).toHaveCount(0)
+  })
+})

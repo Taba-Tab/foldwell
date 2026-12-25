@@ -116,7 +116,8 @@ export function timeline(lanes: Lane[], label: string): HTMLElement {
 
   new ResizeObserver(([entry]) => {
     const width = Math.floor(entry!.contentRect.width)
-    if (width && width !== known) paint(known = width)
+    // One frame later: a new drawing changes the size of the box, and the observer must not run into itself.
+    if (width && width !== known) requestAnimationFrame(() => { if (width !== known) paint(known = width) })
   }).observe(box)
   return el('figure', 'timeline', ...(isCrowd ? [legend(lanes, rows.length)] : []), box, asTable(lanes))
 }

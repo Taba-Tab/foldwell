@@ -79,7 +79,7 @@ def manifest() -> dict[str, Any]:
 
 
 # Every page needs these two at once. All others wait until a letter needs them.
-FIRST_FONTS = re.compile(r"/(headline-latin|hanken-grotesk-latin-wght-normal)-[^/]+\.woff2$")
+FIRST_FONTS = re.compile(r"/(headline-latin(?!-ext)|hanken-grotesk-latin-wght-normal)-[^/]+\.woff2$")
 
 
 def assets(entry: str) -> dict[str, list[str]]:
@@ -189,6 +189,7 @@ def error_page(request: Request, status: int, message: str, number: str) -> str:
     titles = {404: "This page is not on the plan.", 503: "Back in a moment."}
     facts = base(request, Business(), "src/site/site.ts") | NORMAL
     facts |= {"title": titles.get(status, "That did not work."), "status": status, "message": message, "number": number}
+    facts["again"] = request.method == "GET" and status >= 500
     return TEMPLATES.get_template("error.html").render(facts)
 
 
