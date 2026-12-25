@@ -132,6 +132,10 @@ export function start(): void {
       soon()
     })
   }
+  // Somebody may have been faster than this script, and some browsers keep the words of the last visit.
+  const { kind, guests, event_date, zip } = plan.answers
+  if (input('kind').value !== kind || Number(input('guests').value) !== guests || input('date').value !== event_date || input('zip').value !== zip) soon()
+
   document.addEventListener('light', (event) => {
     const mode = (event as CustomEvent<Mode>).detail
     stage?.setMode(mode)

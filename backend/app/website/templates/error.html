@@ -4,7 +4,7 @@
 <section class="error-page">
   <h1>{{ title }}</h1>
   <p class="lead">{{ message }}</p>
-  {% if again %}
+  {% if again is defined and again %}
   <p><a class="button" href="">Try again</a> <a class="plain-link" href="{{ phone_link }}">Call {{ business.phone }}</a></p>
   {% else %}
   <p><a class="button" href="/">Back to the first page</a> <a class="plain-link" href="/contact">Tell us what you were looking for</a></p>

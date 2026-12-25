@@ -135,9 +135,9 @@ class Claude:
     def client(self) -> anthropic.Anthropic:
         """Opened by the first call. So a missing key is a problem of that call and never stops the app.
 
-        The package finds ANTHROPIC_API_KEY or the login of "ant auth login" by itself.
+        Without a key in the settings the package finds the environment variable ANTHROPIC_API_KEY or the login of "ant auth login" by itself.
         """
-        client = self._given or anthropic.Anthropic()
+        client = self._given or anthropic.Anthropic(api_key=get_settings().anthropic_api_key.get_secret_value() or None)
         return client.with_options(timeout=get_settings().ai_timeout_seconds, max_retries=TRIES - 1)
 
     # ---------------------------------------------------------------- money

@@ -197,3 +197,8 @@ def test_a_model_without_a_known_price_is_refused(set_env: Callable[..., None]) 
     set_env(AI_MODEL="claude-of-tomorrow")
     with pytest.raises(ValueError, match="its price is unknown"):
         Claude()
+
+
+def test_the_key_may_stand_in_the_settings(set_env: Callable[..., None]) -> None:
+    set_env(ANTHROPIC_API_KEY="a-key-for-this-test")
+    assert Claude().client.api_key == "a-key-for-this-test"

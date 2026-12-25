@@ -12,6 +12,7 @@ from app.adapters.files import get_files
 from app.core.clock import utc_now
 from app.core.database import Role, open_session
 from app.core.errors import AppError
+from app.core.settings import ROOT, Settings
 from app.jobs import handlers
 from app.jobs.queue import HANDLERS
 from app.models import ErrorNote, Job, JobState, MemberRole, Order, SystemNote, Workspace
@@ -146,3 +147,11 @@ def test_a_real_company_starts_empty_with_one_invited_owner(without_demo: None) 
 def test_a_real_company_does_not_start_beside_the_demo() -> None:
     with pytest.raises(AppError, match="DEMO_MODE is on"):
         open_company("Rowan Ellis", "rowan@example.com")
+
+
+def test_the_example_of_the_settings_is_complete() -> None:
+    """Every setting can be found in .env.example, and every line there is a real setting."""
+    lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    named = {found[1].lower() for line in lines if (found := re.match(r"#?([A-Z_]+)=", line))}
+    inside = {"allow_test_clock", "ai_timeout_seconds", "frontend_dist", "vite_dev_url", "worker"}  # for tests, development and measuring
+    assert named == set(Settings.model_fields) - inside

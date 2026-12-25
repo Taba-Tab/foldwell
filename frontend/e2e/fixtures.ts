@@ -42,8 +42,25 @@ export const addDays = (day: string, count: number) => new Date(Date.parse(`${da
 
 /** No problem that axe can find on the page as it is now. Movements have to be over, because a half-visible text has a wrong contrast. */
 export async function accessible(page: Page, name: string): Promise<void> {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))))
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze()
+  await page.evaluate(async () => {
+    for (let calm = 0; calm < 3;) {
+      const running = document.getAnimations().filter((animation) => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+      calm = running.length ? 0 : calm + 1
+      await Promise.all(running.map((animation) => animation.finished.catch(() => null)))
+      await new Promise(requestAnimationFrame)
+    }
+  })
+  const look = () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+  let { violations } = await look().analyze()
+  if (violations.some(({ id }) => id === 'target-size')) {
+    // A bar at the lower edge always covers half of some button. Only what stays too small after scrolling is a mistake.
+    await page.evaluate(() => scrollBy(0, 160))
+    const small = new Set((await new AxeBuilder({ page }).withRules('target-size').analyze()).violations.flatMap(({ nodes }) => nodes.map((node) => node.target.join(' '))))
+    violations = violations
+      .map((one) => (one.id === 'target-size' ? { ...one, nodes: one.nodes.filter((node) => small.has(node.target.join(' '))) } : one))
+      .filter(({ nodes }) => nodes.length)
+    await page.evaluate(() => scrollBy(0, -160))
+  }
   const problems = violations.map(({ id, help, nodes }) => `${id}: ${help}\n${nodes.slice(0, 4).map((node) => `    ${node.target.join(' ')}  ${node.failureSummary?.split('\n')[1] ?? ''}`).join('\n')}`)
   expect(problems, `accessibility of ${name}`).toEqual([])
 }

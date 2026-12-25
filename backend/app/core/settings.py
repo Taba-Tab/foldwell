@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     stripe_secret_key: SecretStr = SecretStr("")
     stripe_webhook_secret: SecretStr = SecretStr("")
     ai_provider: Literal["rules", "claude"] = "rules"
+    # Empty: the package looks for the login of "ant auth login" or for an environment variable with this name.
+    anthropic_api_key: SecretStr = SecretStr("")
     ai_model: str = "claude-opus-5-6"
     ai_monthly_limit_usd: float = 10.0
     ai_timeout_seconds: float = 40.0

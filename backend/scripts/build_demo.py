@@ -8,6 +8,7 @@ from time import perf_counter
 from sqlalchemy import func, select
 
 from app.core.logs import set_up_logs
+from app.core.settings import get_settings
 from app.models import Order
 from app.services.context import work_in
 from app.services.demo import build_company
@@ -15,6 +16,9 @@ from app.services.demo import build_company
 
 def main() -> None:
     set_up_logs()
+    if not get_settings().demo_mode:
+        print("DEMO_MODE is off. The real company stays as it is.")
+        return
     start = perf_counter()
     company = build_company()
     with work_in(company) as ctx:
