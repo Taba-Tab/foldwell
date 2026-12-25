@@ -65,7 +65,7 @@ def tent(width: int, length: int, price: str, owned: int, weight: float, volume:
         price,
         owned,
         f"{width} × {length} ft, {width * length:,} sq ft",
-        (length, width, {20: 12.5, 30: 14.5, 40: 16.5}[width]),
+        (length, width, {20: 14, 30: 17, 40: 20.5}[width]),
         weight,
         volume,
         minutes,

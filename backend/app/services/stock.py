@@ -94,9 +94,7 @@ def _missing(ctx: Context, uses: Sequence[Use], free: Mapping[Key, int], event_d
         rank = (max(0, free[(item_id, day)]), day != event_date, day)
         if rank[0] < quantity and (item_id not in worst or rank < worst[item_id][0]):
             worst[item_id] = rank, quantity
-    return [
-        Shortage(item_id, by_id[item_id].code, by_id[item_id].name, quantity, left, day) for item_id, ((left, _, day), quantity) in sorted(worst.items())
-    ]
+    return [Shortage(item_id, by_id[item_id].code, by_id[item_id].name, quantity, left, day) for item_id, ((left, _, day), quantity) in sorted(worst.items())]
 
 
 # ---------------------------------------------------------------- taking and giving back

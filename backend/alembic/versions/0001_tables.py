@@ -181,17 +181,15 @@ def upgrade() -> None:
     )
     op.create_table(
         "event_idea",
+        sa.Column("code", sa.Text(), nullable=False),
         sa.Column("slug", sa.Text(), nullable=False),
-        sa.Column("name", sa.Text(), nullable=False),
-        sa.Column("summary", sa.Text(), nullable=False),
-        sa.Column("story", sa.Text(), nullable=False),
-        sa.Column("tips", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("answers", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("position", sa.BigInteger(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("id", sa.BigInteger(), server_default=sa.text("nextval('entity_ids')"), autoincrement=False, nullable=False),
         sa.ForeignKeyConstraint(["workspace_id"], ["workspace.id"], name=op.f("fk_event_idea_workspace_id")),
         sa.PrimaryKeyConstraint("workspace_id", "id", name=op.f("pk_event_idea")),
+        sa.UniqueConstraint("workspace_id", "code", name=op.f("uq_event_idea_workspace_id_code")),
         sa.UniqueConstraint("workspace_id", "slug", name=op.f("uq_event_idea_workspace_id_slug")),
     )
     op.create_table(
@@ -274,12 +272,8 @@ def upgrade() -> None:
     op.create_table(
         "page_text",
         sa.Column("key", sa.Text(), nullable=False),
-        sa.Column("page", sa.Text(), nullable=False),
-        sa.Column("label", sa.Text(), nullable=False),
-        sa.Column("kind", sa.Text(), nullable=False),
-        sa.Column("published", sa.Text(), nullable=False),
+        sa.Column("published", sa.Text(), nullable=True),
         sa.Column("draft", sa.Text(), nullable=True),
-        sa.Column("position", sa.BigInteger(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("id", sa.BigInteger(), server_default=sa.text("nextval('entity_ids')"), autoincrement=False, nullable=False),
         sa.ForeignKeyConstraint(["workspace_id"], ["workspace.id"], name=op.f("fk_page_text_workspace_id")),
@@ -316,19 +310,6 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("workspace_id", "id", name=op.f("pk_price_rule")),
         sa.UniqueConstraint("workspace_id", "code", name=op.f("uq_price_rule_workspace_id_code")),
     )
-    op.create_table(
-        "question",
-        sa.Column("text", sa.Text(), nullable=False),
-        sa.Column("answer", sa.Text(), nullable=False),
-        sa.Column("sources", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
-        sa.Column("state", sa.Text(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("workspace_id", sa.Uuid(), nullable=False),
-        sa.Column("id", sa.BigInteger(), server_default=sa.text("nextval('entity_ids')"), autoincrement=False, nullable=False),
-        sa.ForeignKeyConstraint(["workspace_id"], ["workspace.id"], name=op.f("fk_question_workspace_id")),
-        sa.PrimaryKeyConstraint("workspace_id", "id", name=op.f("pk_question")),
-    )
-    op.create_index("ix_question_state", "question", ["workspace_id", "state"], unique=False)
     op.create_table(
         "request_key",
         sa.Column("action", sa.Text(), nullable=False),
@@ -396,18 +377,20 @@ def upgrade() -> None:
     )
     op.create_table(
         "zone",
+        sa.Column("code", sa.Text(), nullable=False),
         sa.Column("slug", sa.Text(), nullable=False),
         sa.Column("name", sa.Text(), nullable=False),
         sa.Column("zips", postgresql.ARRAY(sa.Text()), nullable=False),
         sa.Column("price", sa.Numeric(precision=12, scale=2), nullable=False),
         sa.Column("drive_minutes", sa.BigInteger(), nullable=False),
-        sa.Column("content", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("plan", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("position", sa.BigInteger(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("id", sa.BigInteger(), server_default=sa.text("nextval('entity_ids')"), autoincrement=False, nullable=False),
         sa.CheckConstraint("price >= 0", name=op.f("ck_zone_price")),
         sa.ForeignKeyConstraint(["workspace_id"], ["workspace.id"], name=op.f("fk_zone_workspace_id")),
         sa.PrimaryKeyConstraint("workspace_id", "id", name=op.f("pk_zone")),
+        sa.UniqueConstraint("workspace_id", "code", name=op.f("uq_zone_workspace_id_code")),
         sa.UniqueConstraint("workspace_id", "slug", name=op.f("uq_zone_workspace_id_slug")),
     )
     op.create_table(
@@ -1005,6 +988,21 @@ def upgrade() -> None:
     )
     op.create_index("ix_photo_order", "photo", ["workspace_id", "order_id"], unique=False)
     op.create_table(
+        "question",
+        sa.Column("text", sa.Text(), nullable=False),
+        sa.Column("answer", sa.Text(), nullable=False),
+        sa.Column("sources", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("state", sa.Text(), nullable=False),
+        sa.Column("inquiry_id", sa.BigInteger(), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("workspace_id", sa.Uuid(), nullable=False),
+        sa.Column("id", sa.BigInteger(), server_default=sa.text("nextval('entity_ids')"), autoincrement=False, nullable=False),
+        sa.ForeignKeyConstraint(["workspace_id", "inquiry_id"], ["inquiry.workspace_id", "inquiry.id"], name=op.f("fk_question_workspace_id_inquiry_id")),
+        sa.ForeignKeyConstraint(["workspace_id"], ["workspace.id"], name=op.f("fk_question_workspace_id")),
+        sa.PrimaryKeyConstraint("workspace_id", "id", name=op.f("pk_question")),
+    )
+    op.create_index("ix_question_state", "question", ["workspace_id", "state"], unique=False)
+    op.create_table(
         "refund",
         sa.Column("order_id", sa.BigInteger(), nullable=False),
         sa.Column("payment_id", sa.BigInteger(), nullable=False),
@@ -1059,6 +1057,8 @@ def downgrade() -> None:
     op.drop_table("damage")
     op.drop_index("ix_refund_order", table_name="refund")
     op.drop_table("refund")
+    op.drop_index("ix_question_state", table_name="question")
+    op.drop_table("question")
     op.drop_index("ix_photo_order", table_name="photo")
     op.drop_table("photo")
     op.drop_index("ix_open_point_open", table_name="open_point")
@@ -1123,8 +1123,6 @@ def downgrade() -> None:
     op.drop_table("sign_in_link")
     op.drop_table("setting")
     op.drop_table("request_key")
-    op.drop_index("ix_question_state", table_name="question")
-    op.drop_table("question")
     op.drop_table("price_rule")
     op.drop_index("ix_plan_code", table_name="plan")
     op.drop_table("plan")

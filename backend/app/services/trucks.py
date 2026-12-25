@@ -43,7 +43,7 @@ class StopFacts:
 
     @property
     def place(self) -> str:
-        return self.zone.slug if self.zone else WAREHOUSE
+        return self.zone.code if self.zone else WAREHOUSE
 
     @property
     def is_pickup(self) -> bool:

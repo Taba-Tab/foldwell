@@ -9,6 +9,7 @@ import shutil
 import tempfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from time import sleep
 
 import psycopg
 import pytest
@@ -44,9 +45,21 @@ def owner_connection(name: str = "") -> psycopg.Connection:
     return psycopg.connect(url.render_as_string(hide_password=False), autocommit=True, application_name=name or "foldwell tests")
 
 
+def drop(connection: psycopg.Connection, name: str) -> None:
+    """PostgreSQL may be tidying up this database at the same moment. Nobody but itself may stop that, so we wait until it is done."""
+    for pause in (0.2, 0.5, 1, 2, 4, 0):
+        try:
+            connection.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+            return
+        except psycopg.errors.InsufficientPrivilege:
+            if not pause:
+                raise
+            sleep(pause)
+
+
 def recreate(name: str, template: str = "template1") -> None:
     with owner_connection() as connection:
-        connection.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+        drop(connection, name)
         connection.execute(sql.SQL("CREATE DATABASE {} TEMPLATE {}").format(sql.Identifier(name), sql.Identifier(template)))
 
 
@@ -84,7 +97,7 @@ def drop_lost_databases() -> None:
         living = {name for (name,) in connection.execute("SELECT application_name FROM pg_stat_activity WHERE application_name LIKE 'foldwell run %'")}
         for (name,) in connection.execute("SELECT datname FROM pg_database WHERE datname LIKE 'foldwell\\_test\\_%'").fetchall():
             if f"foldwell run {name.split('_')[2]}" not in living:
-                connection.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+                drop(connection, name)
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -108,7 +121,7 @@ def database() -> Iterator[None]:
     yield
     forget_engines()
     with owner_connection() as connection:
-        connection.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(DATABASE)))
+        drop(connection, DATABASE)
     shutil.rmtree(FILES, ignore_errors=True)
 
 

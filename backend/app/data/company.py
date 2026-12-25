@@ -8,9 +8,11 @@ from decimal import Decimal
 from itertools import combinations
 
 from app.data.catalog import ALWAYS_SET_UP, GROUPS, ITEMS
+from app.data.guide import ARTICLES
 from app.data.places import PLACES, driving_minutes
+from app.data.website import IDEAS
 from app.domain.prices import PriceRules
-from app.models import DrivingTime, Item, ItemGroup, Member, MemberRole, PriceRule, Truck, Zone
+from app.models import DrivingTime, EventIdea, GuideArticle, Item, ItemGroup, Member, MemberRole, PriceRule, Truck, Zone
 from app.services.company_settings import PRICE_FACTS
 from app.services.context import Context
 
@@ -31,6 +33,8 @@ def write_basics(ctx: Context) -> None:
     write_items(ctx)
     write_places(ctx)
     write_prices(ctx)
+    write_ideas(ctx)
+    write_guide(ctx)
     ctx.db.add_all(
         Truck(workspace_id=ctx.workspace_id, name=name, volume_cuft=volume, weight_lb=weight, position=i) for i, (name, volume, weight) in enumerate(TRUCKS)
     )
@@ -68,15 +72,33 @@ def write_items(ctx: Context) -> None:
 def write_places(ctx: Context) -> None:
     ctx.db.add_all(
         Zone(
-            workspace_id=ctx.workspace_id, slug=place.slug, name=place.name, zips=place.zips, price=Decimal(place.price), drive_minutes=place.minutes,
-            content=place.content, position=position,
+            workspace_id=ctx.workspace_id, code=place.slug, slug=place.slug, name=place.name, zips=place.zips, price=Decimal(place.price),
+            drive_minutes=place.minutes, plan=place.content["plan"], position=position,
         )
         for position, place in enumerate(PLACES)
     )  # fmt: skip
-    slugs = ["warehouse", *(place.slug for place in PLACES)]
+    codes = ["warehouse", *(place.slug for place in PLACES)]
     ctx.db.add_all(
-        DrivingTime(workspace_id=ctx.workspace_id, start=start, goal=goal, minutes=driving_minutes(start, goal)) for start, goal in combinations(slugs, 2)
+        DrivingTime(workspace_id=ctx.workspace_id, start=start, goal=goal, minutes=driving_minutes(start, goal)) for start, goal in combinations(codes, 2)
     )
+    ctx.db.flush()
+
+
+def write_ideas(ctx: Context) -> None:
+    ctx.db.add_all(
+        EventIdea(workspace_id=ctx.workspace_id, code=idea.code, slug=idea.slug, answers=idea.answers, position=position) for position, idea in enumerate(IDEAS)
+    )
+    ctx.db.flush()
+
+
+def write_guide(ctx: Context) -> None:
+    ctx.db.add_all(
+        GuideArticle(
+            workspace_id=ctx.workspace_id, slug=article.slug, topic=article.topic, title=article.title, body=article.body.strip(), position=position,
+            updated_at=ctx.now,
+        )
+        for position, article in enumerate(ARTICLES)
+    )  # fmt: skip
     ctx.db.flush()
 
 

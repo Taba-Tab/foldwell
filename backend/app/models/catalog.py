@@ -130,21 +130,28 @@ class Refusal(CompanyRow, Base):
 
 
 class Zone(CompanyRow, Base):
-    """A town the trucks drive to, with its delivery price and the content of its page."""
+    """A town the trucks drive to, with its delivery price and the answers for the plan on its page."""
 
     __tablename__ = "zone"
-    __table_args__ = (company(), UniqueConstraint("workspace_id", "slug"), CheckConstraint("price >= 0", name="price"))
+    __table_args__ = (
+        company(),
+        UniqueConstraint("workspace_id", "code"),
+        UniqueConstraint("workspace_id", "slug"),
+        CheckConstraint("price >= 0", name="price"),
+    )
+    # The code never changes. The slug is the address of the page, and the owner may rename it.
+    code: Mapped[str]
     slug: Mapped[str]
     name: Mapped[str]
     zips: Mapped[list[str]] = mapped_column(ARRAY(Text))
     price: Mapped[Decimal]
     drive_minutes: Mapped[int]
-    content: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    plan: Mapped[dict[str, Any]] = mapped_column(JSONB)
     position: Mapped[int]
 
 
 class DrivingTime(CompanyRow, Base):
-    """Estimated minutes between two places. A place is the slug of a zone or 'warehouse'."""
+    """Estimated minutes between two places. A place is the code of a zone or 'warehouse'."""
 
     __tablename__ = "driving_time"
     __table_args__ = (company(), UniqueConstraint("workspace_id", "start", "goal"))

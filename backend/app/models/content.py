@@ -82,11 +82,15 @@ class Question(CompanyRow, Base):
     """A question from the help page and what happened with it."""
 
     __tablename__ = "question"
-    __table_args__ = (company(), Index("ix_question_state", "workspace_id", "state"))
+    __table_args__ = (company(), link("inquiry_id", "inquiry"), Index("ix_question_state", "workspace_id", "state"))
     text: Mapped[str]
     answer: Mapped[str] = mapped_column(default="")
+    # The slugs of the articles that the answer is taken from
     sources: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    # "waiting" while a job looks for an answer, then "answered", "nothing" or "own_order"
     state: Mapped[str]
+    # The message to the office, when the visitor has passed the question on to a person
+    inquiry_id: Mapped[int | None]
     created_at: Mapped[datetime]
 
 
@@ -107,17 +111,15 @@ class AssistantCall(CompanyRow, Base):
 
 
 class PageText(CompanyRow, Base):
-    """One text or picture of the website that the owner can change."""
+    """A text or picture of the website that the owner has changed. The original words are in app/data/website.py."""
 
     __tablename__ = "page_text"
     __table_args__ = (company(), UniqueConstraint("workspace_id", "key"))
+    # The page and the field, for example "home/headline"
     key: Mapped[str]
-    page: Mapped[str]
-    label: Mapped[str]
-    kind: Mapped[str]
-    published: Mapped[str]
+    # Empty until the first draft is published
+    published: Mapped[str | None]
     draft: Mapped[str | None]
-    position: Mapped[int]
 
 
 class PageTextVersion(CompanyRow, Base):
@@ -145,15 +147,13 @@ class OldAddress(CompanyRow, Base):
 
 
 class EventIdea(CompanyRow, Base):
-    """A complete example plan with its own page."""
+    """A complete example plan with its own page. Its texts are website texts like all others."""
 
     __tablename__ = "event_idea"
-    __table_args__ = (company(), UniqueConstraint("workspace_id", "slug"))
+    __table_args__ = (company(), UniqueConstraint("workspace_id", "code"), UniqueConstraint("workspace_id", "slug"))
+    # The code never changes. The slug is the address of the page, and the owner may rename it.
+    code: Mapped[str]
     slug: Mapped[str]
-    name: Mapped[str]
-    summary: Mapped[str]
-    story: Mapped[str]
-    tips: Mapped[list[Any]] = mapped_column(JSONB)
     answers: Mapped[dict[str, Any]] = mapped_column(JSONB)
     position: Mapped[int]
 

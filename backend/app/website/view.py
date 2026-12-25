@@ -16,11 +16,15 @@ from app.core.clock import MONTHS, clock_text, day_text, local
 from app.core.settings import get_settings
 from app.domain.planning.sheet import svg
 from app.domain.prices import dollars
+from app.models import MemberRole
 from app.schemas.plans import PlanDocument
 from app.services.catalog import load_catalog
 from app.services.company_settings import Business
 from app.services.context import Context
+from app.services.page_texts import Words, plain_dollars, words_of
 from app.services.tour import strip
+from app.website import data
+from app.website.markup import formatted
 
 FOLDER = Path(__file__).parent / "templates"
 TEMPLATES = Environment(loader=FileSystemLoader(FOLDER), autoescape=True, undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
@@ -49,6 +53,9 @@ TEMPLATES.filters |= {
     "breakable": breakable,
     "big_price": big_price,
     "dollars": dollars,
+    # $140 instead of $140.00, for prices that the company has set itself
+    "short_price": plain_dollars,
+    "formatted": formatted,
     "day": day_text,
     # Long names of months do not fit into the title block.
     "cell_day": lambda day: re.sub(r"[A-Z][a-z]{5,}", lambda month: month[0][:3], day_text(day)),
@@ -140,8 +147,24 @@ def base(request: Request, business: Business, entry: str) -> dict[str, Any]:
     }
 
 
+def texts(request: Request, ctx: Context, key: str) -> Words:
+    """The words of a page. With ?preview=1 the owner sees the drafts too. For everybody else the sign means nothing."""
+    browser = getattr(request.state, "browser", None)
+    return words_of(ctx, key, request.query_params.get("preview") == "1" and browser is not None and browser.role == MemberRole.OWNER)
+
+
+# What every page may say about itself, and what counts when it does not
+NORMAL: dict[str, Any] = {"title": "", "description": "", "picture": "", "manifest": "", "crumbs": [], "data": [], "is_preview": False}
+
+
 def page(request: Request, ctx: Context, template: str, *, entry: str = "src/site/site.ts", status: int = 200, **values: Any) -> HTMLResponse:
-    facts = base(request, ctx.terms.business, entry) | {"title": "", "description": "", "picture": "", "manifest": "", "crumbs": [], "data": []}
+    facts = base(request, ctx.terms.business, entry) | NORMAL
+    words: Words | None = values.get("t")
+    if words:
+        facts |= {"title": words("title"), "description": words("description"), "is_preview": words.has_drafts}
+    if values.get("crumbs"):
+        values["crumbs"] = [("Home", "/"), *values["crumbs"]]
+        values["data"] = [*values.get("data", []), data.breadcrumbs(values["crumbs"], facts["site_url"])]
     browser = getattr(request.state, "browser", None)
     if browser and "tour" not in values and get_settings().demo_mode:
         facts["tour"] = strip(ctx, browser, request.url.path)
@@ -151,10 +174,8 @@ def page(request: Request, ctx: Context, template: str, *, entry: str = "src/sit
 def error_page(request: Request, status: int, message: str, number: str) -> str:
     """Works without the database, because the database may be the problem."""
     titles = {404: "This page is not on the plan.", 503: "Back in a moment."}
-    facts = base(request, Business(), "src/site/site.ts") | {
-        "title": titles.get(status, "That did not work."), "description": "", "picture": "", "manifest": "", "crumbs": [], "data": [],
-        "status": status, "message": message, "number": number,
-    }  # fmt: skip
+    facts = base(request, Business(), "src/site/site.ts") | NORMAL
+    facts |= {"title": titles.get(status, "That did not work."), "status": status, "message": message, "number": number}
     return TEMPLATES.get_template("error.html").render(facts)
 
 

@@ -56,7 +56,7 @@ PLACES = [
         "window": "Between June and September we build before 11 am. After that it is too hot to carry a tent, for us and for you.",
         "watch": ["Plan one drink tub for every 60 guests", "Put the buffet on the north side of the tent", "Show us trees that are watered from below"],
         "plan": {"kind": "company-picnic", "guests": 160, "ground": "grass"},
-        "plan_text": "A picnic for 160 at long tables under tents, with umbrellas on the high tables.",
+        "plan_text": "A picnic for 160 at long tables under one tent, with umbrellas over the high tables.",
     }),
     PlaceFact("ramona", "Ramona", ["92065"], "190", 48, {
         "summary": "Room for the whole school, and wind that wants respect.",
