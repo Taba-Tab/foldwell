@@ -3,12 +3,13 @@
 import '@/planner/bench.css'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { get, post } from '@/api/client'
+import type { CustomerDetail } from '@/api/company'
 import { type OfficeOrder, addDays } from '@/api/office'
 import { type Answers, type PlanView, dollars } from '@/api/plans'
-import { useSend } from '@/components/data'
+import { Loaded, useRead, useSend } from '@/components/data'
 import { Area, Input, useForm } from '@/components/Fields'
 import { useLight, useMedia } from '@/components/hooks'
 import { ProblemNote, problemOf } from '@/components/Notice'
@@ -116,6 +117,10 @@ function Bench({ first, start }: { first: PlanView; start: QuoteStart }) {
   )
 }
 
+/** With a known customer (?customer=12) name, email and phone are filled in already. */
 export default function NewQuote() {
-  return <QuoteBench start={{}} />
+  const customer = useSearchParams()[0].get('customer')
+  const known = useRead<CustomerDetail>(`/office/customers/${customer}`, { on: Boolean(customer) })
+  if (!customer) return <QuoteBench start={{}} />
+  return <Loaded from={known}>{({ name, email, phone }) => <QuoteBench start={{ name, email, phone }} />}</Loaded>
 }

@@ -10,6 +10,7 @@ from app.core.errors import not_found
 from app.models import Item, Member, StockChange, StockChangeKind
 from app.services.catalog import load_catalog
 from app.services.context import Context
+from app.services.search import bare, words_of
 from app.services.stock import stock_between
 from app.services.stock_changes import lacking, losing_orders
 
@@ -29,8 +30,7 @@ def timeline(ctx: Context, first: date, days: int, group: str = "", text: str = 
     """Items as rows, days as columns. Each cell holds what is free and how many are there at all."""
     catalog, dates = load_catalog(ctx), [first + timedelta(days=i) for i in range(days)]
     items = [item for item in catalog.items.values() if item.is_active and (not group or catalog.group_of(item).slug == group)]
-    if text:
-        items = [item for item in items if text.lower() in item.name.lower()]
+    items = [item for item in items if all(word in bare(item.name) for word in words_of(text))]
     found = stock_between(ctx, [item.id for item in items], first, dates[-1])
     missing = {(lack.item_id, lack.day): lack.missing for lack in lacking(ctx)}
     rows = []

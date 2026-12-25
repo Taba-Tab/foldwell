@@ -52,6 +52,7 @@ body:has(.demo-bar) { --bar: 2.04rem; }
 .list-table tbody th a { font-weight: 660; }
 .list-table tbody th span { display: block; color: var(--ink-soft); font-size: 0.9375rem; }
 .list-table .is-number { text-align: right; white-space: nowrap; }
+.list-table td.numbers { white-space: nowrap; }
 .list-table :is(th, td):last-child { padding-right: 0.3rem; }
 .overdue { display: block; color: var(--tomato-dark); font-size: 0.875rem; font-weight: 650; }
 
@@ -333,6 +334,16 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
 .file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file-button:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 
+/* -------------------------------------------------------------- customers */
+.customer-table td .fine { display: block; }
+.customer-work { display: grid; gap: 2.4rem; min-width: 0; }
+.customer-work h2 { margin-bottom: 0.7rem; }
+.customer-work .inbox-list h3 { font: 680 1.0625rem/1.3 var(--text); letter-spacing: 0; }
+.customer-work .inbox-list h3 a::after { content: ''; position: absolute; inset: 0; }
+.customer-work .inbox-list li { grid-template-columns: 8.2rem minmax(0, 1fr) auto; }
+.contact-form { gap: 0.9rem; margin: 0; padding: 0; }
+.contact-form h2 { margin: 0; }
+
 /* -------------------------------------------------------------- lists from a spreadsheet */
 .import-start { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 2.4rem clamp(2rem, 5vw, 5rem); }
 .import-start h2 { margin-bottom: 0.6rem; }
@@ -439,8 +450,8 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
   .list-table tbody th { grid-column: 1 / -1; order: -1; }
   .list-table td[data-name='Guests'] { text-align: left; }
   .list-table td[data-name='Guests']::after { content: ' guests'; }
-  .list-table td[data-name='State'] { grid-row: 3; grid-column: 1 / span 3; }
-  .list-table :is(td[data-name='Open'], td[data-name='Too much']) { grid-row: 3; grid-column: 4; }
+  .list-table td[data-name='State'] { grid-row: 3; grid-column: 1 / span 2; }
+  .list-table :is(td[data-name='Open'], td[data-name='Too much']) { grid-row: 3; grid-column: 3 / -1; }
   .list-table td[data-name='Day'] { white-space: nowrap; }
   .dossier-side .title-block .cell { padding-inline: 0.65rem; }
   .dossier-side .title-block :is(.cell-date, .cell-scale, .cell-tent) dd { font-size: 0.9688rem; }
@@ -458,6 +469,11 @@ html:has(.save-bar) { scroll-padding-bottom: 6rem; }
   .import-table td[data-name='Line'] { color: var(--ink-soft); }
   .import-table td[data-name='What it does'] { grid-column: 2; }
   .former-lists .list-table td { grid-column: 1 / -1; }
+  .customer-table td[data-name='Contact'] { grid-column: 1 / -1; }
+  .customer-table td[data-name='Events'] { display: none; }
+  .customer-table td[data-name='Latest event'] { grid-row: 3; grid-column: 1 / span 3; }
+  .customer-table td[data-name='Total'] { grid-row: 3; grid-column: 4; }
+  .customer-table td[data-name='Open'] { grid-row: 4; grid-column: 1 / -1; }
   .three-fields { grid-template-columns: minmax(0, 1fr); }
   .save-bar p { flex-basis: 100%; }
   .count-table thead { position: absolute; clip-path: inset(50%); }

@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client'
 
 import { ApiError, get } from '@/api/client'
 
+import { Guard } from './Guard'
 import { ProblemNote, problemOf } from './Notice'
 
 const client = new QueryClient({
@@ -17,7 +18,7 @@ const client = new QueryClient({
 /** Puts a part of the application into the page of the server. */
 export function mount(part: string, content: ReactNode): void {
   const root = document.querySelector<HTMLElement>(`#app[data-part="${part}"]`)
-  if (root) createRoot(root).render(<StrictMode><QueryClientProvider client={client}>{content}</QueryClientProvider></StrictMode>)
+  if (root) createRoot(root).render(<StrictMode><QueryClientProvider client={client}><Guard>{content}</Guard></QueryClientProvider></StrictMode>)
 }
 
 interface Reading {

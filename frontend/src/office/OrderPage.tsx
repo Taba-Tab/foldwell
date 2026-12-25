@@ -137,7 +137,7 @@ function Contact({ order, onEdit }: { order: OfficeOrder; onEdit: () => void }) 
   return (
     <section className="dossier-contact" aria-label="Customer">
       <dl className="plain-facts">
-        <div><dt>Customer</dt><dd>{customer.name}{customer.company_name && <><br />{customer.company_name}</>}</dd></div>
+        <div><dt>Customer</dt><dd><Link to={`/office/customers/${customer.id}`}>{customer.name}</Link>{customer.company_name && <><br />{customer.company_name}</>}</dd></div>
         <div><dt>Phone</dt><dd>{customer.phone ? <a href={`tel:${customer.phone.replace(/[^+\d]/g, '')}`}>{customer.phone}</a> : 'None yet'}</dd></div>
         <div><dt>Email</dt><dd>{customer.email}</dd></div>
         <div><dt>Place</dt><dd>{order.address || 'No address yet'}, on {order.ground}</dd></div>

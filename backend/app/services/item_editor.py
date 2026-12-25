@@ -12,11 +12,13 @@ from sqlalchemy import delete, func, select
 from app.core.errors import AppError, not_found
 from app.domain.planning.pieces import MARKS, NEVER_DRAWN, PATTERNS
 from app.domain.prices import dollars
-from app.models import Activity, Damage, Item, ItemGroup, OldAddress, OrderLine, Refusal, Reservation, ReturnCount, StockChange, StockDay, StoredFile
+from app.models import Damage, Item, ItemGroup, OldAddress, OrderLine, Refusal, Reservation, ReturnCount, StockChange, StockDay, StoredFile
 from app.schemas.office import GroupIn, ItemIn, NewItemIn
 from app.services import addresses
+from app.services.activity import history_of
 from app.services.catalog import Catalog, forget_catalog, load_catalog
 from app.services.context import Context
+from app.services.search import bare, words_of
 from app.website.pictures import picture_of_item
 
 # Columns that have the same name in the form and in the table, and those that have not
@@ -61,10 +63,10 @@ def used_items(ctx: Context, ids: Collection[int]) -> set[int]:
 
 def overview(ctx: Context, text: str = "", group: str = "", with_old: bool = False) -> dict[str, Any]:
     """Items in their groups. Those that we do not rent any more come only when somebody asks for them."""
-    catalog, words = load_catalog(ctx), text.lower().split()
+    catalog, words = load_catalog(ctx), words_of(text)
 
     def fits(item: Item) -> bool:
-        searched = f"{item.name} {item.code} {item.size_text}".lower()
+        searched = bare(f"{item.name} {item.code} {item.size_text}")
         return (item.is_active or with_old) and all(word in searched for word in words)
 
     groups = [
@@ -107,7 +109,7 @@ def detail(ctx: Context, item: Item) -> dict[str, Any]:
         "picture_id": item.picture_id,
         "why_it_stays": why_it_stays(item),
         "is_used": bool(used_items(ctx, [item.id])),
-        "history": history(ctx, item),
+        "history": history_of(ctx, "item", item.id, 20),
     }
 
 
@@ -126,11 +128,6 @@ def choices(ctx: Context) -> dict[str, Any]:
         "patterns": [[code, item.name] for code, item in catalog.items.items() if code in PATTERNS],
         "items": [[code, item.name] for code, item in catalog.items.items() if item.is_active],
     }
-
-
-def history(ctx: Context, item: Item) -> list[dict[str, Any]]:
-    rows = select(Activity).where(Activity.subject == "item", Activity.subject_id == item.id).order_by(Activity.id.desc()).limit(20)
-    return [{"at": one.at.isoformat(), "actor": one.actor, "action": one.action, "old": one.old, "new": one.new} for one in ctx.db.scalars(rows)]
 
 
 # ---------------------------------------------------------------- changes

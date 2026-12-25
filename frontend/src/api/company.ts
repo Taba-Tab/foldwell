@@ -1,5 +1,7 @@
 /** What the server tells about the company itself: items, texts, customers, reports. The same names as in backend/app/services. */
 
+import type { Listed, MessageFacts } from './office'
+
 /** One line of a history, for example a price before and after */
 export interface Change { at: string; actor: string; action: string; old: string; new: string }
 /** A value and its name, for lists to choose from */
@@ -71,4 +73,25 @@ export interface ListDetail extends ListFacts {
   /** Our fields, each with the column of the file that belongs to it */
   fields: { key: string; label: string; is_needed: boolean; column: number | null }[]
   rows: ListRow[]; page: number; pages: number
+}
+
+// ---------------------------------------------------------------- customers
+
+export interface CustomerFields { name: string; company_name: string; email: string; phone: string; kind: string; language: string; note: string }
+
+export interface CustomerPage {
+  count: number; page: number; pages: number
+  customers: (CustomerFields & { id: number; events: number; last: string | null; total: string; open: string })[]
+}
+
+export interface CustomerDetail extends CustomerFields {
+  id: number; since: string; orders: Listed[]; messages: MessageFacts[]; history: Change[]; choices: { kinds: Choice[]; languages: Choice[] }
+}
+
+// ---------------------------------------------------------------- everything that was changed
+
+export interface ActivityPage {
+  count: number; page: number; pages: number; areas: Choice[]; actors: string[]
+  /** `name` and `link` lead to the thing that was changed */
+  lines: (Change & { id: number; name: string; link: string })[]
 }

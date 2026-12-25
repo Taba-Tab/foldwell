@@ -30,6 +30,9 @@ const QuoteFromMessage = lazy(() => import('./QuoteFromMessage'))
 const Catalog = lazy(() => import('./Catalog').then((part) => ({ default: part.Catalog })))
 const Website = lazy(() => import('./Website').then((part) => ({ default: part.Website })))
 const WebsitePage = lazy(() => import('./Website').then((part) => ({ default: part.WebsitePage })))
+const Activity = lazy(() => import('./Activity').then((part) => ({ default: part.Activity })))
+const Customers = lazy(() => import('./Customers').then((part) => ({ default: part.Customers })))
+const Customer = lazy(() => import('./Customers').then((part) => ({ default: part.Customer })))
 const ImportStart = lazy(() => import('./Import').then((part) => ({ default: part.ImportStart })))
 const ImportPage = lazy(() => import('./Import').then((part) => ({ default: part.ImportPage })))
 const Item = lazy(() => import('./Item').then((part) => ({ default: part.Item })))
@@ -54,6 +57,9 @@ function Office() {
               <Route path="trucks" element={<Trucks />} />
               <Route path="stock" element={<Stock />} />
               <Route path="catalog" element={<Catalog isOwner={facts.role === 'owner'} />} />
+              <Route path="customers" element={<Customers />} />
+              <Route path="customers/:id" element={<Customer />} />
+              {facts.role === 'owner' && <Route path="activity" element={<Activity />} />}
               {facts.role === 'owner' && <Route path="catalog/new" element={<NewItem />} />}
               {facts.role === 'owner' && <Route path="catalog/import" element={<ImportStart />} />}
               {facts.role === 'owner' && <Route path="catalog/import/:id" element={<ImportPage />} />}

@@ -1,11 +1,11 @@
 """What the owner sends about the company itself: items, texts, prices, people and imports."""
 
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, field_validator
 
-from app.schemas.orders import Amount, Count, Name, Strict, words
+from app.schemas.orders import Amount, Count, Email, Name, Phone, Strict, words
 from app.schemas.plans import Code
 
 
@@ -54,6 +54,17 @@ class NewItemIn(ItemIn):
     # Nothing means: made from the name
     code: Annotated[str, words(40)] = ""
     owned: Count = 0
+
+
+class CustomerIn(Strict):
+    name: Name
+    company_name: Annotated[str, words(120)] = ""
+    email: Email
+    phone: Phone | Literal[""] = ""
+    kind: Literal["family", "company", "school", "planner"] = "family"
+    language: Literal["en", "es"] = "en"
+    # Only the office reads this.
+    note: Annotated[str, words(1000)] = ""
 
 
 class GroupIn(Strict):

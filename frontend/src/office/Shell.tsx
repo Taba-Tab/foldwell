@@ -7,6 +7,7 @@ import { post } from '@/api/client'
 import type { Today } from '@/api/office'
 import type { Session } from '@/api/orders'
 import { useRead } from '@/components/data'
+import { Guard } from '@/components/Guard'
 
 type Place = [path: string, name: string]
 const DAILY: Place[] = [['/office', 'Today'], ['/office/inbox', 'Inbox'], ['/office/orders', 'Orders'], ['/office/trucks', 'Trucks'], ['/office/stock', 'Stock']]
@@ -54,7 +55,7 @@ export function Shell({ session, children }: { session: Session; children: React
           <button type="button" className="text-button" onClick={() => void signOut()}>Sign out</button>
         </div>
       </header>
-      <div className="desk">{children}</div>
+      <div className="desk"><Guard key={pathname}>{children}</Guard></div>
     </div>
   )
 }

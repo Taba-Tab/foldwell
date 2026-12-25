@@ -5,14 +5,13 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import String, cast, func, select
 
 from app.core.clock import day_text
 from app.core.errors import AppError, not_found
 from app.domain.orders import STATE_WORDS
 from app.domain.prices import ZERO, dollars
 from app.models import (
-    Activity,
     ChangeRequest,
     Customer,
     Inquiry,
@@ -34,6 +33,7 @@ from app.models import (
 from app.schemas.plans import PlanDocument
 from app.services import letters
 from app.services import order_view as view
+from app.services.activity import history_of
 from app.services.booking import cancel_terms
 from app.services.confirm import book
 from app.services.context import Context
@@ -56,6 +56,7 @@ from app.services.orders import (
 from app.services.payments import refundable, request_refund
 from app.services.pricing import date_problem, quote_for
 from app.services.returns import crew_counts
+from app.services.search import fits
 from app.services.stock import reserve
 from app.services.stops import plan_stops, stops_of
 from app.services.trucks import card, crew_of, place_notes, stop_facts
@@ -78,12 +79,7 @@ FILTERS: Mapping[str, tuple[OrderState, ...]] = {
 
 def search(ctx: Context, text: str = "", state: str = "", when: str = "", page: int = 1) -> dict[str, Any]:
     """One page of orders with their open money, found by number, name, email, title or place."""
-    found: Any = (
-        select(Order, Customer.name, Customer.company_name, OrderVersion.total)
-        .outerjoin(Customer, Customer.id == Order.customer_id)
-        .join(OrderVersion, (OrderVersion.order_id == Order.id) & (OrderVersion.number == Order.version))
-    )
-    found = _with_text(found, text.strip())
+    found = _with_text(_with_customer(), text.strip())
     if state == "overdue":
         found = found.where(_is_overdue(ctx))
     elif state == "person":
@@ -97,35 +93,47 @@ def search(ctx: Context, text: str = "", state: str = "", when: str = "", page: 
     else:
         found = found.order_by(Order.created_at.desc(), Order.number.desc())
     count = ctx.db.scalar(select(func.count()).select_from(found.order_by(None).subquery())) or 0
-    rows = ctx.db.execute(found.limit(PAGE).offset((max(page, 1) - 1) * PAGE)).all()
-    money = money_of_many(ctx, [row.Order.id for row in rows])
     return {
         "count": count,
         "page": page,
         "pages": max(1, -(-count // PAGE)),
-        "orders": [
-            view.order_facts(row.Order)
-            | {
-                "customer": row.company_name or row.name or "",
-                "total": str(row.total),
-                "balance": str(money[row.Order.id].balance if row.Order.id in money else ZERO),
-                "is_overdue": row.Order.id in money and view.is_overdue(row.Order, money[row.Order.id], ctx.terms, ctx.today),
-            }
-            for row in rows
-        ],
+        "orders": _lines(ctx, found.limit(PAGE).offset((max(page, 1) - 1) * PAGE)),
     }
 
 
+def orders_of(ctx: Context, customer_id: int) -> list[dict[str, Any]]:
+    """All orders of one customer, the latest event first."""
+    return _lines(ctx, _with_customer().where(Order.customer_id == customer_id).order_by(Order.event_date.desc(), Order.number.desc()))
+
+
+def _with_customer() -> Any:
+    return (
+        select(Order, Customer.name, Customer.company_name, OrderVersion.total)
+        .outerjoin(Customer, Customer.id == Order.customer_id)
+        .join(OrderVersion, (OrderVersion.order_id == Order.id) & (OrderVersion.number == Order.version))
+    )
+
+
+def _lines(ctx: Context, found: Any) -> list[dict[str, Any]]:
+    rows = ctx.db.execute(found).all()
+    money = money_of_many(ctx, [row.Order.id for row in rows])
+    return [
+        view.order_facts(row.Order)
+        | {
+            "customer": row.company_name or row.name or "",
+            "total": str(row.total),
+            "balance": str(money[row.Order.id].balance if row.Order.id in money else ZERO),
+            "is_overdue": row.Order.id in money and view.is_overdue(row.Order, money[row.Order.id], ctx.terms, ctx.today),
+        }
+        for row in rows
+    ]
+
+
 def _with_text(found: Any, text: str) -> Any:
-    if not text:
-        return found
     number = text.upper().removeprefix("F-")
     if number.isdigit():
         return found.where(cast(Order.number, String).startswith(number))
-    parts = [f"%{part.replace('%', '').replace('_', '')}%" for part in text.split()[:5]]
-    for part in parts:
-        found = found.where(or_(*(column.ilike(part) for column in (Order.title, Order.address, Customer.name, Customer.company_name, Customer.email))))
-    return found
+    return found.where(*fits(text, Order.title, Order.address, Customer.name, Customer.company_name, Customer.email))
 
 
 def _is_overdue(ctx: Context) -> Any:
@@ -211,11 +219,6 @@ def _trips_of(trip_ids: list[int]) -> Any:
 def points_of(ctx: Context, order_id: int) -> list[dict[str, Any]]:
     rows = ctx.db.scalars(select(OpenPoint).where(OpenPoint.order_id == order_id).order_by(OpenPoint.solved_at.is_not(None), OpenPoint.id.desc()))
     return [{"id": row.id, "kind": row.kind, "text": row.text, "at": row.created_at.isoformat(), "is_solved": row.solved_at is not None} for row in rows]
-
-
-def history_of(ctx: Context, subject: str, subject_id: int) -> list[dict[str, Any]]:
-    rows = select(Activity).where(Activity.subject == subject, Activity.subject_id == subject_id).order_by(Activity.id.desc()).limit(200)
-    return [{"id": row.id, "at": row.at.isoformat(), "actor": row.actor, "action": row.action, "old": row.old, "new": row.new} for row in ctx.db.scalars(rows)]
 
 
 def _versions(ctx: Context, order_id: int) -> list[dict[str, Any]]:
