@@ -1,8 +1,10 @@
 """Stands around every request: a number, the origin check, size limits, security headers, the cookie and one log line."""
 
+import asyncio
 import json
 from time import perf_counter
 from urllib.parse import urlsplit
+from weakref import WeakKeyDictionary
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -18,6 +20,11 @@ LARGEST_UPLOAD = 9_000_000
 UPLOADS = ("/api/crew/photos", "/api/office/uploads", "/api/office/returns/photos", "/api/office/imports")
 # Signed messages come from another server, without a browser. Their signature is the check.
 FROM_OUTSIDE = "/api/payments/messages/"
+
+
+# Drawing and pricing is pure calculation. Many at once only slow each other down, so a few work and the others wait in line.
+CALCULATIONS = ("/api/plans/draw", "/api/plans/price", "/api/plans/guests")
+AT_ONCE = 3
 
 
 def content_policy() -> str:
@@ -68,6 +75,11 @@ def refusal(scope: Scope, headers: Headers) -> tuple[int, dict[str, object]] | N
 class Gate:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
+        self.lines: WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore] = WeakKeyDictionary()
+
+    def line(self) -> asyncio.Semaphore:
+        """One waiting line per event loop. The server has one loop, but every test client brings its own."""
+        return self.lines.setdefault(asyncio.get_running_loop(), asyncio.Semaphore(AT_ONCE))
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -87,6 +99,9 @@ class Gate:
         stop = refusal(scope, Headers(scope=scope))
         if stop:
             await answer(send_with_headers, *stop)
+        elif scope["path"] in CALCULATIONS:
+            async with self.line():
+                await self.app(scope, receive, send_with_headers)
         else:
             await self.app(scope, receive, send_with_headers)
         route = getattr(scope.get("route"), "path", "-")

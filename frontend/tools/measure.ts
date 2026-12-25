@@ -105,7 +105,7 @@ async function frames(): Promise<void> {
 
 async function answers(): Promise<void> {
   const headers = { 'Content-Type': 'application/json', Origin: SITE }
-  const kinds = ['garden-wedding', 'company-picnic', 'backyard-birthday', 'outdoor-festival', 'business-lunch', 'evening-gala']
+  const kinds = ['garden-wedding', 'company-picnic', 'backyard-birthday', 'school-festival', 'conference-lunch', 'evening-gala']
   const day = new Date(Date.now() + 190 * 86_400_000)
   day.setUTCDate(day.getUTCDate() + ((6 - day.getUTCDay() + 7) % 7))
   const wish = (guests: number, kind = kinds[0]!) => ({ kind, guests, event_date: day.toISOString().slice(0, 10), zip: '92024' })
@@ -124,6 +124,7 @@ async function answers(): Promise<void> {
   report('drawing 300 guests, one visitor', large)
   // Somebody who plans changes something every second or two, and reads in between.
   await Promise.all(Array.from({ length: 20 }, async (_, visitor) => {
+    await new Promise((done) => setTimeout(done, Math.random() * 1500))
     let plan = await timed('/plans/draw', wish(40 + visitor * 13), drawings)
     for (let turn = 0; turn < 20; turn++) {
       await new Promise((done) => setTimeout(done, 700 + Math.random() * 800))

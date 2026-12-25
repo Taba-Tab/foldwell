@@ -8,6 +8,7 @@ the load list and the setup plan. That is why they can never disagree.
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from math import atan2, cos, degrees, hypot, pi, sin
 from typing import NamedTuple
 
@@ -189,8 +190,18 @@ def _bar(p: Piece) -> list[Part]:
     return counters + tubs + stools
 
 
-def parts(p: Piece) -> list[Part]:
+def parts(piece: Piece) -> tuple[Part, ...]:
     """All rental items and marks of a piece, placed around its center and not turned yet."""
+    return _parts(replace(piece, id="", x=0, y=0, turn=0))
+
+
+@lru_cache(maxsize=4096)
+def _parts(p: Piece) -> tuple[Part, ...]:
+    """Fifteen equal tables are taken apart once, whatever their place is."""
+    return tuple(_take_apart(p))
+
+
+def _take_apart(p: Piece) -> list[Part]:
     cloth = [Part(p.cloth)] if p.cloth else []
     seats: list[Part] = []
     match p.kind:

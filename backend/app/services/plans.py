@@ -4,6 +4,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
+from functools import lru_cache
 from typing import Any
 
 from sqlalchemy import select, text
@@ -13,9 +14,9 @@ from app.core.errors import AppError, not_found
 from app.core.security import new_code
 from app.domain.planning.adjust import keep_and_fit
 from app.domain.planning.check import Problem, check, outline, with_fixes
-from app.domain.planning.layout import NoTent, draw
+from app.domain.planning.layout import Drawing, NoTent, Wishes, draw
 from app.domain.planning.pieces import bill
-from app.domain.planning.rules import TENTS, Cover, Style
+from app.domain.planning.rules import TENTS, Cover, Rules, Style
 from app.domain.planning.sheet import print_scale
 from app.domain.planning.words import describe, tent_words, tents_line
 from app.domain.prices import ZERO
@@ -42,8 +43,14 @@ MOST_WAYS = 3
 STYLES = (Style.SIMPLE, Style.CLASSIC, Style.FULL)
 
 
+@lru_cache(maxsize=512)
+def drawn(wishes: Wishes, rules: Rules, tents: tuple[tuple[str, int], ...] | None) -> Drawing:
+    """The same wishes and rules always give the same drawing, so it is worked out only once."""
+    return draw(wishes, rules, None if tents is None else dict(tents))
+
+
 def draw_event(ctx: Context, answers: Answers, tents: dict[str, int] | None = None) -> PlanDocument:
-    drawing = draw(answers.wishes(), ctx.terms.planning, tents)
+    drawing = drawn(answers.wishes(), ctx.terms.planning, None if tents is None else tuple(sorted(tents.items())))
     return PlanDocument.of(answers, drawing.pieces, drawing.yard)
 
 
