@@ -8,6 +8,7 @@ from sqlalchemy.engine import make_url
 
 from app.core.settings import Settings
 from app.jobs.worker import Worker
+from scripts import create_roles
 
 
 def settings(**given: Any) -> Settings:
@@ -51,3 +52,9 @@ def test_a_worker_that_has_just_started_does_not_look_stopped() -> None:
     assert worker.is_alive
     worker.stop()
     assert not worker.is_alive
+
+
+def test_the_roles_can_be_made_again_at_every_start(capsys: pytest.CaptureFixture[str]) -> None:
+    """On a server the owner is no superuser, just like here."""
+    create_roles.main()
+    assert capsys.readouterr().out.count("is ready.") == 3
