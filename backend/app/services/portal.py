@@ -15,9 +15,8 @@ from app.services.booking import cancel_terms
 from app.services.context import Context
 from app.services.documents import invoice_pdf, quote_pdf, receipt_pdf
 from app.services.files import content
-from app.services.orders import difference
+from app.services.orders import difference, version_of
 from app.services.plans import look_at
-from app.services.pricing import price_out
 from app.services.stock import uses_of
 
 LAST_FIRST = {OrderState.CANCELLED: 2, OrderState.EXPIRED: 2, OrderState.CLOSED: 1}
@@ -106,10 +105,9 @@ def open_change(ctx: Context, order_id: int) -> ChangeRequest | None:
 def compare(ctx: Context, order: Order, plan: PlanDocument, discount: Decimal | None = None) -> dict[str, Any]:
     """What another drawing would change: pieces, stock and price. Saves nothing."""
     change = difference(ctx, order, plan, discount)
-    looked = look_at(ctx, plan, own=uses_of(ctx, order.id), ways=False).model_dump(mode="json")
-    # The price of an order follows what was agreed, not the price list of today.
-    looked["price"] = price_out(change.quote).model_dump(mode="json")
-    return looked | {
+    percent, agreed = order.discount_percent if discount is None else discount, version_of(ctx, order).price
+    looked = look_at(ctx, plan, own=uses_of(ctx, order.id), ways=False, discount=percent, agreed=agreed)
+    return looked.model_dump(mode="json") | {
         "items": [{"code": item.code, "name": item.name, "old": item.old, "new": item.new} for item in change.items],
         "old_total": str(change.old_total), "new_total": str(change.new_total), "more": str(change.more),
     }  # fmt: skip

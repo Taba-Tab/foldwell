@@ -49,13 +49,16 @@ def rename(ctx: Context, row: Named, slug: str) -> str:
     ctx.db.flush()
     new = path_of(ctx, row)
     for start in (old, *below):
-        goal = new + start.removeprefix(old)
-        # Older addresses jump to the newest one directly, and the new one is not old any more.
-        ctx.db.execute(update(OldAddress).where(OldAddress.goal == start).values(goal=goal))
-        ctx.db.execute(delete(OldAddress).where(OldAddress.path.in_([start, goal])))
-        ctx.db.add(OldAddress(workspace_id=ctx.workspace_id, path=start, goal=goal))
-    ctx.db.flush()
+        lead(ctx, start, new + start.removeprefix(old))
     return new
+
+
+def lead(ctx: Context, start: str, goal: str) -> None:
+    """From now on an address leads to another one. Older addresses jump to the newest one directly, and the new one is not old any more."""
+    ctx.db.execute(update(OldAddress).where(OldAddress.goal == start).values(goal=goal))
+    ctx.db.execute(delete(OldAddress).where(OldAddress.path.in_([start, goal])))
+    ctx.db.add(OldAddress(workspace_id=ctx.workspace_id, path=start, goal=goal))
+    ctx.db.flush()
 
 
 def goal_of(ctx: Context, path: str) -> str | None:

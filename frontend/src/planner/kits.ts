@@ -19,8 +19,8 @@ export function kitsFor(pieces: Piece[], items: Map<string, CatalogItem>): { nam
   const block: Shape = { kind: 'chair-block', seats: 40, cols: 10, rows: 4, chair }
   const single = (code: string): Kit[] => (items.has(code) ? [{ name: items.get(code)!.name, shape: { kind: 'single', size: code } }] : [])
   const known = new Set(['heater', 'umbrella', 'fan', 'shade-sail', 'generator', 'power-box', 'uplight', 'light-post', 'drink-tub', 'access-ramp', 'table-round-48', 'table-long-6'])
-  // Items that the owner has added have no kit of their own, so they come as single pieces.
-  const others = [...items.values()].filter((item) => !SPECIAL.has(item.code) && !known.has(item.code))
+  // Items that the owner has added have no kit of their own, so they come as single pieces. Chairs and cloths are chosen at the tables.
+  const others = [...items.values()].filter((item) => !SPECIAL.has(item.code) && !known.has(item.code) && !(item.model in AT_TABLES))
   return [
     {
       name: 'Tables and seats',
@@ -64,11 +64,20 @@ export type Knob =
   | { kind: 'number'; field: NumberField; label: string; least: number; most: number; step?: number; unit?: (value: number) => string }
   | { kind: 'choice'; field: 'chair' | 'cloth' | 'size'; label: string; options: [value: string, name: string][] }
 
-const CHAIRS: [string, string][] = [['chair-resin', 'White resin'], ['chair-chiavari', 'Wooden chiavari'], ['chair-folding', 'Folding']]
+/** What lies on a table or stands around it, with a name for the time before the catalog is there */
+const AT_TABLES: Record<string, string> = {
+  'chair-resin': 'White resin chair', 'chair-chiavari': 'Wooden chiavari chair', 'chair-folding': 'Folding chair', 'cloth-round-120': 'Round cloth', 'cloth-long-8': 'Long cloth', runner: 'Linen runner', 'cloth-cocktail': 'Stretch cover',
+}
 const feet = (each: number) => (value: number) => `${value * each} ft`
 
-export function knobsOf(piece: Piece): Knob[] {
-  const chairs: Knob = { kind: 'choice', field: 'chair', label: 'Chairs', options: CHAIRS }
+/** Our own chairs or cloths, and all items of the owner that are drawn like one of them */
+function choices(items: ReadonlyMap<string, CatalogItem>, ...codes: string[]): [value: string, name: string][] {
+  const added = [...items.values()].filter((item) => codes.includes(item.model))
+  return [...codes.map((code): [string, string] => [code, items.get(code)?.name ?? AT_TABLES[code]!]), ...added.map((item): [string, string] => [item.code, item.name])]
+}
+
+export function knobsOf(piece: Piece, items: ReadonlyMap<string, CatalogItem>): Knob[] {
+  const chairs: Knob = { kind: 'choice', field: 'chair', label: 'Chairs', options: choices(items, 'chair-resin', 'chair-chiavari', 'chair-folding') }
   const wheel: Knob = { kind: 'number', field: 'open', label: 'Wheelchair places', least: 0, most: Math.min(piece.seats, 2) }
   switch (piece.kind) {
     case 'tent': return [
@@ -77,13 +86,13 @@ export function knobsOf(piece: Piece): Knob[] {
       { kind: 'number', field: 'lanterns', label: 'Sets of lanterns', least: 0, most: 4 },
       { kind: 'number', field: 'uplights', label: 'Uplights', least: 0, most: 24, step: 2 },
     ]
-    case 'round-table': return [{ kind: 'number', field: 'seats', label: 'Places', least: 1, most: 10 }, wheel, chairs, { kind: 'choice', field: 'cloth', label: 'Cloth', options: [['cloth-round-120', 'Long cloth'], ['', 'No cloth']] }]
+    case 'round-table': return [{ kind: 'number', field: 'seats', label: 'Places', least: 1, most: 10 }, wheel, chairs, { kind: 'choice', field: 'cloth', label: 'Cloth', options: [...choices(items, 'cloth-round-120'), ['', 'No cloth']] }]
     case 'long-table': return [
       { kind: 'number', field: 'seats', label: 'Places', least: 1, most: 8 }, wheel, chairs,
-      { kind: 'choice', field: 'cloth', label: 'Cloth', options: [['cloth-long-8', 'Long cloth'], ['runner', 'Linen runner'], ['', 'No cloth']] },
+      { kind: 'choice', field: 'cloth', label: 'Cloth', options: [...choices(items, 'cloth-long-8', 'runner'), ['', 'No cloth']] },
     ]
     case 'cocktail-table': return [
-      { kind: 'choice', field: 'cloth', label: 'Cover', options: [['cloth-cocktail', 'Stretch cover'], ['', 'No cover']] },
+      { kind: 'choice', field: 'cloth', label: 'Cover', options: [...choices(items, 'cloth-cocktail'), ['', 'No cover']] },
       { kind: 'choice', field: 'size', label: 'Umbrella', options: [['', 'Without'], ['umbrella', 'With umbrella']] },
     ]
     case 'chair-block': return [

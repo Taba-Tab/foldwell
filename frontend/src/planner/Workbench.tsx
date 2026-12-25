@@ -9,8 +9,8 @@ import type { Mode } from '@/components/hooks'
 import { yardOf } from '@/components/PlanDrawing'
 import { PriceTable } from '@/components/PriceTable'
 import { pieceName } from '@/plan/names'
-import { SYMBOLS, bounds, extent } from '@/plan/parts'
-import type { Piece } from '@/plan/types'
+import { bounds, extent } from '@/plan/parts'
+import { type Piece, dressed } from '@/plan/types'
 
 import { Model } from './Model'
 import { AddPiece, ChosenPiece, EventDetails, PieceList, Versions } from './Panels'
@@ -53,10 +53,11 @@ export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, blo
   const side = useRef<HTMLDivElement>(null)
 
   const items = useMemo(() => new Map(groups.flatMap((group) => group.items).map((item) => [item.code, item])), [groups])
-  // Only items without a symbol of their own need their size.
-  const sizes = useMemo(() => new Map([...items.values()].filter((item) => !SYMBOLS[item.code]).map((item) => [item.code, [Number(item.width), Number(item.depth)] as [number, number]])), [items])
+  // An item that was added a moment ago is not in the document of the server yet, so the catalog helps out.
+  const models = useMemo(() => ({ ...sheet.models, ...Object.fromEntries([...items.values()].filter((item) => item.model).map((item) => [item.code, item.model])) }), [items, sheet.models])
+  const drawn = useMemo(() => dressed(pieces, models), [pieces, models])
   const yard = useMemo(() => yardOf(sheet), [sheet])
-  const nameOf = useCallback((piece: Piece) => pieceName(piece, items), [items])
+  const nameOf = useCallback((piece: Piece) => pieceName(pieces.find((one) => one.id === piece.id) ?? piece, items), [items, pieces])
   const marked = useMemo(() => new Set(view.problems.flatMap((problem) => problem.pieces)), [view.problems])
   const piece = pieces.find((one) => one.id === chosen)
   const say = useCallback((text: string) => setSaid((old) => (old === text ? `${text} ` : text)), [])
@@ -79,16 +80,17 @@ export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, blo
   }, [piece, update])
 
   const put = useCallback((fresh: Piece, x: number, y: number) => {
-    const placed = freePlace(fresh, pieces, x, y)
-    change([...pieces, placed], { x: placed.x, y: placed.y })
+    const place = freePlace(dressed([fresh], models)[0]!, drawn, x, y)
+    const placed = { ...fresh, x: place.x, y: place.y }
+    change([...pieces, placed], place)
     setChosen(placed.id)
     say(`${nameOf(placed)} added.`)
-  }, [change, nameOf, pieces, say])
+  }, [change, drawn, models, nameOf, pieces, say])
 
   const copy = useCallback((like: Piece) => {
-    const [left, , right] = bounds(like)
+    const [left, , right] = bounds(dressed([like], models)[0]!)
     put({ ...like, id: newId(like.kind, pieces) }, like.x + (right - left) + 2, like.y)
-  }, [pieces, put])
+  }, [models, pieces, put])
 
   const remove = useCallback((id: string) => {
     const old = pieces.find((one) => one.id === id)
@@ -118,7 +120,7 @@ export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, blo
   const total = view.price.total
   useEffect(() => { if (plan.isChanged && !plan.isWaiting) say(`${view.words} ${total} dollars. ${view.availability.message}`) }, [total, view, plan.isWaiting])
 
-  const [left, top, right, bottom] = useMemo(() => extent(pieces), [pieces])
+  const [left, top, right, bottom] = useMemo(() => extent(drawn), [drawn])
   const showsPanel = Boolean(piece)
 
   return (
@@ -141,11 +143,11 @@ export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, blo
         <div className="bench-view" data-look={look} style={{ '--shape': (right - left + 14) / (bottom - top + 14) } as CSSProperties}>
           {look === 'plan' ? (
             <Sheet
-              pieces={pieces} yard={yard} sizes={sizes} chosen={chosen} marked={marked} alone={alone} nameOf={nameOf} label={`Plan from above. ${view.words}`} say={say}
+              pieces={drawn} yard={yard} chosen={chosen} marked={marked} alone={alone} nameOf={nameOf} label={`Plan from above. ${view.words}`} say={say}
               onChoose={(id) => { setChosen(id); if (id) setTab('pieces') }} onMove={move} onTurn={turn} onCopy={() => piece && copy(piece)} onRemove={() => piece && remove(piece.id)}
             />
           ) : hasModel ? (
-            <Model pieces={pieces} ground={sheet.answers.ground} near={plan.near ?? frozen} yard={yard} mode={mode} onFail={() => setHasModel(false)} />
+            <Model pieces={drawn} ground={sheet.answers.ground} near={plan.near ?? frozen} yard={yard} mode={mode} onFail={() => setHasModel(false)} />
           ) : (
             <div className="no-model">
               <img src={`/pictures/first/${mode}-laptop.webp`} alt="Paper model of a garden wedding" />
@@ -163,7 +165,7 @@ export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, blo
       </div>
       <div className="bench-side" ref={side}>
         {messages && <div className="bench-messages">{messages}</div>}
-        {view.versions.length + plan.versions.length > 0 && <Versions versions={plan.versions} chosen={plan.answers.style} changed={sheet.touched ? { pieces, total } : null} onChoose={(style) => onAnswer({ style })} />}
+        {view.versions.length + plan.versions.length > 0 && <Versions versions={plan.versions} chosen={plan.answers.style} changed={sheet.touched ? { pieces: drawn, total } : null} onChoose={(style) => onAnswer({ style })} />}
         <div className="tabs" role="tablist" aria-label="Lists">
           {tabs.map(([name, text]) => (
             <button key={name} type="button" role="tab" id={`tab-${name}`} aria-selected={tab === name} aria-controls={name === 'first' ? 'first-panel' : 'tab-panel'} tabIndex={tab === name ? 0 : -1} onClick={() => setTab(name)} onKeyDown={(event) => {
@@ -181,14 +183,14 @@ export function Workbench({ plan, groups, mode, isNarrow, onAnswer, heading, blo
             <>
               {showsPanel && piece && (
                 <ChosenPiece
-                  piece={piece} name={nameOf(piece)} alone={alone} onAlone={setAlone} onChange={(field, value) => update(piece.id, (one) => adjust(one, field, value), `${field} ${piece.id}`)}
+                  piece={piece} items={items} name={nameOf(piece)} alone={alone} onAlone={setAlone} onChange={(field, value) => update(piece.id, (one) => adjust(one, field, value), `${field} ${piece.id}`)}
                   onMove={(dx, dy) => move(together(piece, pieces, alone), dx, dy, `buttons ${piece.id}`)} onTurn={turn} onCopy={() => copy(piece)} onRemove={() => remove(piece.id)} onClose={() => setChosen(null)}
                 />
               )}
               <PieceList pieces={pieces} chosen={chosen} items={items} marked={marked} onChoose={setChosen} onAddLike={copy} onRemove={remove} />
             </>
           )}
-          {tab === 'add' && <AddPiece pieces={pieces} groups={groups} items={items} onAdd={(shape) => put(makePiece(shape, pieces), (left + right) / 2, shape.kind === 'tent' ? bottom + 20 : (top + bottom) / 2)} />}
+          {tab === 'add' && <AddPiece pieces={pieces} items={items} models={models} onAdd={(shape) => put(makePiece(shape, pieces), (left + right) / 2, shape.kind === 'tent' ? bottom + 20 : (top + bottom) / 2)} />}
           {tab === 'price' && <PriceTable price={view.price} />}
           {tab === 'event' && <EventDetails answers={plan.answers} delivery={view.delivery_day} pickup={view.pickup_day} onAnswer={onAnswer} />}
         </div>

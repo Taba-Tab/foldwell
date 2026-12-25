@@ -36,6 +36,16 @@ export function slim(piece: Piece): SentPiece {
   return { id, kind, x, y, ...Object.fromEntries(changed) }
 }
 
+/** How items that the owner has added are drawn, by their code: like one of our own, or as a box such as "box:8x4x3". */
+export type Models = Readonly<Record<string, string>>
+
+/** The same pieces for drawing and measuring. Names and lists need the codes of the items, so they use the pieces as they are. */
+export function dressed(pieces: Piece[], models: Models = {}): Piece[] {
+  if (!Object.keys(models).length) return pieces
+  const look = (code: string) => (Object.hasOwn(models, code) ? models[code]! : code)
+  return pieces.map((piece) => ({ ...piece, size: piece.kind === 'single' ? look(piece.size) : piece.size, chair: look(piece.chair), cloth: look(piece.cloth) }))
+}
+
 export type Style = 'simple' | 'classic' | 'full'
 export type Cover = 'tent' | 'sky' | 'hall'
 export type Seating = 'round' | 'long' | 'rows' | 'standing'
@@ -69,4 +79,6 @@ export interface PlanDocument {
   yard_x?: number
   yard_y?: number
   touched?: boolean
+  /** The server writes this into every drawing, so nobody needs the catalog to draw it. */
+  models?: Models
 }

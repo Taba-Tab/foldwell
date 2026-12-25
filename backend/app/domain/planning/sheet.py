@@ -1,6 +1,6 @@
 """The plan from above as SVG, for pages without JavaScript, for emails and for printed documents on the screen."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from html import escape
 from math import cos, radians, sin
 from typing import NamedTuple
@@ -116,9 +116,9 @@ def _svg_shape(shape: Shape2D, x: float, y: float, turn: float, stretch: float) 
     return f'<{"polygon" if shape[0] == "rect" else "polyline"} class="{look}" points="{corners}"/>'
 
 
-def symbol_svg(model: str, size: tuple[float, float], unit: str = "") -> str:
+def symbol_svg(model: str, size: tuple[float, float] = (0, 0), unit: str = "") -> str:
     """One single part from above, for lists and for the page of an item. With a unit, in or ft, its length and width stand beside it."""
-    shapes = symbol(model, size)
+    shapes = symbol(model)
     corners = [point for shape in shapes for point in _reach(shape)] or [(-1.0, -1.0), (1.0, 1.0)]
     left, right = min(x for x, _ in corners), max(x for x, _ in corners)
     top, bottom = min(y for _, y in corners), max(y for _, y in corners)
@@ -152,7 +152,7 @@ def _reach(shape: Shape2D) -> list[tuple[float, float]]:
     return points(shape, 0, 0, 0)
 
 
-def svg(pieces: list[Piece], yard: Yard | None = None, title: str = "", models: Mapping[str, str] | None = None, edge: float = 6) -> str:
+def svg(pieces: list[Piece], yard: Yard | None = None, title: str = "", edge: float = 6) -> str:
     """The whole plan. Colors come from the style sheet of the page, so the same drawing works on blue and on white paper."""
     left, top, right, bottom = extent(pieces, yard)
     out = [
@@ -164,7 +164,7 @@ def svg(pieces: list[Piece], yard: Yard | None = None, title: str = "", models: 
     for piece in sorted(pieces, key=is_cover):
         out.append(f'<g class="piece {piece.kind}">')
         for part in placed(piece):
-            for shape in symbol((models or {}).get(part.code, part.code)):
+            for shape in symbol(part.code):
                 out.append(_svg_shape(shape, part.x, part.y, part.turn, part.length or 1))
         out.append("</g>")
     for line in measures(pieces):

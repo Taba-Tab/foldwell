@@ -1,6 +1,6 @@
 """Draws on US Letter paper: text, tables, the title block and the plan to scale. Knows nothing about orders."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from io import BytesIO
@@ -240,9 +240,7 @@ class Paper:
 
     # ---------------------------------------------------------------- the plan
 
-    def plan(
-        self, pieces: Sequence[Piece], yard: Yard | None, models: Mapping[str, str], box: tuple[float, float, float, float], scale: int | None = None
-    ) -> int:
+    def plan(self, pieces: Sequence[Piece], yard: Yard | None, box: tuple[float, float, float, float], scale: int | None = None) -> int:
         """The drawing from above, exactly to scale. `box` is left, bottom, width and height in points. Returns the scale."""
         canvas, (x, y, w, h) = self.canvas, box
         scale = scale or print_scale(pieces, yard)
@@ -266,7 +264,7 @@ class Paper:
             canvas.rect(x1, y2, x2 - x1, y1 - y2)
         for piece in sorted(pieces, key=is_cover):
             for part in placed(piece):
-                for shape in symbol(models.get(part.code, part.code)):
+                for shape in symbol(part.code):
                     self._shape(shape, points(shape, part.x, part.y, part.turn, part.length or 1), at, unit)
         for line in measures(pieces):
             self._measure(line, at)

@@ -1,6 +1,6 @@
 """From four answers to a complete plan with price and availability, and the ways out when something is not free."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
@@ -51,13 +51,13 @@ def new_guests(ctx: Context, document: PlanDocument, answers: Answers, keep: boo
     """Other answers for a drawing that was changed by hand: arrange everything again, or keep the layout and add what is missing."""
     if not keep:
         return draw_event(ctx, answers)
-    pieces = keep_and_fit(document.drawing(), answers.wishes(), document.yard(), ctx.terms.planning)
+    pieces = keep_and_fit(document.drawing(), answers.wishes(), document.yard(), ctx.terms.planning, load_catalog(ctx).models)
     return PlanDocument(answers=answers, pieces=[PieceModel.of(piece) for piece in pieces], yard_x=document.yard_x, yard_y=document.yard_y, touched=True)
 
 
 def plan_words(document: PlanDocument) -> dict[str, Any]:
     """A drawing in the words of the title block. Needs neither prices nor stock."""
-    pieces = document.drawing()
+    pieces = document.on_paper()
     width, depth = outline(pieces)
     return {
         "title": document.answers.title,
@@ -69,10 +69,14 @@ def plan_words(document: PlanDocument) -> dict[str, Any]:
 
 
 def look_at(
-    ctx: Context, document: PlanDocument, versions: bool = False, own: Iterable[Use] = (), ways: bool = True, discount: Decimal = ZERO
+    ctx: Context, document: PlanDocument, versions: bool = False, own: Iterable[Use] = (), ways: bool = True, discount: Decimal = ZERO,
+    agreed: Mapping[str, Any] | None = None,
 ) -> PlanOut:  # fmt: skip
-    """Price, availability, mistakes and words for one drawing. Nothing is saved or held. Only the office asks with a discount."""
-    quote = quote_for(ctx, document, discount)
+    """Price, availability, mistakes and words for one drawing. Nothing is saved or held.
+
+    Only the office asks with a discount. For an order, `agreed` brings the prices and items that it has already agreed.
+    """
+    quote = quote_for(ctx, document, discount, agreed)
     return PlanOut(
         document=document.stored(),
         **plan_words(document),
@@ -88,9 +92,9 @@ def look_at(
 
 
 def problems(ctx: Context, document: PlanDocument) -> list[Problem]:
-    catalog, pieces = load_catalog(ctx), document.drawing()
-    found = check(pieces, document.answers.guests, document.yard(), ctx.terms.planning, catalog.sizes, catalog.names)
-    return with_fixes(found, pieces, document.yard(), ctx.terms.planning, catalog.sizes)
+    pieces, yard, names = document.on_paper(), document.yard(), load_catalog(ctx).names
+    singles = {piece.id: names[piece.size] for piece in document.pieces if piece.kind == "single"}
+    return with_fixes(check(pieces, document.answers.guests, yard, ctx.terms.planning, singles), pieces, yard, ctx.terms.planning)
 
 
 def three_versions(ctx: Context, answers: Answers, discount: Decimal = ZERO) -> list[VersionOut]:
@@ -266,7 +270,7 @@ def _without(document: PlanDocument, codes: list[str], catalog: Catalog) -> Iter
 
 def save_plan(ctx: Context, document: PlanDocument, name: str, code: str = "", version: int = 0) -> Plan:
     """Saves a new plan, or the next version of one. The code in its link cannot be guessed."""
-    load_catalog(ctx).need(bill(document.drawing()))
+    load_catalog(ctx).count(document)
     if not code:
         name = name or document.answers.title
         plan = Plan(workspace_id=ctx.workspace_id, code=new_code(), name=name, document=document.stored(), created_at=ctx.now, updated_at=ctx.now)

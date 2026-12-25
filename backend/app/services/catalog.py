@@ -1,14 +1,16 @@
 """Items, zones and driving times of a company."""
 
-from collections.abc import Iterable
+from collections.abc import Container
 from dataclasses import dataclass
 from functools import cached_property
 
 from sqlalchemy import select
 
 from app.core.errors import AppError
+from app.domain.planning.pieces import bill, box_model
 from app.domain.prices import PricedItem
 from app.models import DrivingTime, Item, ItemGroup, Zone
+from app.schemas.plans import PlanDocument
 from app.services.context import Context
 
 WAREHOUSE = "warehouse"
@@ -36,25 +38,36 @@ class Catalog:
         }  # fmt: skip
 
     @cached_property
-    def sizes(self) -> dict[str, tuple[float, float]]:
-        """Width and depth, for drawing items that the owner added."""
-        return {code: (float(item.width_ft), float(item.depth_ft)) for code, item in self.items.items()}
-
-    @cached_property
     def names(self) -> dict[str, str]:
         return {code: item.name for code, item in self.items.items()}
 
     @cached_property
     def models(self) -> dict[str, str]:
-        return {code: item.paper_model for code, item in self.items.items()}
+        """How items that the owner has added are drawn. Our own items have a symbol and a paper model under their code."""
+        return {
+            code: item.paper_model or box_model(float(item.width_ft), float(item.depth_ft), float(item.height_ft))
+            for code, item in self.items.items() if item.paper_model != code
+        }  # fmt: skip
+
+    def model_of(self, code: str) -> str:
+        return self.models.get(code, code)
 
     def group_of(self, item: Item) -> ItemGroup:
         return self.groups[item.group_id]
 
-    def need(self, codes: Iterable[str]) -> None:
-        unknown = sorted({code for code in codes if code not in self.items or not self.items[code].is_active})
-        if unknown:
-            raise AppError(422, "unknown_item", f"We do not rent this item any more: {', '.join(unknown)}.", {"pieces": "Remove it from the plan."})
+    def count(self, document: PlanDocument, agreed: Container[str] = ()) -> dict[str, int]:
+        """How many of each item a drawing needs. Every drawing passes here before it gets a price or is saved.
+
+        Refuses what we do not rent any more, except what an order has already agreed. And writes into the drawing how items
+        of the owner look, so that portal, phone and documents can draw them without the catalog.
+        """
+        counts = bill(document.drawing())
+        gone = [code for code in counts if code not in self.items or not (self.items[code].is_active or code in agreed)]
+        if gone:
+            names = ", ".join(self.names.get(code, code) for code in gone)
+            raise AppError(422, "unknown_item", f"We do not rent this any more: {names}. Please remove it from the plan.", {"pieces": "Remove it."})
+        document.models = {code: self.models[code] for code in counts if code in self.models}
+        return counts
 
 
 def load_catalog(ctx: Context) -> Catalog:

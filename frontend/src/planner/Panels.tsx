@@ -5,9 +5,9 @@ import { type FormEvent, useMemo, useState } from 'react'
 import { type Answers, type Version, roundDollars } from '@/api/plans'
 import { PlanDrawing } from '@/components/PlanDrawing'
 import { pieceName } from '@/plan/names'
-import type { Cover, Ground, Options, Piece, Seating, SentPiece, Style } from '@/plan/types'
+import type { Cover, Ground, Models, Options, Piece, Seating, SentPiece, Style } from '@/plan/types'
 
-import { type CatalogGroup, type CatalogItem, type Knob, kitsFor, knobsOf } from './kits'
+import { type CatalogItem, type Knob, kitsFor, knobsOf } from './kits'
 
 // -------------------------------------------------------------- three versions
 
@@ -92,6 +92,7 @@ export function PieceList({ pieces, chosen, items, marked, onChoose, onAddLike, 
 
 interface ChosenProps {
   piece: Piece
+  items: Map<string, CatalogItem>
   name: string
   alone: boolean
   onAlone: (alone: boolean) => void
@@ -104,7 +105,7 @@ interface ChosenProps {
 }
 
 /** Everything about the chosen piece, also for people who cannot drag. */
-export function ChosenPiece({ piece, name, alone, onAlone, onChange, onMove, onTurn, onCopy, onRemove, onClose }: ChosenProps) {
+export function ChosenPiece({ piece, items, name, alone, onAlone, onChange, onMove, onTurn, onCopy, onRemove, onClose }: ChosenProps) {
   return (
     <section className="chosen" aria-label="Chosen piece">
       <header>
@@ -124,7 +125,7 @@ export function ChosenPiece({ piece, name, alone, onAlone, onChange, onMove, onT
         <button type="button" onClick={onRemove}>Remove</button>
       </div>
       <div className="knobs">
-        {knobsOf(piece).map((knob) => (knob.kind === 'number' ? (
+        {knobsOf(piece, items).map((knob) => (knob.kind === 'number' ? (
           <div key={knob.field} className="knob" role="group" aria-label={knob.label}>
             <span>{knob.label}</span>
             <span className="piece-count">
@@ -149,8 +150,8 @@ export function ChosenPiece({ piece, name, alone, onAlone, onChange, onMove, onT
   )
 }
 
-export function AddPiece({ pieces, groups, items, onAdd }: { pieces: Piece[]; groups: CatalogGroup[]; items: Map<string, CatalogItem>; onAdd: (shape: Partial<Piece> & Pick<Piece, 'kind'>, name: string) => void }) {
-  const kits = useMemo(() => (groups.length ? kitsFor(pieces, items) : []), [pieces, groups, items])
+export function AddPiece({ pieces, items, models, onAdd }: { pieces: Piece[]; items: Map<string, CatalogItem>; models: Models; onAdd: (shape: Partial<Piece> & Pick<Piece, 'kind'>, name: string) => void }) {
+  const kits = useMemo(() => (items.size ? kitsFor(pieces, items) : []), [pieces, items])
   return (
     <div className="kits">
       {kits.map((group) => (
@@ -160,7 +161,7 @@ export function AddPiece({ pieces, groups, items, onAdd }: { pieces: Piece[]; gr
             {group.kits.map((kit) => (
               <li key={kit.name}>
                 <button type="button" onClick={() => onAdd(kit.shape, kit.name)}>
-                  <span className="kit-sheet"><PlanDrawing pieces={[{ ...kit.shape, id: 'x', x: 0, y: 0 }]} edge={0.8} /></span>
+                  <span className="kit-sheet"><PlanDrawing pieces={[{ ...kit.shape, id: 'x', x: 0, y: 0 }]} models={models} edge={0.8} /></span>
                   <span>{kit.name}</span>
                 </button>
               </li>

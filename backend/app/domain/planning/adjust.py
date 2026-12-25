@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from app.domain.planning.check import find_place
 from app.domain.planning.layout import Wishes, Yard, draw, wheelchair_places
-from app.domain.planning.pieces import SEATED, Piece, body, is_cover, places, wheelchair_ways
+from app.domain.planning.pieces import SEATED, Models, Piece, body, dress, is_cover, places, wheelchair_ways
 from app.domain.planning.programs import program_for
 from app.domain.planning.rules import DEFAULT_RULES, Rules, Seating
 from app.domain.planning.shapes import bounds, gap
@@ -21,9 +21,11 @@ def free_id(name: str, pieces: list[Piece]) -> str:
     return f"{name}-{number}"
 
 
-def keep_and_fit(pieces: list[Piece], wishes: Wishes, yard: Yard | None, rules: Rules = DEFAULT_RULES) -> list[Piece]:
+def keep_and_fit(pieces: list[Piece], wishes: Wishes, yard: Yard | None, rules: Rules = DEFAULT_RULES, models: Models | None = None) -> list[Piece]:
     """Everybody gets a place, and every piece that is not needed for that stays exactly where it is."""
-    kept = list(pieces)
+    # Items of the owner need the ground of what they are drawn like. At the end they get their own codes back.
+    codes = {piece.id: piece.size for piece in pieces if piece.kind == "single"}
+    kept = [dress(piece, models or {}) if piece.kind == "single" else piece for piece in pieces]
     missing = wishes.guests - places(kept)
     if missing < 0:
         kept = _fewer_places(kept, -missing)
@@ -31,7 +33,7 @@ def keep_and_fit(pieces: list[Piece], wishes: Wishes, yard: Yard | None, rules: 
         kept = _fill_tables(kept, missing)
         missing = wishes.guests - places(kept)
         kept = _more_tables(kept, missing, wishes, yard, rules) if missing else kept
-    return _wheelchairs(kept, wishes.guests, rules)
+    return [replace(piece, size=codes[piece.id]) if piece.id in codes else piece for piece in _wheelchairs(kept, wishes.guests, rules)]
 
 
 def _fewer_places(pieces: list[Piece], surplus: int) -> list[Piece]:

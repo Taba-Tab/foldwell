@@ -1,0 +1,71 @@
+"""What the owner sends about the company itself: items, texts, prices, people and imports."""
+
+from decimal import Decimal
+from typing import Annotated, Any
+
+from pydantic import Field, field_validator
+
+from app.schemas.orders import Amount, Count, Name, Strict, words
+from app.schemas.plans import Code
+
+
+def size(most: int) -> Any:
+    """A measure or a weight with at most two decimals."""
+    return Field(ge=0, le=most, max_digits=8, decimal_places=2)
+
+
+Address = Annotated[str, words(80)]
+
+
+class ItemIn(Strict):
+    """Everything that the owner can change about an item. The number of pieces and the picture have routes of their own."""
+
+    name: Name
+    group: Code
+    summary: Annotated[str, words(300)] = ""
+    included: Annotated[str, words(300)] = ""
+    size_text: Annotated[str, words(60)] = ""
+    need_text: Annotated[str, words(300)] = ""
+    price: Amount
+    setup_included: bool = False
+    setup_price: Amount = Decimal(0)
+    replace_price: Amount = Decimal(0)
+    width: Annotated[Decimal, size(100), Field(gt=0)]
+    depth: Annotated[Decimal, size(100), Field(gt=0)]
+    height: Annotated[Decimal, size(40), Field(gt=0)]
+    weight: Annotated[Decimal, size(10_000)] = Decimal(0)
+    volume: Annotated[Decimal, size(2_000)] = Decimal(0)
+    setup_minutes: Annotated[Decimal, size(2_000)] = Decimal(0)
+    cleaning_days: Annotated[int, Field(ge=0, le=30)] = 1
+    guests_per_piece: Annotated[Decimal, size(10_000), Field(gt=0)] | None = None
+    substitutes: Annotated[list[Code], Field(max_length=5)] = Field(default_factory=list)
+    # The code of one of our own items, or nothing for a plain box. Our own items keep their drawing.
+    drawn_like: Annotated[str, words(40)] = ""
+    address: Address = ""
+
+    @field_validator("substitutes")
+    @classmethod
+    def without_doubles(cls, codes: list[str]) -> list[str]:
+        return list(dict.fromkeys(codes))
+
+
+class NewItemIn(ItemIn):
+    # Nothing means: made from the name
+    code: Annotated[str, words(40)] = ""
+    owned: Count = 0
+
+
+class GroupIn(Strict):
+    name: Annotated[str, words(60, 2)]
+    summary: Annotated[str, words(200)] = ""
+    address: Address = ""
+
+
+class ActiveIn(Strict):
+    is_active: bool
+
+
+class PictureIn(Strict):
+    """The number of an uploaded picture, or nothing for the paper model."""
+
+    file_id: int | None = None

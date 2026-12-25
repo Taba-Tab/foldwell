@@ -125,6 +125,7 @@ SavingVisitor = Annotated[Browser, Depends(Needs(Access.PUBLIC, saves=True))]
 SavingCustomer = Annotated[Browser, Depends(Needs(Access.CUSTOMER, saves=True))]
 SavingOffice = Annotated[Browser, Depends(Needs(Access.OFFICE, saves=True))]
 SavingCrew = Annotated[Browser, Depends(Needs(Access.CREW, saves=True))]
+SavingOwner = Annotated[Browser, Depends(Needs(Access.OWNER, saves=True))]
 
 PublicRead = Annotated[Context, _context(Needs(Access.PUBLIC))]
 PublicWrite = Annotated[Context, _context(Needs(Access.PUBLIC, saves=True))]

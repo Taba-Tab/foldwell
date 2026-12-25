@@ -23,8 +23,8 @@ def tents_line(pieces: Iterable[Piece]) -> str:
     return " + ".join(words) + NBSP + "ft" if words else ""
 
 
-def piece_name(piece: Piece, names: Mapping[str, str] | None = None) -> str:
-    """The name of one piece in the list beside the plan."""
+def piece_name(piece: Piece) -> str:
+    """The name of one piece in a sentence about the drawing."""
     size = f"{piece.cols * 4} by {piece.rows * 4} ft"
     match piece.kind:
         case "tent":
@@ -53,7 +53,7 @@ def piece_name(piece: Piece, names: Mapping[str, str] | None = None) -> str:
             return "DJ table"
         case "lounge":
             return "Sofa corner"
-    return (names or {}).get(piece.size, piece.size.replace("-", " ").capitalize())
+    return piece.size.replace("-", " ").capitalize()
 
 
 def plural(count: int, one: str, many: str | None = None) -> str:

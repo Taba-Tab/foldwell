@@ -54,7 +54,7 @@ function Event({ event }: { event: PortalEvent }) {
       {sending.error && <ProblemNote problem={problemOf(sending.error)} />}
       <Ruler steps={event.steps} />
       <div className="event-sheet">
-        <PlanDrawing pieces={plan.document.pieces} yard={yardOf(plan.document)} label={`Plan from above. ${plan.words}`} measures />
+        <PlanDrawing pieces={plan.document.pieces} models={plan.document.models} yard={yardOf(plan.document)} label={`Plan from above. ${plan.words}`} measures />
         <OrderBlock order={event} plan={plan} second={Number(money.balance) > 0 && event.state !== 'quote' ? { name: 'Open', amount: money.balance } : { name: 'Paid', amount: String(Number(money.paid) - Number(money.refunded)) }} />
       </div>
       <div className="event-columns">

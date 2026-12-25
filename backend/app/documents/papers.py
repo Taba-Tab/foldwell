@@ -1,7 +1,7 @@
 """The documents of Foldwell: plan, quote, contract, invoice, receipt, load list and setup plan."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -36,7 +36,6 @@ class OrderFacts:
     total: Decimal
     deposit: Decimal
     pay_all_now: bool
-    models: dict[str, str] = field(default_factory=dict)
 
     @property
     def tent(self) -> str:
@@ -70,7 +69,7 @@ def block(facts: OrderFacts, last: Sequence[Cell]) -> list[list[Cell]]:
             ("Date", day_text(facts.event_date, year=True), 7),
             ("Guests", str(facts.document.answers.guests), 4),
             ("Tent", facts.tent, 6),
-            ("Scale", f"1 in = {print_scale(facts.document.drawing(), facts.document.yard())} ft", 4),
+            ("Scale", f"1 in = {print_scale(facts.document.on_paper(), facts.document.yard())} ft", 4),
         ],
         list(last),
     ]
@@ -126,13 +125,13 @@ def plan_page(paper: Paper, facts: OrderFacts, last: Sequence[Cell], first: bool
     """The drawing on a page of its own, with the scale bar and the title block below."""
     if not first:
         paper.next_page(wide=True)
-    pieces, yard = facts.document.drawing(), facts.document.yard()
+    pieces, yard = facts.document.on_paper(), facts.document.yard()
     top = paper.height - 36
     paper.put(f"{name}, {facts.title}", paper.left, top - 14, 16, HEAD)
     version = f"Version {facts.version}. " if facts.version else ""
     paper.put(f"{version}One line of the grid is 10 ft.", paper.width - paper.left, top - 12, 8, TEXT, SOFT, "right")
     bottom = top - 22 - PLAN_HEIGHT
-    scale = paper.plan(pieces, yard, facts.models, (paper.left, bottom, PLAN_WIDTH, PLAN_HEIGHT))
+    scale = paper.plan(pieces, yard, (paper.left, bottom, PLAN_WIDTH, PLAN_HEIGHT))
     paper.canvas.setLineWidth(1)
     paper.canvas.rect(paper.left, bottom, PLAN_WIDTH, PLAN_HEIGHT)
     paper.scale_bar(paper.left + 16, bottom + 12, scale)

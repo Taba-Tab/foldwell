@@ -59,7 +59,7 @@ function Page({ order }: { order: OfficeOrder }) {
       )}
       <div className="dossier">
         <div className="dossier-side">
-          <PlanDrawing pieces={plan.document.pieces} yard={yardOf(plan.document)} label={`Plan from above. ${plan.words}`} />
+          <PlanDrawing pieces={plan.document.pieces} models={plan.document.models} yard={yardOf(plan.document)} label={`Plan from above. ${plan.words}`} />
           <OrderBlock order={order} plan={plan} second={balance > 0 && order.state !== 'quote' ? { name: 'Open', amount: money.balance } : { name: 'Paid', amount: String(Number(money.paid) - Number(money.refunded)) }} />
           <Contact order={order} onEdit={() => setOpen('contact')} />
           {order.cancel && order.state !== 'expired' && <p className="dossier-end"><button type="button" className="text-button" onClick={() => setOpen('cancel')}>{order.state === 'quote' ? 'End this quote' : 'Cancel this order'}</button></p>}

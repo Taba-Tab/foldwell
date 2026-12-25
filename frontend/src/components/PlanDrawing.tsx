@@ -2,9 +2,9 @@
 
 import { type ReactNode, useMemo } from 'react'
 
-import { LOOKS, type Paths, type Sizes, type Yard, drawingPaths, frameOf } from '@/plan/draw'
+import { LOOKS, type Paths, type Yard, drawingPaths, frameOf } from '@/plan/draw'
 import { type Measure, measuresOf } from '@/plan/measures'
-import { type PlanDocument, type SentPiece, complete } from '@/plan/types'
+import { type Models, type PlanDocument, type SentPiece, complete, dressed } from '@/plan/types'
 
 export const Lines = ({ paths }: { paths: Paths }) => <>{LOOKS.map((look) => paths[look] && <path key={look} className={look} d={paths[look]} />)}</>
 
@@ -28,13 +28,14 @@ interface Props {
   label?: string
   measures?: boolean
   edge?: number
-  sizes?: Sizes
+  /** How items of the owner look. Every document of a plan brings it along. */
+  models?: Models
   children?: ReactNode
 }
 
-export function PlanDrawing({ pieces, yard = null, label, measures = false, edge = 3, sizes, children }: Props) {
-  const whole = useMemo(() => pieces.map(complete), [pieces])
-  const paths = useMemo(() => drawingPaths(whole, sizes), [whole, sizes])
+export function PlanDrawing({ pieces, yard = null, label, measures = false, edge = 3, models, children }: Props) {
+  const whole = useMemo(() => dressed(pieces.map(complete), models), [pieces, models])
+  const paths = useMemo(() => drawingPaths(whole), [whole])
   const frame = frameOf(whole, yard, measures ? Math.max(edge, 7) : edge)
   return (
     <svg className="plan-sheet" viewBox={frame.join(' ')} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>

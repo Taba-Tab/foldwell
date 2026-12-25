@@ -19,7 +19,7 @@ export function Events({ session }: { session: Session }) {
           <ul className="event-list">
             {all.map((event) => (
               <li key={event.id}>
-                <PlanDrawing pieces={event.plan.document.pieces} />
+                <PlanDrawing pieces={event.plan.document.pieces} models={event.plan.document.models} />
                 <div>
                   <h2><Link to={`/portal/events/${event.id}`}>{event.title}</Link></h2>
                   <p>{longDay(event.event_date)}, {event.guests} guests, {dollars(event.plan.total)}</p>

@@ -18,7 +18,6 @@ from app.domain.planning.sheet import svg
 from app.domain.prices import dollars, percent
 from app.models import MemberRole
 from app.schemas.plans import PlanDocument
-from app.services.catalog import load_catalog
 from app.services.company_settings import Business
 from app.services.context import Context
 from app.services.page_texts import Words, plain_dollars, words_of
@@ -116,10 +115,10 @@ NAVIGATION = [
 DEMO_ROLES = [("visitor", "Visitor"), ("customer", "Customer"), ("office", "Office"), ("crew", "Crew"), ("owner", "Owner")]
 
 
-def drawing_of(ctx: Context, document: dict[str, Any], words: str) -> Markup:
+def drawing_of(document: dict[str, Any], words: str) -> Markup:
     """The plan from above. It contains numbers and one text, and svg() has made this text harmless."""
     plan = PlanDocument.model_validate(document)
-    return Markup(svg(plan.drawing(), plan.yard(), words, load_catalog(ctx).models))  # noqa: S704
+    return Markup(svg(plan.on_paper(), plan.yard(), words))  # noqa: S704
 
 
 def site() -> str:

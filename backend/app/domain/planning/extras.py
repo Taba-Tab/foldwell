@@ -7,9 +7,9 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 
 from app.domain.planning.adjust import free_id
-from app.domain.planning.check import Sizes, find_place
+from app.domain.planning.check import find_place
 from app.domain.planning.layout import Yard, bars, buffet, dance_floor, stage
-from app.domain.planning.pieces import SEATED, Piece, bill, body, walls_for
+from app.domain.planning.pieces import SEATED, Models, Piece, bill, body, dress, walls_for
 from app.domain.planning.programs import MUSIC_BAND, Program
 from app.domain.planning.rules import DEFAULT_RULES, TENTS, Rules, Seating, Style
 from app.domain.planning.shapes import bounds, gap
@@ -42,13 +42,15 @@ def _only_a_few(extra: Extra, guests: int) -> bool:
 
 
 def with_extras(
-    pieces: list[Piece], extras: list[Extra], guests: int, yard: Yard | None = None, rules: Rules = DEFAULT_RULES, sizes: Sizes | None = None
+    pieces: list[Piece], extras: list[Extra], guests: int, yard: Yard | None = None, rules: Rules = DEFAULT_RULES, models: Models | None = None
 ) -> tuple[list[Piece], list[str]]:  # fmt: skip
     """The new drawing, and the codes of everything that could not be placed."""
-    sheet = Sheet(pieces, guests, yard, rules, sizes)
+    sheet = Sheet(pieces, guests, yard, rules, models or {})
     order = list(WAYS)
     for extra in sorted(extras, key=lambda extra: order.index(extra.code) if extra.code in order else len(order)):
-        if not WAYS.get(extra.code, Sheet.singles)(sheet, extra):
+        # A chair that the owner has added goes to the tables, like our own chairs.
+        way = Sheet.chairs if sheet.models.get(extra.code) in CHAIRS else WAYS.get(extra.code, Sheet.singles)
+        if not way(sheet, extra):
             sheet.left_out.append(extra.code)
     return sheet.pieces, sheet.left_out
 
@@ -56,8 +58,8 @@ def with_extras(
 class Sheet:
     """The drawing while things are added to it. Every way says whether the wish is fulfilled."""
 
-    def __init__(self, pieces: list[Piece], guests: int, yard: Yard | None, rules: Rules, sizes: Sizes | None) -> None:
-        self.pieces, self.guests, self.yard, self.rules, self.sizes = list(pieces), guests, yard, rules, sizes
+    def __init__(self, pieces: list[Piece], guests: int, yard: Yard | None, rules: Rules, models: Models) -> None:
+        self.pieces, self.guests, self.yard, self.rules, self.models = list(pieces), guests, yard, rules, models
         self.left_out: list[str] = []
 
     def of(self, *kinds: str) -> list[Piece]:
@@ -75,24 +77,27 @@ class Sheet:
     def put(self, name: str, piece: Piece, far: int = 60) -> bool:
         """At the nearest free place beside the party."""
         x, y = self.heart()
-        found = find_place(replace(piece, id=free_id(name, self.pieces)).at(x, y), self.pieces, self.yard, self.rules, self.sizes, far=far)
+        new = replace(piece, id=free_id(name, self.pieces)).at(x, y)
+        found = find_place(dress(new, self.models), self.on_paper(), self.yard, self.rules, far=far)
         if found:
-            self.pieces.append(found)
+            self.pieces.append(new.at(found.x, found.y))
         return found is not None
+
+    def on_paper(self) -> list[Piece]:
+        return [dress(piece, self.models) for piece in self.pieces]
 
     def heart(self) -> tuple[float, float]:
         """The middle of dance floor, bar and high tables, or a place to the right of everything."""
         party = self.of(*PARTY)
         if party:
             return round(sum(piece.x for piece in party) / len(party)), round(sum(piece.y for piece in party) / len(party))
-        edges = [bounds(body(piece, self.sizes)) for piece in self.pieces] or [(0.0, 0.0, 0.0, 0.0)]
+        edges = [bounds(body(piece)) for piece in self.on_paper()] or [(0.0, 0.0, 0.0, 0.0)]
         return round(max(edge[2] for edge in edges) + 8), round((min(edge[1] for edge in edges) + max(edge[3] for edge in edges)) / 2)
 
     def make_room(self, kind: str) -> None:
         """A piece that has grown moves to the nearest place where nothing is in its way."""
         for piece in self.of(kind):
-            others = [other for other in self.pieces if other.id != piece.id]
-            better = find_place(piece, others, self.yard, self.rules, self.sizes, far=30)
+            better = find_place(piece, self.on_paper(), self.yard, self.rules, far=30)
             if better and (better.x, better.y) != (piece.x, piece.y):
                 self.pieces = [better if other.id == piece.id else other for other in self.pieces]
 

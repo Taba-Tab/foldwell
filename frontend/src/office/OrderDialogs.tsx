@@ -121,7 +121,7 @@ export function Decide({ order, wish, onClose }: Props & { wish: ChangeFacts }) 
             <form {...form} className="form decide">
               {note}
               <div className="old-version">
-                <div><PlanDrawing pieces={wish.document.pieces} label={`The wished plan. ${view.words}`} measures /><p className="fine">{view.words}</p></div>
+                <div><PlanDrawing pieces={wish.document.pieces} models={wish.document.models} label={`The wished plan. ${view.words}`} measures /><p className="fine">{view.words}</p></div>
                 <div>
                   <h3>{more === 0 ? 'The price stays the same.' : `${dollars(Math.abs(more))} ${more > 0 ? 'more' : 'less'}: ${dollars(view.new_total)}`}</h3>
                   <DifferenceList items={view.items} />

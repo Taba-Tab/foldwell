@@ -59,6 +59,8 @@ TABLE_HEIGHT = 2.5
 STAGE_HEIGHT = 1.0
 CHAIRS_PER_STACK = 10
 STRING_LENGTH = 50
+# How items that the owner has added are drawn, by their code: like one of our own, or as a box, for example "box:8x4x3"
+Models = Mapping[str, str]
 # A wheelchair rolls 19 inches under the table, as the ADA standards allow.
 WHEELCHAIR_ROUND, WHEELCHAIR_LONG = 3.0, 1.9
 
@@ -72,6 +74,30 @@ SINGLES: dict[str, float | tuple[float, float]] = {
     "bar-counter": (6, 2.5), "buffet-counter": (8, 2.5), "drink-tub": 1.1,
     "heater": 1.0, "umbrella": 1.25, "fan": 1.2, "shade-sail": (12, 12), "side-wall": (20, 0.5),
 }  # fmt: skip
+# What a new item can be drawn like. A chair or a cloth can then be chosen at every table.
+PATTERNS = frozenset(SINGLES) - {"side-wall"} | {"cloth-round-120", "cloth-long-8", "cloth-cocktail", "runner"}
+# The automatic drawing never needs these. All others have to stay in the catalog.
+NEVER_DRAWN = frozenset({"fan", "generator", "runner", "shade-sail", "table-round-48"})
+
+
+def box_model(width: float, depth: float, height: float) -> str:
+    return f"box:{width:g}x{depth:g}x{height:g}"
+
+
+def dress(piece: Piece, models: Models) -> Piece:
+    """The same piece for drawing and measuring. Prices and stock count the pieces as they are, with the codes of the items."""
+    if not models:
+        return piece
+    size = models.get(piece.size, piece.size) if piece.kind == "single" else piece.size
+    return replace(piece, size=size, chair=models.get(piece.chair, piece.chair), cloth=models.get(piece.cloth, piece.cloth))
+
+
+def ground_of(model: str) -> float | tuple[float, float]:
+    """The ground that a single item covers: a radius, or width and depth."""
+    if model.startswith("box:"):
+        width, depth, _ = map(float, model.removeprefix("box:").split("x"))
+        return width, depth
+    return SINGLES.get(model, 1.0)
 
 
 def evenly(count: int, length: float) -> list[float]:
@@ -236,11 +262,8 @@ def bill(pieces: Iterable[Piece]) -> dict[str, int]:
     return dict(sorted(count.items()))
 
 
-def body(p: Piece, models: Mapping[str, tuple[float, float]] | None = None) -> Shape:
-    """The ground a piece covers, together with the people on its chairs.
-
-    `models` gives width and depth of items that the owner added later. The own pieces of the company are known here.
-    """
+def body(p: Piece) -> Shape:
+    """The ground a piece covers, together with the people on its chairs."""
     match p.kind:
         case "tent":
             return Box(p.x, p.y, TENTS[p.size][1], TENTS[p.size][0], p.turn)
@@ -249,7 +272,7 @@ def body(p: Piece, models: Mapping[str, tuple[float, float]] | None = None) -> S
         case "cocktail-table":
             return Circle(p.x, p.y, 2.6 if p.seats else 1.25)
         case "single":
-            size = SINGLES.get(p.size) or (models or {}).get(p.size, 1.0)
+            size = ground_of(p.size)
             return Circle(p.x, p.y, size) if isinstance(size, int | float) else Box(p.x, p.y, size[0], size[1], p.turn)
     width, depth = {
         "long-table": (8.0, 6.0),

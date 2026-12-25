@@ -9,7 +9,7 @@ middle of the part. Things to sit on look to the back, which is up on the drawin
 
 from typing import Any
 
-from app.domain.planning.pieces import SINGLES
+from app.domain.planning.pieces import ground_of
 from app.domain.planning.rules import TENTS
 
 Shape2D = list[Any]
@@ -103,10 +103,10 @@ SYMBOLS: dict[str, list[Shape2D]] = {
 }
 
 
-def symbol(model: str, size: tuple[float, float] | None = None) -> list[Shape2D]:
-    """The drawing of a part. Items that the owner added later are drawn as a box with their real size."""
+def symbol(model: str) -> list[Shape2D]:
+    """The drawing of a part. Items that the owner has added are drawn like one of ours, or as a box with their real size."""
     if model in SYMBOLS:
         return SYMBOLS[model]
-    known = SINGLES.get(model)
-    w, d = size or (known if isinstance(known, tuple) else (2.0, 2.0))
+    ground = ground_of(model)
+    w, d = ground if isinstance(ground, tuple) else (2.0, 2.0)
     return [rect(0, 0, w, d), line(-w / 2, -d / 2, w / 2, d / 2, "thin")]

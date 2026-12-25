@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from app.domain.planning.layout import Wishes, Yard
-from app.domain.planning.pieces import Piece
+from app.domain.planning.pieces import Piece, dress
 from app.domain.planning.rules import FEWEST_GUESTS, KIND_NAMES, MOST_GUESTS, TENTS, Cover, EventKind, Seating, Style
 
 Zip = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{5}$")]
@@ -79,6 +79,7 @@ class Answers(BaseModel):
 
 
 Feet = Annotated[float, Field(ge=-2000, le=2000)]
+Model = Annotated[str, StringConstraints(pattern=r"^([a-z0-9-]{1,40}|box:\d{1,3}(\.\d{1,2})?(x\d{1,3}(\.\d{1,2})?){2})$")]
 
 
 class PieceModel(BaseModel):
@@ -144,6 +145,8 @@ class PlanDocument(BaseModel):
     yard_y: Feet = 0
     # True as soon as somebody has moved, added or removed a piece by hand
     touched: bool = False
+    # How items that the owner has added are drawn: like another item, or as a box. Only the server decides this.
+    models: dict[Code, Model] = Field(default_factory=dict, max_length=100)
 
     @field_validator("pieces")
     @classmethod
@@ -153,7 +156,12 @@ class PlanDocument(BaseModel):
         return pieces
 
     def drawing(self) -> list[Piece]:
+        """The pieces with the codes of the items, for counting."""
         return [piece.piece() for piece in self.pieces]
+
+    def on_paper(self) -> list[Piece]:
+        """The pieces as they look, for drawing and measuring."""
+        return [dress(piece, self.models) for piece in self.drawing()]
 
     def yard(self) -> Yard | None:
         size = self.answers.yard

@@ -2,6 +2,8 @@
 
 import type { InstancedBufferGeometry } from 'three'
 
+import { boxSize } from '@/plan/parts'
+
 import { Cut } from './cut'
 import * as around from './pieces/around'
 import * as furniture from './pieces/furniture'
@@ -62,15 +64,17 @@ const DRAWINGS: Record<string, Draw> = {
   truck: around.truck,
 }
 
-/** Items that the owner has added without a paper model are shown as a plain box with their real size. */
-const plainBox = ([w, d, h]: [number, number, number]): Draw => (cut) => { cut.box(w, h, d) }
+/** An item that the owner has added without a paper model is a plain box with its real size, for example "box:8x4x3". */
+function plainBox(cut: Cut, code: string): void {
+  const [w, d, h] = boxSize(code)
+  cut.box(w, h, d)
+}
 
-export const hasModel = (code: string) => code in DRAWINGS || code.startsWith('tent-')
-
-export function geometryOf(code: string, size: [number, number, number] = [2, 2, 2]): InstancedBufferGeometry {
+export function geometryOf(code: string): InstancedBufferGeometry {
   if (code.startsWith('tent-')) return tent.roof(code.slice(5))
   const cut = new Cut()
-  ;(DRAWINGS[code] ?? plainBox(size))(cut)
+  if (DRAWINGS[code]) DRAWINGS[code](cut)
+  else plainBox(cut, code)
   return cut.geometry()
 }
 

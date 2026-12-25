@@ -92,7 +92,7 @@ def how_it_works(request: Request, ctx: PublicRead) -> Response:
     plan = draw_event(ctx, first_answers(ctx))
     return page(
         request, ctx, "how.html", t=texts(request, ctx, "how-it-works"), steps=steps_of(ctx), moments=MOMENTS,
-        drawing=drawing_of(ctx, plan.stored(), plan_words(plan)["words"]), crumbs=[("How it works", "/how-it-works")],
+        drawing=drawing_of(plan.stored(), plan_words(plan)["words"]), crumbs=[("How it works", "/how-it-works")],
     )  # fmt: skip
 
 
@@ -330,7 +330,7 @@ def what_is_real() -> list[Part]:
 def about(request: Request, ctx: PublicRead) -> Response:
     plan = look_at(ctx, draw_event(ctx, first_answers(ctx)), ways=False)
     return page(
-        request, ctx, "about.html", t=texts(request, ctx, "about"), plan=plan, drawing=drawing_of(ctx, plan.document, plan.words), facts=what_is_real(),
+        request, ctx, "about.html", t=texts(request, ctx, "about"), plan=plan, drawing=drawing_of(plan.document, plan.words), facts=what_is_real(),
         pieces=sum(plan.counts.values()), crumbs=[("About this project", "/about-this-project")],
     )  # fmt: skip
 

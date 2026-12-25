@@ -33,7 +33,7 @@ export function BesidePlan({ booking, children }: { booking: Facts; children?: R
   const due = booking.due
   return (
     <aside className="beside-plan">
-      <PlanDrawing pieces={booking.plan.document.pieces} label={`Plan from above. ${booking.plan.words}`} measures />
+      <PlanDrawing pieces={booking.plan.document.pieces} models={booking.plan.document.models} label={`Plan from above. ${booking.plan.words}`} measures />
       <OrderBlock order={booking} plan={booking.plan} state={stateOf(booking)} second={{ name: due?.purpose === 'full' ? 'Due now' : 'Deposit', amount: due?.amount ?? booking.plan.price.deposit }} />
       {children}
     </aside>

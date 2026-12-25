@@ -33,8 +33,9 @@ NAMES = {
 
 
 def short_name(piece: Piece, names: Mapping[str, str] | None = None) -> str:
+    """`names` holds the names of single items by the id of their piece."""
     if piece.kind == "single":
-        return (names or {}).get(piece.size, piece.size.replace("-", " ")).lower()
+        return (names or {}).get(piece.id, piece.size.replace("-", " ")).lower()
     return NAMES[piece.kind]
 
 
@@ -144,14 +145,11 @@ def yard_problem(piece: Piece, shape: Shape, yard: Yard, names: Mapping[str, str
     return None
 
 
-Sizes = Mapping[str, tuple[float, float]]
-
-
 def check(
-    pieces: list[Piece], guests: int, yard: Yard | None = None, rules: Rules = DEFAULT_RULES, sizes: Sizes | None = None, names: Mapping[str, str] | None = None
-) -> list[Problem]:
+    pieces: list[Piece], guests: int, yard: Yard | None = None, rules: Rules = DEFAULT_RULES, names: Mapping[str, str] | None = None
+) -> list[Problem]:  # fmt: skip
     """All problems of a drawing. The serious ones come first."""
-    shapes = {piece.id: body(piece, sizes) for piece in pieces}
+    shapes = {piece.id: body(piece) for piece in pieces}
     ground = [(piece, shapes[piece.id]) for piece in pieces if not is_cover(piece)]
     tents = [(piece, shapes[piece.id]) for piece in pieces if piece.kind == "tent"]
     problems = count_problems(pieces, guests, rules)
@@ -193,13 +191,11 @@ def piece_problems(piece: Piece, shape: Shape, others: Ground, tents: Ground, ru
             yield problem
 
 
-def find_place(
-    piece: Piece, pieces: list[Piece], yard: Yard | None, rules: Rules, sizes: Sizes | None = None, inside: Piece | None = None, far: int = 60
-) -> Piece | None:
+def find_place(piece: Piece, pieces: list[Piece], yard: Yard | None, rules: Rules, inside: Piece | None = None, far: int = 60) -> Piece | None:
     """The nearest place without a problem around the present one, in steps of 1 ft and further away in steps of 2 ft. `inside` keeps it in one tent."""
-    others = [(other, body(other, sizes)) for other in pieces if other.id != piece.id and not is_cover(other)]
-    tents = [(other, body(other, sizes)) for other in pieces if other.id != piece.id and other.kind == "tent"]
-    fits = place_test(piece, others, tents, yard, rules, sizes, inside)
+    others = [(other, body(other)) for other in pieces if other.id != piece.id and not is_cover(other)]
+    tents = [(other, body(other)) for other in pieces if other.id != piece.id and other.kind == "tent"]
+    fits = place_test(others, tents, yard, rules, inside)
     for distance in [*range(min(far, 20) + 1), *range(22, far + 1, 2)]:
         along = range(-distance, distance + 1, 1 if distance <= 20 else 2)
         ring = [(dx, dy) for dx in along for dy in ((-distance, distance) if abs(dx) != distance else along)] if distance else [(0, 0)]
@@ -210,13 +206,11 @@ def find_place(
     return None
 
 
-def place_test(
-    piece: Piece, others: Ground, tents: Ground, yard: Yard | None, rules: Rules, sizes: Sizes | None, inside: Piece | None
-) -> Callable[[Piece], bool]:
-    room = body(inside, sizes) if inside else None
+def place_test(others: Ground, tents: Ground, yard: Yard | None, rules: Rules, inside: Piece | None) -> Callable[[Piece], bool]:
+    room = body(inside) if inside else None
 
     def fits(moved: Piece) -> bool:
-        shape = body(moved, sizes)
+        shape = body(moved)
         if isinstance(room, Box) and sticks_out(shape, room) > 0:
             return False
         if yard and yard_problem(moved, shape, yard, None):
@@ -231,14 +225,14 @@ def place_test(
     return fits
 
 
-def with_fixes(problems: list[Problem], pieces: list[Piece], yard: Yard | None, rules: Rules = DEFAULT_RULES, sizes: Sizes | None = None) -> list[Problem]:
+def with_fixes(problems: list[Problem], pieces: list[Piece], yard: Yard | None, rules: Rules = DEFAULT_RULES) -> list[Problem]:
     """Adds a better place to every problem that moving one piece can solve. At most six, because each one takes a moment."""
     by_id = {piece.id: piece for piece in pieces}
     solved = []
     for number, problem in enumerate(problems):
         fix = None
         if problem.pieces and number < 6:
-            better = find_place(by_id[problem.pieces[0]], pieces, yard, rules, sizes, far=25)
+            better = find_place(by_id[problem.pieces[0]], pieces, yard, rules, far=25)
             fix = (better.x, better.y) if better else None
         solved.append(Problem(problem.code, problem.level, problem.message, problem.pieces, fix))
     return solved

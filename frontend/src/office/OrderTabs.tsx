@@ -168,7 +168,7 @@ function OldVersion({ order, number, onClose }: { order: OfficeOrder; number: nu
       <Loaded from={found}>
         {(plan) => (
           <div className="old-version">
-            <PlanDrawing pieces={plan.document.pieces} label={`Plan from above. ${plan.words}`} measures />
+            <PlanDrawing pieces={plan.document.pieces} models={plan.document.models} label={`Plan from above. ${plan.words}`} measures />
             <PriceTable price={plan.price} />
           </div>
         )}

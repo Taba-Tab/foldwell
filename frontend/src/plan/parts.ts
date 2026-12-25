@@ -155,11 +155,17 @@ export function placed(piece: Piece): Part[] {
 /** Tents, light frames and shade sails stand above other pieces. */
 export const isCover = (piece: Piece) => piece.kind === 'tent' || piece.kind === 'light-frame' || piece.size === 'shade-sail'
 
-/** The drawing of a part. Items that the owner has added later are drawn as a box with their real size. */
-export function symbol(code: string, size?: [number, number]): Shape[] {
+/** Width, depth and height of an item that is drawn as a plain box, for example "box:8x4x3" */
+export function boxSize(code: string): [width: number, depth: number, height: number] {
+  const [w, d, h] = code.startsWith('box:') ? code.slice(4).split('x').map(Number) : []
+  return [w || 2, d || 2, h || 2]
+}
+
+/** The drawing of a part. Items that the owner has added are drawn like one of ours, or as a box with their real size. */
+export function symbol(code: string): Shape[] {
   const known = SYMBOLS[code]
   if (known) return known
-  const [w, d] = size ?? [2, 2]
+  const [w, d] = boxSize(code)
   return [['rect', 'main', 0, 0, w, d, 0], ['line', 'thin', -w / 2, -d / 2, w / 2, d / 2]]
 }
 

@@ -171,7 +171,7 @@ def draw_message(ctx: Context, reading: Reading, shop: Shop) -> DrawnEvent | Non
         ground=Ground(str(reading.value(Name.GROUND) or Ground.GRASS)),
     )
     document, catalog = draw_event(ctx, answers), load_catalog(ctx)
-    pieces, left_out = with_extras(document.drawing(), extras, guests, document.yard(), ctx.terms.planning, catalog.sizes)
+    pieces, left_out = with_extras(document.drawing(), extras, guests, document.yard(), ctx.terms.planning, catalog.models)
     models = [PieceModel.of(piece) for piece in pieces]
     # Marked as changed by hand, so that another number of guests keeps the wishes on the drawing.
     document = PlanDocument(answers=answers, pieces=models, yard_x=document.yard_x, yard_y=document.yard_y, touched=models != document.pieces)

@@ -6,8 +6,6 @@ import type { Piece } from './types'
 export const LOOKS = ['fill', 'dash', 'thin', 'main'] as const
 export type Look = (typeof LOOKS)[number]
 export type Paths = Record<Look, string>
-/** Real sizes of items that the owner has added. They have no symbol of their own. */
-export type Sizes = ReadonlyMap<string, [number, number]>
 
 const short = (value: number) => String(Math.round(value * 100) / 100)
 
@@ -30,25 +28,25 @@ function pathOf([name, , ...v]: Shape, part: Part): string {
   return `M${corners(Array.from({ length: v.length / 2 }, (_, i) => [v[2 * i]!, v[2 * i + 1]!]))}`
 }
 
-function add(paths: Paths, all: Part[], sizes?: Sizes): void {
-  for (const part of all) for (const shape of symbol(part.code, sizes?.get(part.code))) paths[shape[1]] += pathOf(shape, part)
+function add(paths: Paths, all: Part[]): void {
+  for (const part of all) for (const shape of symbol(part.code)) paths[shape[1]] += pathOf(shape, part)
 }
 
 /** One piece around its own middle, not turned. Moving it then only changes a transform. */
-export function piecePaths(piece: Piece, sizes?: Sizes): Paths {
+export function piecePaths(piece: Piece): Paths {
   const paths: Paths = { fill: '', dash: '', thin: '', main: '' }
-  add(paths, parts(piece), sizes)
+  add(paths, parts(piece))
   return paths
 }
 
 /** A whole drawing, for small pictures of a plan. */
-export function drawingPaths(pieces: Piece[], sizes?: Sizes): Paths {
+export function drawingPaths(pieces: Piece[]): Paths {
   const paths: Paths = { fill: '', dash: '', thin: '', main: '' }
   for (const piece of [...pieces].sort((a, b) => Number(isCover(a)) - Number(isCover(b)))) {
     add(paths, parts(piece).map((part) => {
       const [x, y] = turned(part.x, part.y, piece.turn)
       return { ...part, x: piece.x + x, y: piece.y + y, turn: part.turn + piece.turn }
-    }), sizes)
+    }))
   }
   return paths
 }

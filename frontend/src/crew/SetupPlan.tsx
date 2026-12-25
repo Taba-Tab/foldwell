@@ -6,7 +6,7 @@ import { MeasureLine, PlanDrawing, yardOf } from '@/components/PlanDrawing'
 import type { Measure } from '@/plan/measures'
 import { pieceName } from '@/plan/names'
 import { bounds, extent, isCover } from '@/plan/parts'
-import { type Piece, complete } from '@/plan/types'
+import { type Piece, complete, dressed } from '@/plan/types'
 
 import type { CrewStop } from './line'
 
@@ -26,29 +26,32 @@ export function placeOf(piece: Piece, pieces: Piece[]): { left: number; front: n
 }
 
 export function SetupPlan({ stop }: { stop: CrewStop }) {
-  const pieces = useMemo(() => stop.document.pieces.map(complete), [stop.document])
+  const pieces = useMemo(() => dressed(stop.document.pieces.map(complete), stop.document.models), [stop.document])
   const [chosen, setChosen] = useState('')
   const [isLarge, setLarge] = useState(false)
   const piece = pieces.find((one) => one.id === chosen)
   const place = piece && placeOf(piece, pieces)
   const small = pieces.filter((one) => !isCover(one))
-  const names = useMemo(() => new Map(stop.items.map((item) => [item.code, item])), [stop.items])
+  const names = useMemo(() => {
+    const items = new Map(stop.items.map((item) => [item.code, item]))
+    return new Map(stop.document.pieces.map((one) => [one.id, pieceName(complete(one), items)]))
+  }, [stop])
   return (
     <>
       <div className={`crew-plan${isLarge ? ' is-large' : ''}`} tabIndex={0} role="group" aria-label="Setup plan">
-        <PlanDrawing pieces={stop.document.pieces} yard={yardOf(stop.document)} label={`Setup plan for ${stop.title}`} measures={!piece}>
+        <PlanDrawing pieces={stop.document.pieces} models={stop.document.models} yard={yardOf(stop.document)} label={`Setup plan for ${stop.title}`} measures={!piece}>
           {piece && <rect className="plan-mark" {...boxOf(piece)} />}
           {place?.lines.map((line) => <MeasureLine key={line.text + line.from} measure={line} />)}
           {small.map((one) => <rect key={one.id} className="plan-hit" {...boxOf(one)} onClick={() => setChosen(one.id === chosen ? '' : one.id)} />)}
         </PlanDrawing>
       </div>
       <div className="plan-tools">
-        <p role="status">{piece && place ? <><b>{pieceName(piece, names)}.</b> Its middle is {feet(place.left)} from the left and {feet(place.front)} from the front of {place.from}.</> : 'Tap a piece, and the plan shows where its middle stands.'}</p>
+        <p role="status">{piece && place ? <><b>{names.get(piece.id)}.</b> Its middle is {feet(place.left)} from the left and {feet(place.front)} from the front of {place.from}.</> : 'Tap a piece, and the plan shows where its middle stands.'}</p>
         <button type="button" className="crew-button" aria-pressed={isLarge} onClick={() => setLarge(!isLarge)}>{isLarge ? 'Smaller' : 'Larger'}</button>
       </div>
       <details className="plan-list">
         <summary>All places as a list</summary>
-        <ul>{small.map((one) => { const { left, front } = placeOf(one, pieces); return <li key={one.id}><button type="button" onClick={() => setChosen(one.id)}>{pieceName(one, names)}<span className="numbers">{feet(left)} left, {feet(front)} front</span></button></li> })}</ul>
+        <ul>{small.map((one) => { const { left, front } = placeOf(one, pieces); return <li key={one.id}><button type="button" onClick={() => setChosen(one.id)}>{names.get(one.id)}<span className="numbers">{feet(left)} left, {feet(front)} front</span></button></li> })}</ul>
       </details>
       <a className="crew-button" href={`/api/crew/stops/${stop.id}/setup-plan.pdf`} target="_blank" rel="noreferrer">Plan as PDF, needs a signal</a>
     </>

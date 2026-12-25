@@ -78,7 +78,7 @@ def shelves(ctx: Context) -> list[Shelf]:
         if not items:
             continue
         typical = next((item for item in items if item.code == TYPICAL.get(group.code)), items[0])
-        drawing = Markup(symbol_svg(typical.paper_model, catalog.sizes[typical.code]))  # noqa: S704
+        drawing = Markup(symbol_svg(catalog.model_of(typical.code)))  # noqa: S704
         # "Tents from $38" would be true for a side wall only, and nobody would believe it.
         cheapest = min((item for item in items if group.code != "tents" or item.code.startswith("tent-")), key=lambda item: item.price, default=items[0])
         found.append(Shelf(group, f"/rentals/{group.slug}", [card_of(ctx, item) for item in items], cheapest, picture_of_item(typical), drawing))
@@ -137,7 +137,7 @@ def rental_item(group: str, slug: str, request: Request, ctx: PublicRead) -> Res
         request, ctx, "item.html", item=item, card=card, shelf=shelf, guests=guests, need=count, weeks=weeks, saturday=next_saturday(weeks),
         need_path=card_of(ctx, count.other).path if count.other else "", kind_name=KIND_NAMES[count.kind].lower(), rules=ctx.terms.prices,
         others=[card_of(ctx, one) for one in goes_with(ctx, item)], tents=tents_and_paths(ctx) if item.code.startswith("tent-") else [],
-        symbol=Markup(symbol_svg(item.paper_model, catalog.sizes[item.code], unit_of(item.size_text))),  # noqa: S704
+        symbol=Markup(symbol_svg(catalog.model_of(item.code), (float(item.width_ft), float(item.depth_ft)), unit_of(item.size_text))),  # noqa: S704
         title=f"{item.name} to rent, {dollars(item.price)} | Foldwell", share=share,
         description=f"{item.summary} {item.size_text}. We own {item.owned} and bring them to you in San Diego County.",
         crumbs=[("Rentals", "/rentals"), (shelf.name, f"/rentals/{shelf.slug}"), (item.name, card.path)],
@@ -193,7 +193,7 @@ def event_idea(slug: str, request: Request, ctx: PublicRead) -> Response:
     return page(
         request, ctx, "idea.html", t=card.t, card=card, plan=card.plan, answers=first_answers(ctx, **document["answers"]),
         others=[(f"/event-ideas/{one.slug}", texts(request, ctx, f"idea/{one.code}")("name")) for one in ideas if one.id != idea.id],
-        drawing=drawing_of(ctx, document, card.plan.words), share=card.picture.share, crumbs=[("Event ideas", "/event-ideas"), (card.t("name"), card.path)],
+        drawing=drawing_of(document, card.plan.words), share=card.picture.share, crumbs=[("Event ideas", "/event-ideas"), (card.t("name"), card.path)],
     )  # fmt: skip
 
 
@@ -219,7 +219,7 @@ def area(slug: str, request: Request, ctx: PublicRead) -> Response:
     plan = look_at(ctx, draw_event(ctx, answers), ways=False)
     seen = picture_of_page(t, "areas", town.code, f"Paper model of the plan for {town.name}: {plan.words}")
     return page(
-        request, ctx, "area.html", t=t, town=town, plan=plan, answers=answers, drawing=drawing_of(ctx, plan.document, plan.words), seen=seen,
+        request, ctx, "area.html", t=t, town=town, plan=plan, answers=answers, drawing=drawing_of(plan.document, plan.words), seen=seen,
         share=seen.share, map=service_map(towns, town.code),
         others=[one for one in towns if one.id != town.id], crumbs=[("Service area", "/areas"), (town.name, f"/areas/{town.slug}")],
     )  # fmt: skip

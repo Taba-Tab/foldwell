@@ -93,7 +93,7 @@ def home(request: Request, ctx: PublicRead, browser: Visitor) -> Response:
         plan=plan, answers=answers, kinds=KIND_NAMES, shapes=SHAPES,
         # The still pictures of the model exist for these two plans.
         still="tour" if is_tour else "first",
-        drawing=drawing_of(ctx, plan.document, plan.words), stamps=stamps_of(ctx, plan), screens=SCREENS,
+        drawing=drawing_of(plan.document, plan.words), stamps=stamps_of(ctx, plan), screens=SCREENS,
         ideas=idea_cards(request, ctx), shelves=shelves(ctx), towns=towns, map=service_map(towns),
         data=[data.company(ctx.terms.business, towns, site())],
     )  # fmt: skip

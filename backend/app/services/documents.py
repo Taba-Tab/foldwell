@@ -10,7 +10,6 @@ from app.domain.orders import balance_due_on
 from app.domain.planning.pieces import bill
 from app.models import EntryKind, LedgerEntry, Order, OrderState, OrderVersion
 from app.schemas.plans import LineOut, PlanDocument
-from app.services.catalog import load_catalog
 from app.services.context import Context
 from app.services.ledger import entries, money_of
 from app.services.letters import link
@@ -41,7 +40,6 @@ def facts_of(ctx: Context, order: Order, version: OrderVersion | None = None) ->
         total=version.total,
         deposit=Decimal(price["deposit"]),
         pay_all_now=price["pay_all_now"],
-        models=load_catalog(ctx).models,
     )
 
 
@@ -90,6 +88,6 @@ def plan_pdf(ctx: Context, document: PlanDocument, is_free: bool) -> bytes:
     facts = OrderFacts(
         business=ctx.terms.business, number="Not booked yet", title=answers.title, document=document, event_date=answers.event_date,
         delivery_day=quote.delivery_day, pickup_day=quote.pickup_day, customer="", company_name="", address=price.zone, version=0, lines=price.lines,
-        total=price.total, deposit=price.deposit, pay_all_now=price.pay_all_now, models=load_catalog(ctx).models,
+        total=price.total, deposit=price.deposit, pay_all_now=price.pay_all_now,
     )  # fmt: skip
     return papers.plan_sheet(facts, "Free that day" if is_free else "Not free that day")

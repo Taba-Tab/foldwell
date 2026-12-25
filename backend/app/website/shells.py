@@ -35,7 +35,7 @@ def planner_page(request: Request, ctx: Context, plan: PlanOut) -> Response:
     title = f"{plan.name or plan.title} for {document.answers.guests}, drawn to scale"
     return page(
         request, ctx, "plan.html", entry=PLANNER, title=f"{title} | Foldwell", plan=plan, answers=document.answers, kinds=KIND_NAMES,
-        drawing=drawing_of(ctx, plan.document, plan.words), view=plan.model_dump(mode="json"), description=f"{plan.words} The price follows every change.",
+        drawing=drawing_of(plan.document, plan.words), view=plan.model_dump(mode="json"), description=f"{plan.words} The price follows every change.",
     )  # fmt: skip
 
 

@@ -226,7 +226,7 @@ function Drawn({ message, event: { look, usual, budget_words } }: { message: Mes
   const state = !hasDay ? { tone: 'wait' as const, text: 'No day yet' } : availability.free ? { tone: 'ok' as const, text: 'Free that day' } : { tone: 'act' as const, text: 'Not free that day' }
   return (
     <>
-      <PlanDrawing pieces={document.pieces} yard={yardOf(document)} label={look.words} />
+      <PlanDrawing pieces={document.pieces} models={document.models} yard={yardOf(document)} label={look.words} />
       <TitleBlock
         name="Drawn from the message" title={look.title} scale={look.scale} date={document.answers.event_date} dateText={hasDay ? undefined : 'Not said'} guests={document.answers.guests} tent={look.tent}
         total={look.price.total} totalName={look.price.delivery_known ? 'Everything, with tax' : 'With tax, no delivery'} second={{ name: 'Deposit', amount: look.price.deposit }} state={state}

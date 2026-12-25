@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type PointerEvent, memo, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Lines, MeasureLine } from '@/components/PlanDrawing'
-import { type Frame, type Paths, type Sizes, type Yard, frameOf, piecePaths } from '@/plan/draw'
+import { type Frame, type Paths, type Yard, frameOf, piecePaths } from '@/plan/draw'
 import { measuresOf } from '@/plan/measures'
 import { bounds, footprint, isCover } from '@/plan/parts'
 import type { Piece } from '@/plan/types'
@@ -13,7 +13,6 @@ import { ARROWS, distanceLine, neighbor, together } from './geometry'
 interface Props {
   pieces: Piece[]
   yard: Yard | null
-  sizes: Sizes
   chosen: string | null
   /** Pieces with a problem */
   marked: ReadonlySet<string>
@@ -37,13 +36,13 @@ const LARGEST = 6
 
 /** Equal tables have equal lines, so each kind of piece is calculated once. */
 const cache = new Map<string, Paths>()
-function pathsOf(piece: Piece, sizes: Sizes): Paths {
+function pathsOf(piece: Piece): Paths {
   const { id: _id, x: _x, y: _y, turn: _turn, ...shape } = piece
-  const key = JSON.stringify([shape, sizes.get(piece.size)])
+  const key = JSON.stringify(shape)
   let paths = cache.get(key)
   if (!paths) {
     if (cache.size > 400) cache.clear()
-    paths = piecePaths(piece, sizes)
+    paths = piecePaths(piece)
     cache.set(key, paths)
   }
   return paths
@@ -67,7 +66,7 @@ function useCalmFrame(pieces: Piece[], yard: Yard | null): Frame {
 }
 
 export function Sheet(props: Props) {
-  const { pieces, yard, sizes, chosen, marked, alone, nameOf, say } = props
+  const { pieces, yard, chosen, marked, alone, nameOf, say } = props
   const svg = useRef<SVGSVGElement>(null)
   const frame = useCalmFrame(pieces, yard)
   const [eye, setEye] = useState(WHOLE)
@@ -255,12 +254,12 @@ export function Sheet(props: Props) {
               onFocus={() => { if (piece.id !== chosen && document.activeElement?.matches(':focus-visible')) { props.onChoose(piece.id); setHeld(false) } }}
             >
               <rect className="touch" x={-w / 2} y={-d / 2} width={w} height={d} />
-              {!isCover(piece) && <PieceLines paths={pathsOf(piece, sizes)} />}
+              {!isCover(piece) && <PieceLines paths={pathsOf(piece)} />}
             </g>
           )
         })}
         {pieces.filter(isCover).map((piece) => (
-          <g key={piece.id} className={`cover${piece.id === chosen ? ' is-chosen' : ''}`} transform={place(moved(piece))}><PieceLines paths={pathsOf(piece, sizes)} /></g>
+          <g key={piece.id} className={`cover${piece.id === chosen ? ' is-chosen' : ''}`} transform={place(moved(piece))}><PieceLines paths={pathsOf(piece)} /></g>
         ))}
         {!drag && lines.map((measure) => <MeasureLine key={`${measure.from}${measure.to}`} measure={measure} />)}
         {shown && <Frame piece={shown} held={held} />}

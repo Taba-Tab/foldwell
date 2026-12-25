@@ -28,7 +28,7 @@ def draw_plan(answers: Answers, ctx: PublicRead, picture: bool = False) -> PlanO
     document = draw_event(ctx, answers)
     out = look_at(ctx, document, versions=True)
     if picture:
-        out.picture = svg(document.drawing(), document.yard(), out.words, load_catalog(ctx).models)
+        out.picture = svg(document.on_paper(), document.yard(), out.words)
     return out
 
 
@@ -97,7 +97,7 @@ def catalog(ctx: PublicRead) -> dict[str, Any]:
                     {
                         "id": item.id, "code": item.code, "slug": item.slug, "name": item.name, "price": item.price, "setup_price": item.setup_price,
                         "setup_included": item.setup_included, "size": item.size_text, "width": item.width_ft, "depth": item.depth_ft,
-                        "model": item.paper_model,
+                        "model": found.models.get(item.code, ""),
                     }
                     for item in found.items.values() if item.group_id == group.id and item.is_active
                 ],

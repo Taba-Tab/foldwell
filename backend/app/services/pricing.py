@@ -6,7 +6,6 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from app.domain.planning.pieces import bill
 from app.domain.planning.rules import TENTS
 from app.domain.prices import ZERO, Price, PriceRequest, PriceRules, calculate, deposit, usual_days
 from app.domain.stock_days import Use
@@ -56,8 +55,7 @@ def tent_sqft(counts: Mapping[str, int]) -> int:
 def quote_for(ctx: Context, document: PlanDocument, discount_percent: Decimal = ZERO, agreed: Mapping[str, Any] | None = None) -> Quote:
     """The price of a drawing. `agreed` is the stored price of an order: what was agreed there stays as it was."""
     catalog, terms, answers = load_catalog(ctx), ctx.terms, document.answers
-    counts = bill(document.drawing())
-    catalog.need(counts)
+    counts = catalog.count(document, agreed["items"] if agreed else ())
     zone = zone_for(ctx, answers.zip)
     items, rules, delivery_price = catalog.priced, terms.prices, zone.price if zone else None
     if agreed:

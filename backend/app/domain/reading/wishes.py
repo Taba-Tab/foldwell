@@ -36,7 +36,7 @@ def find_wishes(text: str, original: str, names: Mapping[str, str]) -> list[Wish
     known = {code for code, _ in CATALOG}
     for code, name in names.items():  # items that the owner has added
         if code not in known and not code.startswith("tent-"):
-            look(re.escape(plain(name)), code)
+            look(re.escape(plain(name)) + "s?", code)
     for code, pattern in PLAIN_THINGS:
         look(pattern, code, only_with_more=True)
     return _once([wish for _, wish in sorted(found, key=lambda pair: pair[0])])
